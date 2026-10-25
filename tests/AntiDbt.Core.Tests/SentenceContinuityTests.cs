@@ -5,6 +5,7 @@ internal static class SentenceContinuityTests
     public static async Task RunAsync()
     {
         SentencePolicyTests.Run();
+        T4PhraseBoundaryTests.Run();
         static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
         var store = new SubtitleStore();
         var session = store.BeginSession();

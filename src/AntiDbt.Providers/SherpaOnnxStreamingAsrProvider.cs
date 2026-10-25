@@ -285,6 +285,9 @@ public sealed class SherpaOnnxStreamingAsrProvider : IAsrProvider
                 var sentences = _sentences;
                 if (recognizer is null || stream is null || sentences is null) return;
                 long silentSamples = 0;
+                AdaptiveEnergyDetector? adaptiveDetector = _sentenceSettings.EnableAdaptiveEnergy
+                    ? new AdaptiveEnergyDetector(_sentenceSettings.VadThreshold)
+                    : null;
                 async Task EmitAsync(bool finished = false)
                 {
                     var raw = recognizer.GetResult(stream);
@@ -298,6 +301,7 @@ public sealed class SherpaOnnxStreamingAsrProvider : IAsrProvider
                         // Do not recreate the stream, discard a PCM queue, or replay duplicate audio.
                         recognizer.Reset(stream);
                         silentSamples = 0;
+                        adaptiveDetector?.Reset();
                         CaptionDiagnostics.Record("asr", "native-reset", detail: update.Boundary, audioEnd: _processedAudioTime.TotalSeconds);
                     }
                 }
@@ -308,7 +312,11 @@ public sealed class SherpaOnnxStreamingAsrProvider : IAsrProvider
                         int length = Math.Min(320, samples.Length - offset);
                         double energy = 0;
                         for (int i = offset; i < offset + length; i++) energy += samples[i] * samples[i];
-                        if (Math.Sqrt(energy / length) < _sentenceSettings.VadThreshold) silentSamples += length;
+                        double rms = Math.Sqrt(energy / length);
+                        bool isSilent = adaptiveDetector != null
+                            ? adaptiveDetector.ProcessRms(rms)
+                            : rms < _sentenceSettings.VadThreshold;
+                        if (isSilent) silentSamples += length;
                         else silentSamples = 0;
                     }
                     stream.AcceptWaveform(16000, samples);

@@ -2,8 +2,16 @@ using System.Globalization;
 
 namespace AntiDbt.Core;
 
-public sealed record SentenceConfiguration(int SilenceMilliseconds = 500, double PreferredSeconds = 5,
-    double MaximumSeconds = 9, int MaximumCharacters = 120, int StabilityMilliseconds = 300, double VadThreshold = 0.008)
+public sealed record SentenceConfiguration(
+    int SilenceMilliseconds = 500,
+    double PreferredSeconds = 5,
+    double MaximumSeconds = 9,
+    int MaximumCharacters = 120,
+    int StabilityMilliseconds = 300,
+    double VadThreshold = 0.008,
+    bool EnableSemanticBoundaries = false,
+    int SemanticSilenceExtensionMilliseconds = 500,
+    bool EnableAdaptiveEnergy = false)
 {
     public static SentenceConfiguration From(AsrConfiguration config)
     {
@@ -15,11 +23,23 @@ public sealed record SentenceConfiguration(int SilenceMilliseconds = 500, double
                 throw new ProviderException(ProviderErrorKind.Configuration, $"本地分句参数 {key} 无效。");
             return number;
         }
+
+        bool ReadBool(string key, bool fallback)
+        {
+            if (!config.Options.TryGetValue(key, out var value)) return fallback;
+            return bool.TryParse(value, out var b) ? b : fallback;
+        }
+
         double maximum = Read("sentenceMaxSeconds", 9, 2, 30);
+        bool enableSemantic = ReadBool("enableSemanticBoundaries", ReadBool("sentenceSemanticBoundaries", false));
+        int semanticExt = (int)Read("sentenceSemanticExtensionMs", 500, 100, 2000);
+        bool enableAdaptive = ReadBool("enableAdaptiveEnergy", ReadBool("sentenceAdaptiveEnergy", false));
+
         return new((int)Read("sentenceSilenceMs", 500, 200, 3000),
             Math.Min(Read("sentencePreferredSeconds", 5, 1, 30), maximum), maximum,
             (int)Read("sentenceMaxChars", 120, 30, 1000), (int)Read("sentenceStabilityMs", 300, 100, 1000),
-            Read("sentenceVadThreshold", 0.008, 0.0001, 0.1));
+            Read("sentenceVadThreshold", 0.008, 0.0001, 0.1),
+            enableSemantic, semanticExt, enableAdaptive);
     }
 }
 
@@ -64,23 +84,64 @@ public sealed class StreamingSentenceManager(SentenceConfiguration settings, str
         bool hasText = text.Length > 0 || _lastText.Length > 0;
         var duration = audioEnd - _start;
         int safeCut = 0;
-        for (int i = 1; i < full.TrimEnd().Length; i++)
-            if (char.IsWhiteSpace(full[i]) && i <= stableLength && !string.IsNullOrWhiteSpace(full[..i])) safeCut = i;
-        bool maximum = duration.TotalSeconds >= settings.MaximumSeconds;
-        string? boundary = inputFinished ? "input-finished" : nativeEndpoint ? "native-endpoint"
-            : hasText && trailingSilence >= TimeSpan.FromMilliseconds(settings.SilenceMilliseconds) ? "silence"
-            : hasText && stableLength == full.Length && duration.TotalSeconds >= 1 && EndsSentence(text) ? "punctuation"
-            : hasText && safeCut > 0 && (duration.TotalSeconds >= settings.PreferredSeconds || text.Length >= settings.MaximumCharacters) ? "stable-boundary"
-            : maximum ? "maximum-duration" : null;
+        string? boundary = null;
+
+        if (!settings.EnableSemanticBoundaries)
+        {
+            for (int i = 1; i < full.TrimEnd().Length; i++)
+                if (char.IsWhiteSpace(full[i]) && i <= stableLength && !string.IsNullOrWhiteSpace(full[..i])) safeCut = i;
+            bool maximum = duration.TotalSeconds >= settings.MaximumSeconds;
+            boundary = inputFinished ? "input-finished" : nativeEndpoint ? "native-endpoint"
+                : hasText && trailingSilence >= TimeSpan.FromMilliseconds(settings.SilenceMilliseconds) ? "silence"
+                : hasText && stableLength == full.Length && duration.TotalSeconds >= 1 && EndsSentence(text) ? "punctuation"
+                : hasText && safeCut > 0 && (duration.TotalSeconds >= settings.PreferredSeconds || text.Length >= settings.MaximumCharacters) ? "stable-boundary"
+                : maximum ? "maximum-duration" : null;
+        }
+        else
+        {
+            var assessment = PhraseBoundaryEvaluator.Assess(text, language);
+            var cutCandidate = PhraseBoundaryEvaluator.SelectCut(full, stableLength, language);
+            if (cutCandidate is { Score: > 0 } c)
+            {
+                safeCut = c.Index;
+            }
+
+            int silenceThreshold = settings.SilenceMilliseconds;
+            if (assessment.ShouldDeferSilence)
+            {
+                silenceThreshold += settings.SemanticSilenceExtensionMilliseconds;
+            }
+
+            bool maximum = duration.TotalSeconds >= settings.MaximumSeconds;
+            boundary = inputFinished ? "input-finished" : nativeEndpoint ? "native-endpoint"
+                : hasText && trailingSilence >= TimeSpan.FromMilliseconds(silenceThreshold) ? "silence"
+                : hasText && stableLength == full.Length && duration.TotalSeconds >= 1 && assessment.IsSentenceFinal ? "punctuation"
+                : hasText && safeCut > 0 && (duration.TotalSeconds >= settings.PreferredSeconds || text.Length >= settings.MaximumCharacters) ? "stable-boundary"
+                : maximum ? "maximum-duration" : null;
+        }
+
         var output = new List<AsrResult>();
         if (boundary is not null)
         {
             if (text.Length == 0) text = _lastText;
+            bool maximum = duration.TotalSeconds >= settings.MaximumSeconds;
             // Keep the entire trailing word/subword with the next hypothesis. Native reset
             // preserves pending features; carry preserves tokens already decoded from that word.
             bool split = boundary == "stable-boundary" || maximum && !inputFinished && !EndsSentence(text);
             int cut = split ? full.TrimEnd().LastIndexOf(' ') : -1;
-            if (boundary == "stable-boundary") cut = safeCut;
+            if (boundary == "stable-boundary")
+            {
+                cut = safeCut;
+            }
+            else if (maximum && !inputFinished && settings.EnableSemanticBoundaries)
+            {
+                var maxCut = PhraseBoundaryEvaluator.SelectCut(full, full.Length, language);
+                if (maxCut is { Score: > 0 } mc)
+                {
+                    cut = mc.Index;
+                }
+            }
+
             string tail = cut > 0 ? full[cut..] : "";
             if (cut > 0) text = TextNormalizer.NormalizeAsrText(full[..cut]);
             int nativeCut = cut - _carry.Length + _committedPrefix.Length;

@@ -15,7 +15,7 @@
 | T1 | 已完成（继承基线） | `docs/research/phase5.6/T1-*.md` |
 | T2 | 已完成 | `docs/research/phase5.6/opencode/T2-ACCEPTANCE.md` |
 | T3 | 已完成 | `docs/research/phase5.6/opencode/T3-REPORT.md` (验收: `T3-ACCEPTANCE.md`) |
-| T4 | 未开始 | — |
+| T4 | 已完成 | `docs/research/phase5.6/opencode/T4-REPORT.md` |
 | T5 | 未开始 | — |
 
 ### 基线
@@ -23,8 +23,9 @@
 - 分支：`experiment/opencode-phase5.6`
 - T1 基线：`155cf38`
 - T2 起始提交：`e12809d`；T2 checkpoint：`9b60179`
-- T3 起始提交：`9b60179`；T3 checkpoint：本文件所在提交
-- T3 完成时测试：Core 161、Quality 38、Providers 50、Windows 21 全通过
+- T3 起始提交：`9b60179`；T3 checkpoint：`a0de6e8`
+- T4 起始提交：`a0de6e8`；T4 checkpoint：本文件所在提交
+- T4 完成时测试：Core 161、Quality 38、Providers 50、Windows 22、Multi 86、Language 78、Domestic 74、CloudSpeech 36 全绿通过
 
 ---
 
@@ -104,18 +105,65 @@
 
 ---
 
-## 4. 下一步（T4）
+## 4. T4 记录（2026-10-25，已完成）
 
-1. 在 Core 提炼 `PhraseBoundaryEvaluator`，实现 A1 短语边界评分。
-2. 改造 `StreamingSentenceManager`：未完从句可有限延迟静音切分（默认最多 1000 ms），但在 `PreferredSeconds`、原生端点或 EOF 时果断切分。
-3. 保护 `$15.50`、`12:30`、否定短语等不被截断。
-4. 用 T1 Quality 工具检查 `unfinished-short-pause` 的 Premature Count。
-5. 完成后写 `T4-ACCEPTANCE.md`、更新本日志并创建本地 checkpoint。
-6. 之后进入 T5：有界 `SessionMemory`、低优先级受控回修、零闪烁显示保护与长会话测试。
+### 完成
+
+- 新增 `PhraseBoundaryEvaluator.cs`（A1 规则边界评分器）：
+  - 纯 C# 无状态静态类，零堆内存分配。
+  - 连词（because, and, but...）、介词（with, for, to...）、助动词、限定词、否定词词性识别与未完句判定。
+  - 缩写保护（Dr., U.S., e.g.），末尾 `.` 不作为标点终态。
+  - 数值、货币（$15.50）、时间（12:30）、百分比（-5%）正则保护，禁止内部截断。
+  - 括号平衡状态检测。
+  - 候选切分点打分（`SelectCut`）：加权子句引导词（+35）、标点（+50）、否定词惩罚（-120），选取最优安全断点。
+- 新增 `AdaptiveEnergyDetector.cs`（A2a 自适应 RMS 能量检测器）：
+  - EWMA 背景噪声底估计，双阈值迟滞（Onset vs Offset）防止临界抖动。
+  - 3 帧（60ms）Hangover 缓冲保护，避免尾音音量跌落被截断。
+  - PCM 音频 100% 保持并送入 ASR 解码器，无条件不丢样本。
+- 改造 `StreamingSentenceManager.cs`：
+  - 默认 `EnableSemanticBoundaries = false`，100% 保持基线行为与旧策略可逆性。
+  - 启用语义短语分句时，未完从句触发有界静音等待延展（默认 +500ms，上限 1000ms）。
+  - 双端点绝对优先级：`inputFinished` (EOF) > `nativeEndpoint` > `maximum-duration` (9s) > `silence`。
+  - 实时原文优先：Partial 产生即发布，零人为等待；仅 Final 在软边界有界等待。
+  - 真实 PCM 词时间映射：`nativeCut = cut - _carry.Length + _committedPrefix.Length`，精准对接 `wordStarts`。
+- 集成 `SherpaOnnxStreamingAsrProvider.cs` 与 `ProviderDescriptors.cs`：
+  - 在 PCM 处理循环中接入自适应检测器，暴露 `enableSemanticBoundaries`、`sentenceSemanticExtensionMs`、`enableAdaptiveEnergy`。
+- 新增单元测试与确定性 A/B：
+  - 新增 `T4PhraseBoundaryTests.cs`（11 组复杂场景测试）。
+  - 在短停顿 premature cut fixture 上验证：旧算法产生 1 次过早断句（Premature Cut），新算法成功延展合并为整句（Premature Cut 降为 0）。
+  - 30s/120s 快速语音压力测试：0 丢词、0 重复、单调 ID、严格遵守 9s 硬时长上限。
+
+### 验证
+
+- 全解决方案 build：0 warning / 0 error。
+- Core：**161/161** 通过。
+- Quality：**38/38** 通过。
+- Providers：**50/50** 通过。
+- Windows：**22/22** 通过。
+- Multi **86/86**、Language **78/78**、Domestic **74/74**、CloudSpeech **36/36** 全绿通过。
+- 详细报告：`docs/research/phase5.6/opencode/T4-REPORT.md`。
+
+### 未决
+
+- 物理声学麦克风端的端到端物理声卡延迟与硬件底噪：标注 **Not measured**。
+- CJK 紧凑无空格文本在超长连续输入时无空格切词，依赖原生端点/静音/标点或 9s 硬切，属于预期设计。
 
 ---
 
-## 5. 恢复命令
+## 5. 下一步（T5）
+
+1. 读取总控指令与历史预研关于 T5（长会话记忆、低优先级受控回修与零闪烁显示保护）的章节。
+2. 设计 `SessionMemory` 环形缓冲与长会话衰减淘汰机制（有界上下文记忆，LRU / 时间距离淘汰）。
+3. 实现低优先级回修调度（Low-Priority Contextual Revision）：
+   - 不抢占新源文的物理请求限额；
+   - 冷却退避机制，防同一段落频繁重译；
+   - SourceVersion 校验与防过期覆盖。
+4. DisplayGroup 与零闪烁视图更新保护（SubtitlesProjection 稳定 handoff）。
+5. 60 分钟 / 4 小时等效长会话压力测试（内存泄露检测、并发吞吐与稳定性）。
+
+---
+
+## 6. 恢复命令
 
 ```powershell
 cd E:\AntiDBT-OC
