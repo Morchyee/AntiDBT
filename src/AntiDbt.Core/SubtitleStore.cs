@@ -239,12 +239,25 @@ public sealed class SubtitleStore
                     PendingDisplayGroupAttempt = 0
                 };
 
+                bool needsSort = false;
                 if (index >= 0)
+                {
                     _rows[index] = row;
+                    if (index > 0 && TranscriptOrder.Compare(_rows[index - 1], row) > 0)
+                        needsSort = true;
+                    else if (index < _rows.Count - 1 && TranscriptOrder.Compare(row, _rows[index + 1]) > 0)
+                        needsSort = true;
+                }
                 else
+                {
                     _rows.Add(row);
+                    if (_rows.Count > 1 && TranscriptOrder.Compare(_rows[^2], row) > 0)
+                        needsSort = true;
+                }
 
-                _rows.Sort(TranscriptOrder.Compare);
+                if (needsSort)
+                    _rows.Sort(TranscriptOrder.Compare);
+
                 while (_rows.Count > _maxHistory)
                     _rows.RemoveAt(0);
             }

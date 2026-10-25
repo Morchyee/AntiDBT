@@ -1,4 +1,4 @@
-using AntiDbt.Core;
+﻿using AntiDbt.Core;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -921,6 +921,36 @@ Test("SubtitleStore Clear purges all active segments and reset state", () => {
 
     store.Clear();
     Check(store.Snapshot().Count == 0, "Store should be empty after Clear()");
+});
+
+Test("Phase 5.6 T6: SubtitleStore high-frequency partial updates preserve strictly sorted order in long sessions", () => {
+    var store = new SubtitleStore();
+    var session = store.BeginSession();
+    for (int i = 0; i < 500; i++)
+    {
+        var start = TimeSpan.FromSeconds(i * 2);
+        var end = TimeSpan.FromSeconds(i * 2 + 1);
+        store.ApplySource(session, new AsrResult($"seg-{i:D4}", 1, $"Sentence {i}", true, start, end));
+    }
+    var snap1 = store.Snapshot();
+    Check(snap1.Count == 500, "Store should have 500 items");
+
+    for (int r = 1; r <= 200; r++)
+    {
+        var start = TimeSpan.FromSeconds(1000);
+        var end = TimeSpan.FromSeconds(1001);
+        store.ApplySource(session, new AsrResult("active-tail", r, $"Speaking word {r}", false, start, end));
+    }
+
+    var snap2 = store.Snapshot();
+    Check(snap2.Count == 501, "Store should have 501 items");
+    Check(snap2[^1].SegmentId == "active-tail", "Tail item must be active-tail");
+    Check(snap2[^1].Revision == 200, "Tail revision must be 200");
+
+    for (int i = 1; i < snap2.Count; i++)
+    {
+        Check(TranscriptOrder.Compare(snap2[i - 1], snap2[i]) <= 0, $"Order inverted at index {i}");
+    }
 });
 
 foreach (var item in await T2ConcurrencyTests.RunAllAsync())

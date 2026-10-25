@@ -28,7 +28,9 @@ public sealed class StreamingPcmConverter
         remainder.CopyTo(data, 0);
         input.CopyTo(data.AsSpan(remainder.Length));
         int complete = data.Length / format.BlockAlign * format.BlockAlign;
-        using var output = new MemoryStream();
+        int maxSamples = (int)(((long)(complete / format.BlockAlign) * 16000L + phase) / format.SampleRate) + 4;
+        byte[] output = new byte[maxSamples * 2];
+        int outPos = 0;
         bool floating = format.Encoding == WaveFormatEncoding.IeeeFloat || format is WaveFormatExtensible ext && ext.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71");
         for (int offset = 0; offset < complete; offset += format.BlockAlign)
         {
@@ -56,15 +58,19 @@ public sealed class StreamingPcmConverter
                 {
                     double scaled = Math.Clamp(area / format.SampleRate, -1, 1) * 32768;
                     short s = (short)Math.Clamp(Math.Round(scaled), short.MinValue, short.MaxValue);
-                    output.WriteByte((byte)s);
-                    output.WriteByte((byte)(s >> 8));
+                    BinaryPrimitives.WriteInt16LittleEndian(output.AsSpan(outPos), s);
+                    outPos += 2;
                     phase = 0;
                     area = 0;
                 }
             }
         }
         remainder = data[complete..];
-        return output.ToArray();
+        if (outPos == output.Length)
+            return output;
+        if (outPos == 0)
+            return [];
+        return output[..outPos];
     }
 }
 public sealed class PcmRing
@@ -79,19 +85,26 @@ public sealed class PcmRing
     public int Count => count;
     public int Write(ReadOnlySpan<byte> data)
     {
-        int dropped = Math.Max(0, count + data.Length - buffer.Length);
         if (data.Length % 2 != 0)
             throw new ArgumentException("Whole samples required");
-        foreach (var b in data)
+        int dropped = Math.Max(0, count + data.Length - buffer.Length);
+        if (dropped > 0)
         {
-            if (count == buffer.Length)
-            {
-                head = (head + 1) % buffer.Length;
-                count--;
-            }
-            buffer[(head + count) % buffer.Length] = b;
-            count++;
+            int dropFromBuffer = Math.Min(count, dropped);
+            head = (head + dropFromBuffer) % buffer.Length;
+            count -= dropFromBuffer;
+            if (data.Length > buffer.Length)
+                data = data.Slice(data.Length - buffer.Length);
         }
+        int writeIndex = (head + count) % buffer.Length;
+        int firstChunk = Math.Min(data.Length, buffer.Length - writeIndex);
+        data.Slice(0, firstChunk).CopyTo(buffer.AsSpan(writeIndex));
+        int secondChunk = data.Length - firstChunk;
+        if (secondChunk > 0)
+        {
+            data.Slice(firstChunk, secondChunk).CopyTo(buffer.AsSpan(0));
+        }
+        count += data.Length;
         return dropped / 2;
     }
     public byte[] Read(int length)
@@ -100,8 +113,13 @@ public sealed class PcmRing
             throw new ArgumentException("Whole samples required");
         length = Math.Min(length, count);
         var result = new byte[length];
-        for (int i = 0; i < length; i++)
-            result[i] = buffer[(head + i) % buffer.Length];
+        int firstChunk = Math.Min(length, buffer.Length - head);
+        buffer.AsSpan(head, firstChunk).CopyTo(result.AsSpan(0, firstChunk));
+        int secondChunk = length - firstChunk;
+        if (secondChunk > 0)
+        {
+            buffer.AsSpan(0, secondChunk).CopyTo(result.AsSpan(firstChunk, secondChunk));
+        }
         head = (head + length) % buffer.Length;
         count -= length;
         return result;

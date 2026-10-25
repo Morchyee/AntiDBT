@@ -91,6 +91,7 @@ public sealed class MainWindow : Window
         ToolTip = "有新的字幕，点击滚动回最新内容"
     };
     readonly ListBox history = new() { Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.White, HorizontalContentAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
+    ScrollViewer? historyScroller;
     readonly StackPanel compact = new() { Margin = new Thickness(4, 10, 4, 8) };
     readonly ScrollViewer sourceViewport = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
     readonly ScrollViewer targetViewport = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
@@ -339,7 +340,8 @@ public sealed class MainWindow : Window
 
         history.PreviewMouseWheel += (_, e) =>
         {
-            var scroller = FindScroller(history);
+            historyScroller ??= FindScroller(history);
+            var scroller = historyScroller;
             if (scroller is null)
                 return;
 
@@ -1024,10 +1026,12 @@ public sealed class MainWindow : Window
             history.ItemTemplate = ParagraphTemplate(size, line, settings.ShowSource);
             historyFont = size;
             historyShowSource = settings.ShowSource;
+            historyScroller = null;
         }
+        historyScroller ??= FindScroller(history);
         CaptionDiagnostics.Record("ui", "render", store.CurrentSession, text.SegmentId, text.Revision,
             text.Source.Length, text.Translation.Length, rows.Count,
-            $"expanded={expanded};follow={follow};history={history.Visibility};paragraphs={paragraphs.Count};offset={FindScroller(history)?.VerticalOffset:F1}",
+            $"expanded={expanded};follow={follow};history={history.Visibility};paragraphs={paragraphs.Count};offset={historyScroller?.VerticalOffset:F1}",
             sourceText: text.Source, translationText: text.Translation);
 
         if (follow)
@@ -1114,7 +1118,8 @@ public sealed class MainWindow : Window
     {
         if (!follow)
             return;
-        var scroller = FindScroller(history);
+        historyScroller ??= FindScroller(history);
+        var scroller = historyScroller;
         if (scroller is not null)
             scroller.ScrollToBottom();
         else if (history.Items.Count > 0)
@@ -1354,8 +1359,8 @@ public sealed class MainWindow : Window
     internal IReadOnlyList<SubtitleParagraph> TestVisibleParagraphs => paragraphs.ToArray();
     internal LatencyMonitor TestUiLatency => UiRenderLatency;
     internal bool TestFollowing => follow;
-    internal ScrollViewer? TestScroller => FindScroller(history);
-    internal double TestCompactOffset => Math.Max(sourceViewport.VerticalOffset, FindScroller(history)?.VerticalOffset ?? 0);
+    internal ScrollViewer? TestScroller => historyScroller ?? FindScroller(history);
+    internal double TestCompactOffset => Math.Max(sourceViewport.VerticalOffset, (historyScroller ?? FindScroller(history))?.VerticalOffset ?? 0);
     internal ListBox TestHistory => history;
     internal Button TestBottomButton => bottom;
     internal string TestStatusText => statusText.Text;

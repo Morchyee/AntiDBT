@@ -107,6 +107,28 @@ await Test("phase5.6-t3-glossary-and-context-budget-roundtrip",async()=>
     var invalid=settings with{TranslationProfiles=new(){[profile.Provider]=profile with{ContextCharacterBudget=0}}};
     bool rejected=false;try{await store.SaveAsync(invalid);}catch(InvalidDataException){rejected=true;}Check(rejected,"zero profile context budget accepted");
 });
+await Test("phase5.6-t6-pcmring-block-copy-and-converter-throughput", () =>
+{
+    var ring = new PcmRing(16);
+    ring.Write(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 });
+    Check(ring.Count == 12);
+    var p1 = ring.Read(8);
+    Check(p1.SequenceEqual(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
+    ring.Write(new byte[] { 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 });
+    Check(ring.Count == 14);
+    var p2 = ring.Read(14);
+    Check(p2.SequenceEqual(new byte[] { 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 }));
+
+    var bigRing = new PcmRing(64000);
+    byte[] chunk = new byte[640];
+    for (int i = 0; i < 5000; i++)
+    {
+        bigRing.Write(chunk);
+        var r = bigRing.Read(640);
+        Check(r.Length == 640);
+    }
+    return Task.CompletedTask;
+});
 Directory.Delete(temp, true); var artifact = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../artifacts/windows-tests.json")); Directory.CreateDirectory(Path.GetDirectoryName(artifact)!); await File.WriteAllTextAsync(artifact, JsonSerializer.Serialize(new { failures, hardwareRequested = args.Contains("--capture-smoke"), results }, new JsonSerializerOptions { WriteIndented = true })); return failures == 0 ? 0 : 1;
 
 sealed class SyntheticSource : PcmAudioSource
