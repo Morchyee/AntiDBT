@@ -12,6 +12,9 @@ public sealed record CaptionSegment(long SessionId, string SegmentId, int Revisi
     public TimeSpan TranscriptStart { get; init; } = AudioStart;
     public long SourceVersion { get; internal init; }
     public long PendingDisplayGroupAttempt { get; internal init; }
+    // Higher-priority translations (for example a contextual revision) cannot be
+    // overwritten by a lower-priority response for the same source version.
+    public int TranslationPriority { get; internal init; }
 
     // Display fallback is never evidence of a completed translation for Revision.
     public string DisplayTranslation => DisplayTranslationOverride ?? (string.IsNullOrWhiteSpace(SourceText) ? ""
@@ -47,6 +50,9 @@ public sealed class TranslationDisplayGroupSnapshot
 
 public sealed class SubtitleStore
 {
+    public const int RegularTranslationPriority = 0;
+    public const int ContextualRevisionPriority = 1;
+
     private readonly object _sync = new();
     private readonly List<CaptionSegment> _rows = [];
     private readonly Dictionary<string, int> _deleted = new();
@@ -229,6 +235,7 @@ public sealed class SubtitleStore
                 {
                     TranscriptStart = old?.TranscriptStart ?? result.AudioStart,
                     SourceVersion = ++_nextSourceVersion,
+                    TranslationPriority = exactTranslation.Length > 0 ? old?.TranslationPriority ?? 0 : 0,
                     PendingDisplayGroupAttempt = 0
                 };
 
@@ -451,6 +458,8 @@ public sealed class SubtitleStore
         => UpdateTranslation(session, segmentId, revision, 0, text, null);
     public bool ApplyTranslation(long session, string segmentId, int revision, long sourceVersion, string text)
         => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null);
+    public bool ApplyTranslation(long session, string segmentId, int revision, long sourceVersion, string text, int priority)
+        => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null, priority);
     public bool ApplyTranslationError(long session, string segmentId, int revision, string message)
         => UpdateTranslation(session, segmentId, revision, 0, "", message);
     public bool ApplyTranslationError(long session, string segmentId, int revision, long sourceVersion, string message)
@@ -472,7 +481,7 @@ public sealed class SubtitleStore
         Changed?.Invoke();
         return true;
     }
-    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error)
+    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error, int priority = 0)
     {
         if (error is null && string.IsNullOrWhiteSpace(text))
             return false;
@@ -493,6 +502,13 @@ public sealed class SubtitleStore
                     detail: $"expectedVersion={sourceVersion};actualVersion={old.SourceVersion}");
                 return false;
             }
+            if (error is null && old.TranslationText.Length > 0 && old.TranslationRevision == revision &&
+                old.TranslationPriority > priority)
+            {
+                CaptionDiagnostics.Record("translation", "reject-lower-priority-translation", session, segmentId, revision,
+                    detail: $"incomingPriority={priority};existingPriority={old.TranslationPriority}");
+                return false;
+            }
             _rows[i] = error is not null ? old with { TranslationError = error } : old with
             {
                 TranslationText = text,
@@ -500,6 +516,7 @@ public sealed class SubtitleStore
                 TranslationError = null,
                 ProvisionalTranslationText = "",
                 TranslationRevision = revision,
+                TranslationPriority = priority,
                 PendingDisplayGroupAttempt = 0,
                 LastVisibleTranslation = old.TranslationDisplayGroup is null ? text : old.LastVisibleTranslation
             };

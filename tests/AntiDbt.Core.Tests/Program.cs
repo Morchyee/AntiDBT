@@ -923,6 +923,12 @@ Test("SubtitleStore Clear purges all active segments and reset state", () => {
     Check(store.Snapshot().Count == 0, "Store should be empty after Clear()");
 });
 
+foreach (var item in await T2ConcurrencyTests.RunAllAsync())
+{
+    results.Add(new { name = item.Name, passed = item.Passed, error = item.Error });
+    if (!item.Passed) failures++;
+}
+
 foreach (var item in await Phase555Tests.RunCasesAsync(null, null))
 {
     results.Add(new { name = item.Name, passed = item.Passed, error = item.Error });

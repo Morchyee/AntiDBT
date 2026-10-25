@@ -50,7 +50,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
     readonly Dictionary<string, string> cache = new();
     readonly PipelineTelemetryCollector? telemetry;
     bool disposed;
-    int outstandingRequests;
+    Task? disposeTask;
     long _rateLimitCooldownUntilTimestamp;
     ProviderErrorKind? _terminalErrorKind;
 
@@ -225,24 +225,23 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
     private async Task<string> ExecuteTranslateWithAccountingAsync(TranslationRequest request, CancellationToken token)
     {
-        if (Interlocked.Increment(ref outstandingRequests) > 16)
-        {
-            Interlocked.Decrement(ref outstandingRequests);
+        if (!TranslationRequestGate.TryEnter())
             throw new IOException("Translation plugin did not release requests.");
-        }
-        Task<string> requestTask;
+        Task<string>? requestTask;
         try
         {
             requestTask = provider.TranslateAsync(request, token);
+            if (requestTask is null)
+                throw new IOException("Translation provider returned no task.");
         }
         catch
         {
-            Interlocked.Decrement(ref outstandingRequests);
+            TranslationRequestGate.Exit();
             throw;
         }
         _ = requestTask.ContinueWith(t =>
         {
-            Interlocked.Decrement(ref outstandingRequests);
+            TranslationRequestGate.Exit();
             if (t.IsFaulted) _ = t.Exception;
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
@@ -340,7 +339,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 deadline.Token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrWhiteSpace(revised))
                 {
-                    bool applied = store.ApplyTranslation(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion, revised);
+                    bool applied = store.ApplyTranslation(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion,
+                        revised, SubtitleStore.ContextualRevisionPriority);
                     if (applied)
                     {
                         CaptionDiagnostics.Record("semantic", "contextual-revision-applied", job.SessionId, job.SegmentId, job.Latest.Revision,
@@ -513,7 +513,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                                 ErrorKind = terminalKind.ToString()
                             });
                             string msg = $"翻译服务配置异常 ({terminalKind})，请检查配置";
-                            if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, msg))
+                            if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, msg))
                                 Error?.Invoke(msg);
                             return;
                         }
@@ -534,7 +534,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                                 ErrorKind = ProviderErrorKind.RateLimited.ToString()
                             });
                             string msg = $"翻译服务限流冷却中（剩余 {Math.Ceiling(remaining.TotalSeconds)} 秒）";
-                            if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, msg))
+                            if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, msg))
                                 Error?.Invoke(msg);
                             return;
                         }
@@ -619,7 +619,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                     catch (OperationCanceledException)
                     {
                         if (!attempt.IsCancellationRequested && !token.IsCancellationRequested &&
-                            store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, "翻译请求超时"))
+                            store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, "翻译请求超时"))
                             Error?.Invoke("翻译请求超时，请检查服务或重试");
                         telemetry?.Record(new SegmentTelemetryRecord
                         {
@@ -662,7 +662,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             Outcome = TelemetryOutcome.Failed,
                             ErrorKind = error.Kind.ToString()
                         });
-                        if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, error.Message))
+                        if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, error.Message))
                             Error?.Invoke(error.Message);
                     }
                     catch (Exception) when (!token.IsCancellationRequested)
@@ -679,7 +679,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             Outcome = TelemetryOutcome.Failed,
                             ErrorKind = "GenericFailure"
                         });
-                        if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, "翻译服务调用失败"))
+                        if (store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, "翻译服务调用失败"))
                             Error?.Invoke("翻译服务调用失败，请检查密钥、权限、配额和网络");
                     }
                     finally { ReleaseSlot(); }
@@ -712,12 +712,12 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 AsrServiceMs = segment.AsrLatencyMs,
                 Outcome = TelemetryOutcome.Cancelled
             });
-            if (!token.IsCancellationRequested && store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, "翻译请求超时"))
+            if (!token.IsCancellationRequested && store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, "翻译请求超时"))
                 Error?.Invoke("翻译请求超时，请检查服务或重试");
         }
         catch (Exception)
         {
-            if (!token.IsCancellationRequested && store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, "翻译服务调用失败"))
+            if (!token.IsCancellationRequested && store.ApplyTranslationError(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, "翻译服务调用失败"))
                 Error?.Invoke("翻译服务调用失败，请检查密钥、权限、配额和网络");
         }
         finally
@@ -776,30 +776,52 @@ public sealed class TranslationScheduler : IAsyncDisposable
     public void CancelPending()
     {
         lock (sync)
-        {
-            foreach (var job in jobs.Values)
-                job.Cancellation.Cancel();
-            jobs.Clear();
-            _retranslated.Clear();
-            _translatedWithLookahead.Clear();
-        }
+            CancelPendingLocked();
     }
+
+    private void CancelPendingLocked()
+    {
+        foreach (var job in jobs.Values)
+            job.Cancellation.Cancel();
+        jobs.Clear();
+        _retranslated.Clear();
+        _translatedWithLookahead.Clear();
+    }
+
     public async Task FlushAsync(CancellationToken token)
     {
         Task[] pending;
         lock (sync)
             pending = tasks.ToArray();
-        await Task.WhenAll(pending).WaitAsync(token);
+        try
+        {
+            await Task.WhenAll(pending).WaitAsync(token);
+        }
+        finally
+        {
+            lock (sync)
+                tasks.RemoveWhere(t => t.IsCompleted);
+        }
     }
-    public async ValueTask DisposeAsync()
+
+    public ValueTask DisposeAsync()
     {
+        Task completion;
         lock (sync)
         {
-            if (disposed)
-                return;
-            disposed = true;
+            if (disposeTask is null)
+            {
+                disposed = true;
+                CancelPendingLocked();
+                disposeTask = DisposeCoreAsync();
+            }
+            completion = disposeTask;
         }
-        CancelPending();
+        return new ValueTask(completion);
+    }
+
+    private async Task DisposeCoreAsync()
+    {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         try
         {
@@ -807,6 +829,16 @@ public sealed class TranslationScheduler : IAsyncDisposable
         }
         catch (OperationCanceledException) { }
     }
+
+    internal int OutstandingRequestCount => TranslationRequestGate.Outstanding;
+    internal int ActiveSlotCount { get { lock (sync) return activeSlots; } }
+    internal int TrackedJobCount { get { lock (sync) return jobs.Count; } }
+    internal int WaitingJobCount { get { lock (sync) return waiting.Count; } }
+    internal int WaitingContextualRevisionCount
+    {
+        get { lock (sync) return waiting.Count(x => x.Job.Kind == JobKind.ContextualRevision); }
+    }
+    internal int TrackedTaskCount { get { lock (sync) return tasks.Count; } }
 
     private bool HandleStaleJob(Job job, CaptionSegment segment)
     {
