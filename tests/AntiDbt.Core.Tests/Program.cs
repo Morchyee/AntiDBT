@@ -935,6 +935,12 @@ foreach (var item in await T3ContextGlossaryTests.RunAllAsync())
     if (!item.Passed) failures++;
 }
 
+foreach (var item in await T5ConcurrencyTests.RunAllAsync())
+{
+    results.Add(new { name = item.Name, passed = item.Passed, error = item.Error });
+    if (!item.Passed) failures++;
+}
+
 foreach (var item in await Phase555Tests.RunCasesAsync(null, null))
 {
     results.Add(new { name = item.Name, passed = item.Passed, error = item.Error });

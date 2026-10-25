@@ -81,6 +81,15 @@ public sealed record TranslationConfiguration
     public List<GlossaryEntry> Glossary { get; init; } = new();
     public int SemanticWaitMilliseconds { get; init; } = 400;
     public bool EnableContextAwareTranslation { get; init; } = true;
+    public bool EnableContextualRevision { get; init; } = true;
+    public int MaxContextualRevisionsPerTenFinals { get; init; } = 2;
+    public int MaxConcurrentContextualRevisions { get; init; } = 1;
+    public int ContextualRevisionWindowSeconds { get; init; } = 3;
+    public bool EnableSessionMemory { get; init; } = true;
+    public int SessionMemoryTtlSeconds { get; init; } = 300;
+    public int SessionMemoryMaxEntities { get; init; } = 64;
+    public int SessionMemoryMaxPairs { get; init; } = 32;
+    public int SessionMemoryCharacterBudget { get; init; } = 4000;
 }
 public sealed record AppSettings
 {

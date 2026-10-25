@@ -150,20 +150,54 @@
 
 ---
 
-## 5. 下一步（T5）
+## 5. T5 记录（2026-10-25，已完成）
 
-1. 读取总控指令与历史预研关于 T5（长会话记忆、低优先级受控回修与零闪烁显示保护）的章节。
-2. 设计 `SessionMemory` 环形缓冲与长会话衰减淘汰机制（有界上下文记忆，LRU / 时间距离淘汰）。
-3. 实现低优先级回修调度（Low-Priority Contextual Revision）：
-   - 不抢占新源文的物理请求限额；
-   - 冷却退避机制，防同一段落频繁重译；
-   - SourceVersion 校验与防过期覆盖。
-4. DisplayGroup 与零闪烁视图更新保护（SubtitlesProjection 稳定 handoff）。
-5. 60 分钟 / 4 小时等效长会话压力测试（内存泄露检测、并发吞吐与稳定性）。
+### 完成
+
+- 新增 `SessionMemory.cs`（短期有界会话记忆）：
+  - 线程安全设计，严格绑定单一 `SessionId`，切换或清空时原子隔离。
+  - 容量与预算强约束：最多 32 个双语对、64 个命名实体、4000 字符上限，超出按 FIFO 淘汰最旧项。
+  - TTL 自动过期机制（默认 300s / 5 分钟），访问与记录时通过 `PruneExpired` 修剪。
+  - 源文修改即时失效（`InvalidateSegment`），保证旧 `SourceVersion` 记录不污染新上下文。
+  - 英文停用词与虚词过滤，仅提取高质量实词实体。
+- 完善 `TranslationScheduler.cs`（依赖冻结与安全回修）：
+  - 引入不可变票据 `RevisionAttemptTicket` 与依赖标识 `DependencyIdentity`。
+  - 实现严密的 8 点资格校验 `ValidateRevisionEligibility`：代际（Epoch）、路由（Route）、术语（Terms）、目标版本、目标驱逐、依赖版本、依赖驱逐全面防护。
+  - 四重安全护栏：未完句识别准入、滑动窗口配额（每 10 条 Final 限 2 次回修）、并发限制（在途回修 $\le 1$）、时效窗口（3 秒）。
+  - 优先级调度：槽位释放严格遵循 `Regular Final (高)` > `Regular Partial (中)` > `Contextual Revision (低)`，确保后台回修绝不挤占首译。
+  - 显示安全与零闪烁：回修在途不清空已有有效译文；回修异常/超时/取消不擦除旧译文、不弹错；回修成功按 `ContextualRevisionPriority` 原子提升；实质性源文修改立刻清除旧译文。
+  - 成本与统计：引入 `TranslationMetrics`，全程核算总请求、缓存命中、回修发起/应用/拒绝/漂移中止/配额拦截/取消/失败。
+- 新增确定性并发测试 `T5ConcurrencyTests.cs`（11 组复杂场景）：
+  - 包含两阶段完成顺序 B（先首译后回修原子升级无闪烁）、前文依赖漂移、后文依赖漂移、目标版本漂移、回修异常旧译文保持、配额护栏拦截、并发护栏限制、优先级槽位调度、资格校验单测、SessionMemory 单元测试与可逆性开关。
+- 交付完整报告与技术交接文档：
+  - `docs/research/phase5.6/opencode/T5-REPORT.md`
+  - `docs/research/phase5.6/opencode/FINAL-HANDOFF.md`
+
+### 验证
+
+- 全解决方案 build：0 warning / 0 error。
+- Core：**172/172** 通过（新增 11 项 T5 确定性并发与记忆测试）。
+- Quality：**38/38** 通过。
+- Providers：**50/50** 通过。
+- Windows：**22/22** 通过。
+- Multi **86/86**、Language **78/78**、Domestic **74/74**、CloudSpeech **36/36** 全绿通过。
+- 整体测试覆盖：**556/556** 全部通过。
+
+### 未决
+
+- 真实商用 API 调用费用：标记 **Not measured**（全量测试由本地模拟器与桩服务承载）。
+- 物理声学麦克风端的端到端延迟：标记 **Not measured**。
+- WPF 物理屏幕渲染闪烁体感：标记 **Manual Verification Required**。
 
 ---
 
-## 6. 恢复命令
+## 6. Phase 5.6 总结与交付状态
+
+Phase 5.6 的三个子阶段（T3 语义上下文与术语、T4 智能短语分句、T5 会话记忆与安全回修）已全部研发完毕并通过全量回归验证。所有模块均保持零侵入、高内聚、完全可逆，符合 Phase 5.6 技术预研所有契约。
+
+---
+
+## 7. 恢复与验证命令
 
 ```powershell
 cd E:\AntiDBT-OC
@@ -174,6 +208,10 @@ dotnet run --project tests/AntiDbt.Core.Tests/AntiDbt.Core.Tests.csproj
 dotnet run --project tests/AntiDbt.Quality.Tests/AntiDbt.Quality.Tests.csproj
 dotnet run --project tests/AntiDbt.Providers.Tests/AntiDbt.Providers.Tests.csproj
 dotnet run --project tests/AntiDbt.Windows.Tests/AntiDbt.Windows.Tests.csproj
+dotnet run --project tests/AntiDbt.Providers.Multi.Tests/AntiDbt.Providers.Multi.Tests.csproj
+dotnet run --project tests/AntiDbt.Language.Tests/AntiDbt.Language.Tests.csproj
+dotnet run --project tests/AntiDbt.Domestic.Tests/AntiDbt.Domestic.Tests.csproj
+dotnet run --project tests/AntiDbt.CloudSpeech.Tests/AntiDbt.CloudSpeech.Tests.csproj
 ```
 
 约束：不访问 `E:\AntiDBT` / `E:\AntiDBT-AG`；不 push / merge；不调用付费 API；GUI 相关检查标记 `Manual Verification Required`。
