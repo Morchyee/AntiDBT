@@ -2,17 +2,52 @@ using System.Diagnostics;
 namespace AntiDbt.Core;
 public sealed class TranslationScheduler : IAsyncDisposable
 {
-    sealed class Job(CaptionSegment latest)
+    private enum JobKind
     {
-        public CaptionSegment Latest = latest;
-        public CancellationTokenSource Cancellation = new();
+        Regular,
+        ContextualRevision,
+        DisplayGroupRevision
+    }
+
+    private sealed class Job
+    {
+        public readonly JobKind Kind;
+        public readonly long SessionId;
+        public readonly string SegmentId;
+        public CaptionSegment Latest;
+        public readonly long TargetSourceVersion;
+        public readonly string? LookaheadSegmentId;
+        public readonly long? LookaheadSourceVersion;
+        public readonly CancellationTokenSource Cancellation = new();
         public CancellationTokenSource? Attempt;
+        public readonly TranslationDisplayGroupSnapshot? DisplayGroupTicket;
+        public readonly string[] Context;
+        public readonly string? LookaheadText;
+
+        public Job(CaptionSegment latest, JobKind kind = JobKind.Regular,
+            long targetSourceVersion = 0, string? lookaheadSegmentId = null,
+            long? lookaheadSourceVersion = null, TranslationDisplayGroupSnapshot? ticket = null,
+            string[]? context = null, string? lookaheadText = null)
+        {
+            Latest = latest;
+            Kind = kind;
+            SessionId = latest.SessionId;
+            SegmentId = latest.SegmentId;
+            TargetSourceVersion = targetSourceVersion > 0 ? targetSourceVersion : latest.SourceVersion;
+            LookaheadSegmentId = lookaheadSegmentId;
+            LookaheadSourceVersion = lookaheadSourceVersion;
+            DisplayGroupTicket = ticket;
+            Context = context ?? Array.Empty<string>();
+            LookaheadText = lookaheadText;
+        }
     }
     readonly SubtitleStore store; readonly ITranslationProvider provider; readonly TranslationConfiguration settings; readonly string target;
     readonly object sync = new();
     readonly List<(Job Job, TaskCompletionSource Ready)> waiting = new();
     int activeSlots;
-    readonly Dictionary<(long, string), Job> jobs = new(); readonly HashSet<Task> tasks = new(); readonly Dictionary<string, string> cache = new();
+    readonly Dictionary<(long SessionId, string SegmentId, JobKind Kind), Job> jobs = new();
+    readonly HashSet<Task> tasks = new();
+    readonly Dictionary<string, string> cache = new();
     readonly PipelineTelemetryCollector? telemetry;
     bool disposed;
     int outstandingRequests;
@@ -137,7 +172,10 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
         lock (sync)
         {
-            if (disposed || _translatedWithLookahead.Contains((previous.SessionId, previous.SegmentId)) || !_retranslated.Add((previous.SessionId, previous.SegmentId))) return;
+            if (disposed) return;
+            if (_retranslated.Count >= 500) _retranslated.Clear();
+            if (_translatedWithLookahead.Count >= 500) _translatedWithLookahead.Clear();
+            if (_translatedWithLookahead.Contains((previous.SessionId, previous.SegmentId)) || !_retranslated.Add((previous.SessionId, previous.SegmentId))) return;
         }
 
         bool supportsContext = settings.Provider is "DeepL" or "GroqLlm" or "OpenAiCompatible";
@@ -146,97 +184,195 @@ public sealed class TranslationScheduler : IAsyncDisposable
             var ticket = store.TryPrepareTranslationDisplayGroup(new[] { previous, currentLive });
             if (ticket is null) return;
 
-            var revisionJob = new Job(previous);
-            var revisionTask = Task.Run(async () =>
-            {
-                try
-                {
-                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
-                    await AcquireSlotAsync(revisionJob, deadline.Token);
-                    try
-                    {
-                        var m0 = ticket.Members[0];
-                        var m1 = ticket.Members[1];
-                        string combinedSource = m0.SourceText + " " + m1.SourceText;
-                        var req = new TranslationRequest(m0.SessionId, m0.SegmentId, m0.Revision, combinedSource, m0.Language, target, Array.Empty<string>());
-                        string combinedTranslation = await provider.TranslateAsync(req, deadline.Token);
-                        if (!string.IsNullOrWhiteSpace(combinedTranslation))
-                        {
-                            bool applied = store.AssignTranslationDisplayGroup(ticket, combinedTranslation);
-                            if (applied)
-                            {
-                                CaptionDiagnostics.Record("semantic", "display-group-applied", m0.SessionId, m0.SegmentId, m0.Revision,
-                                    sourceLength: combinedSource.Length, translationLength: combinedTranslation.Length, detail: m1.SegmentId,
-                                    sourceText: combinedSource, translationText: combinedTranslation);
-                            }
-                            else
-                            {
-                                CaptionDiagnostics.Record("semantic", "display-group-rejected", m0.SessionId, m0.SegmentId, m0.Revision,
-                                    sourceLength: combinedSource.Length, translationLength: combinedTranslation.Length, detail: m1.SegmentId,
-                                    sourceText: combinedSource, translationText: combinedTranslation);
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        ReleaseSlot();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    CaptionDiagnostics.Record("semantic", "revision-failed", previous.SessionId, previous.SegmentId, previous.Revision, detail: ex.Message);
-                }
-            });
-
+            var revisionJob = new Job(previous, JobKind.DisplayGroupRevision, previous.SourceVersion,
+                currentLive.SegmentId, currentLive.SourceVersion, ticket);
+            var key = (previous.SessionId, previous.SegmentId, JobKind.DisplayGroupRevision);
             lock (sync)
             {
-                if (!disposed)
+                if (disposed) return;
+                if (jobs.TryGetValue(key, out var oldJob))
                 {
-                    tasks.Add(revisionTask);
-                    _ = revisionTask.ContinueWith(done => { lock (sync) tasks.Remove(done); }, TaskScheduler.Default);
+                    oldJob.Cancellation.Cancel();
+                    jobs.Remove(key);
                 }
+                jobs.Add(key, revisionJob);
+                var revisionTask = ProcessDisplayGroupRevisionAsync(revisionJob);
+                tasks.Add(revisionTask);
+                _ = revisionTask.ContinueWith(done => { lock (sync) tasks.Remove(done); }, TaskScheduler.Default);
             }
         }
         else
         {
             var prevContext = SelectContext(snapshot, previous, settings.ContextSentences);
-            var revisionJob = new Job(previous);
-            var revisionTask = Task.Run(async () =>
-            {
-                try
-                {
-                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
-                    await AcquireSlotAsync(revisionJob, deadline.Token);
-                    try
-                    {
-                        var req = new TranslationRequest(previous.SessionId, previous.SegmentId, previous.Revision, previous.SourceText, previous.Language, target, prevContext, currentLive.SourceText);
-                        string revised = await provider.TranslateAsync(req, deadline.Token);
-                        if (!string.IsNullOrWhiteSpace(revised))
-                        {
-                            store.ApplyTranslation(previous.SessionId, previous.SegmentId, previous.Revision, revised);
-                            CaptionDiagnostics.Record("semantic", "contextual-revision-applied", previous.SessionId, previous.SegmentId, previous.Revision,
-                                sourceLength: previous.SourceText.Length, translationLength: revised.Length, detail: $"triggeredBy={currentLive.SegmentId}",
-                                sourceText: previous.SourceText, translationText: revised, lookahead: currentLive.SourceText);
-                        }
-                    }
-                    finally
-                    {
-                        ReleaseSlot();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    CaptionDiagnostics.Record("semantic", "revision-failed", previous.SessionId, previous.SegmentId, previous.Revision, detail: ex.Message);
-                }
-            });
-
+            var revisionJob = new Job(previous, JobKind.ContextualRevision, previous.SourceVersion,
+                currentLive.SegmentId, currentLive.SourceVersion, context: prevContext, lookaheadText: currentLive.SourceText);
+            var key = (previous.SessionId, previous.SegmentId, JobKind.ContextualRevision);
             lock (sync)
             {
-                if (!disposed)
+                if (disposed) return;
+                if (jobs.TryGetValue(key, out var oldJob))
                 {
-                    tasks.Add(revisionTask);
-                    _ = revisionTask.ContinueWith(done => { lock (sync) tasks.Remove(done); }, TaskScheduler.Default);
+                    oldJob.Cancellation.Cancel();
+                    jobs.Remove(key);
                 }
+                jobs.Add(key, revisionJob);
+                var revisionTask = ProcessContextualRevisionAsync(revisionJob);
+                tasks.Add(revisionTask);
+                _ = revisionTask.ContinueWith(done => { lock (sync) tasks.Remove(done); }, TaskScheduler.Default);
+            }
+        }
+    }
+
+    private async Task<string> ExecuteTranslateWithAccountingAsync(TranslationRequest request, CancellationToken token)
+    {
+        if (Interlocked.Increment(ref outstandingRequests) > 16)
+        {
+            Interlocked.Decrement(ref outstandingRequests);
+            throw new IOException("Translation plugin did not release requests.");
+        }
+        Task<string> requestTask;
+        try
+        {
+            requestTask = provider.TranslateAsync(request, token);
+        }
+        catch
+        {
+            Interlocked.Decrement(ref outstandingRequests);
+            throw;
+        }
+        _ = requestTask.ContinueWith(t =>
+        {
+            Interlocked.Decrement(ref outstandingRequests);
+            if (t.IsFaulted) _ = t.Exception;
+        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
+        var text = await requestTask.WaitAsync(token);
+        if (string.IsNullOrWhiteSpace(text))
+            throw new IOException("Translation service returned empty text.");
+        return text;
+    }
+
+    private async Task ProcessDisplayGroupRevisionAsync(Job job)
+    {
+        await Task.Yield();
+        var token = job.Cancellation.Token;
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
+        lock (sync) job.Attempt = attempt;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
+            await AcquireSlotAsync(job, deadline.Token);
+            try
+            {
+                deadline.Token.ThrowIfCancellationRequested();
+                var ticket = job.DisplayGroupTicket!;
+                var m0 = ticket.Members[0];
+                var m1 = ticket.Members[1];
+                string combinedSource = m0.SourceText + " " + m1.SourceText;
+                var req = new TranslationRequest(m0.SessionId, m0.SegmentId, m0.Revision, combinedSource, m0.Language, target, Array.Empty<string>());
+                string combinedTranslation = await ExecuteTranslateWithAccountingAsync(req, deadline.Token);
+                deadline.Token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrWhiteSpace(combinedTranslation))
+                {
+                    bool applied = store.AssignTranslationDisplayGroup(ticket, combinedTranslation);
+                    if (applied)
+                    {
+                        CaptionDiagnostics.Record("semantic", "display-group-applied", m0.SessionId, m0.SegmentId, m0.Revision,
+                            sourceLength: combinedSource.Length, translationLength: combinedTranslation.Length, detail: m1.SegmentId,
+                            sourceText: combinedSource, translationText: combinedTranslation);
+                    }
+                    else
+                    {
+                        CaptionDiagnostics.Record("semantic", "display-group-rejected", m0.SessionId, m0.SegmentId, m0.Revision,
+                            sourceLength: combinedSource.Length, translationLength: combinedTranslation.Length, detail: m1.SegmentId,
+                            sourceText: combinedSource, translationText: combinedTranslation);
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseSlot();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            CaptionDiagnostics.Record("semantic", "revision-failed", job.SessionId, job.SegmentId, job.Latest.Revision, detail: ex.Message);
+        }
+        finally
+        {
+            lock (sync)
+            {
+                job.Attempt = null;
+                var key = (job.SessionId, job.SegmentId, JobKind.DisplayGroupRevision);
+                if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
+                    jobs.Remove(key);
+                job.Cancellation.Dispose();
+            }
+        }
+    }
+
+    private async Task ProcessContextualRevisionAsync(Job job)
+    {
+        await Task.Yield();
+        var token = job.Cancellation.Token;
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
+        lock (sync) job.Attempt = attempt;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
+            await AcquireSlotAsync(job, deadline.Token);
+            try
+            {
+                deadline.Token.ThrowIfCancellationRequested();
+                var snapshot = store.Snapshot();
+                var currentPrev = FindCurrent(snapshot, job.Latest);
+                if (currentPrev is null || currentPrev.SourceVersion != job.TargetSourceVersion)
+                {
+                    CaptionDiagnostics.Record("semantic", "revision-pre-aborted-stale", job.SessionId, job.SegmentId, job.Latest.Revision);
+                    return;
+                }
+                var req = new TranslationRequest(job.SessionId, job.SegmentId, job.Latest.Revision, job.Latest.SourceText,
+                    job.Latest.Language, target, job.Context, job.LookaheadText);
+                string revised = await ExecuteTranslateWithAccountingAsync(req, deadline.Token);
+                deadline.Token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrWhiteSpace(revised))
+                {
+                    bool applied = store.ApplyTranslation(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion, revised);
+                    if (applied)
+                    {
+                        CaptionDiagnostics.Record("semantic", "contextual-revision-applied", job.SessionId, job.SegmentId, job.Latest.Revision,
+                            sourceLength: job.Latest.SourceText.Length, translationLength: revised.Length, detail: $"triggeredBy={job.LookaheadSegmentId}",
+                            sourceText: job.Latest.SourceText, translationText: revised, lookahead: job.LookaheadText);
+                    }
+                    else
+                    {
+                        CaptionDiagnostics.Record("semantic", "contextual-revision-rejected-stale", job.SessionId, job.SegmentId, job.Latest.Revision,
+                            detail: $"targetVersion={job.TargetSourceVersion}");
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseSlot();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            CaptionDiagnostics.Record("semantic", "revision-failed", job.SessionId, job.SegmentId, job.Latest.Revision, detail: ex.Message);
+        }
+        finally
+        {
+            lock (sync)
+            {
+                job.Attempt = null;
+                var key = (job.SessionId, job.SegmentId, JobKind.ContextualRevision);
+                if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
+                    jobs.Remove(key);
+                job.Cancellation.Dispose();
             }
         }
     }
@@ -265,7 +401,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            var key = (segment.SessionId, segment.SegmentId);
+            var key = (segment.SessionId, segment.SegmentId, JobKind.Regular);
             if (string.IsNullOrWhiteSpace(segment.SourceText))
             {
                 CancelSegment(segment.SessionId, segment.SegmentId);
@@ -278,13 +414,19 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 if (preempt) current.Attempt?.Cancel();
                 return;
             }
+            // Preemptively cancel any pending revisions for this segment if regular source arrived
+            if (jobs.Remove((segment.SessionId, segment.SegmentId, JobKind.ContextualRevision), out var activeRev))
+                activeRev.Cancellation.Cancel();
+            if (jobs.Remove((segment.SessionId, segment.SegmentId, JobKind.DisplayGroupRevision), out var activeGrp))
+                activeGrp.Cancellation.Cancel();
+
             if (jobs.Count >= 128)
             {
                 var oldest = jobs.First();
                 oldest.Value.Cancellation.Cancel();
                 jobs.Remove(oldest.Key);
             }
-            var job = new Job(segment);
+            var job = new Job(segment, JobKind.Regular);
             jobs.Add(key, job);
             var task = ProcessAsync(job);
             tasks.Add(task);
@@ -437,24 +579,12 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
                             deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 120)));
                             var began = Stopwatch.GetTimestamp();
-                            if (Interlocked.Increment(ref outstandingRequests) > 16)
-                            {
-                                Interlocked.Decrement(ref outstandingRequests);
-                                throw new IOException("Translation plugin did not release requests.");
-                            }
                             CaptionDiagnostics.Record("translation", "request-dispatched", segment.SessionId, segment.SegmentId, segment.Revision,
                                 sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};hasLookahead={lookahead != null}",
                                 sourceText: segment.SourceText, context: string.Join(" \u2223 ", context), lookahead: lookahead);
-                            Task<string> request;
-                            try
-                            {
-                                request = provider.TranslateAsync(new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead), deadline.Token);
-                            }
-                            catch { Interlocked.Decrement(ref outstandingRequests); throw; }
-                            _ = request.ContinueWith(t => { Interlocked.Decrement(ref outstandingRequests); if (t.IsFaulted) _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                            text = await request.WaitAsync(deadline.Token);
-                            if (string.IsNullOrWhiteSpace(text))
-                                throw new IOException("Translation service returned empty text.");
+                            text = await ExecuteTranslateWithAccountingAsync(
+                                new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead),
+                                deadline.Token);
                             var serviceMs = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                             RequestLatency.Record(TimeSpan.FromMilliseconds(serviceMs));
                             CaptionDiagnostics.Record("translation", "response-received", segment.SessionId, segment.SegmentId, segment.Revision,
@@ -483,7 +613,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             }
                         }
                         attempt.Token.ThrowIfCancellationRequested();
-                        if (!store.ApplyTranslation(segment.SessionId, segment.SegmentId, segment.Revision, text))
+                        if (!store.ApplyTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, text))
                             store.ApplyProvisionalTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, text);
                     }
                     catch (OperationCanceledException)
@@ -561,7 +691,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 {
                     if (!attempt.IsCancellationRequested && job.Latest.Revision == segment.Revision && job.Latest.IsFinal == segment.IsFinal)
                     {
-                        var key = (segment.SessionId, segment.SegmentId);
+                        var key = (segment.SessionId, segment.SegmentId, JobKind.Regular);
                         if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
                             jobs.Remove(key);
                         return;
@@ -594,7 +724,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         {
             lock (sync)
             {
-                var key = (segment.SessionId, segment.SegmentId);
+                var key = (segment.SessionId, segment.SegmentId, JobKind.Regular);
                 if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
                     jobs.Remove(key);
                 job.Cancellation.Dispose();
@@ -625,7 +755,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
         lock (sync)
         {
             if (waiting.Count == 0) { activeSlots--; return; }
-            int index = waiting.FindIndex(x => x.Job.Latest.IsFinal);
+            int index = waiting.FindIndex(x => x.Job.Kind == JobKind.Regular && x.Job.Latest.IsFinal);
+            if (index < 0) index = waiting.FindIndex(x => x.Job.Kind == JobKind.Regular);
             if (index < 0) index = 0;
             var next = waiting[index]; waiting.RemoveAt(index);
             next.Ready.TrySetResult();
@@ -635,8 +766,11 @@ public sealed class TranslationScheduler : IAsyncDisposable
     {
         lock (sync)
         {
-            if (jobs.Remove((session, id), out var job))
-                job.Cancellation.Cancel();
+            foreach (var kind in (JobKind[])[JobKind.Regular, JobKind.ContextualRevision, JobKind.DisplayGroupRevision])
+            {
+                if (jobs.Remove((session, id, kind), out var job))
+                    job.Cancellation.Cancel();
+            }
         }
     }
     public void CancelPending()
@@ -646,6 +780,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
             foreach (var job in jobs.Values)
                 job.Cancellation.Cancel();
             jobs.Clear();
+            _retranslated.Clear();
+            _translatedWithLookahead.Clear();
         }
     }
     public async Task FlushAsync(CancellationToken token)
@@ -680,7 +816,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
             {
                 return true;
             }
-            var key = (segment.SessionId, segment.SegmentId);
+            var key = (segment.SessionId, segment.SegmentId, JobKind.Regular);
             if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
                 jobs.Remove(key);
             return false;

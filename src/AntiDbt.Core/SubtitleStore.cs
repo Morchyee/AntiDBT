@@ -448,9 +448,13 @@ public sealed class SubtitleStore
     }
 
     public bool ApplyTranslation(long session, string segmentId, int revision, string text)
-        => UpdateTranslation(session, segmentId, revision, text, null);
+        => UpdateTranslation(session, segmentId, revision, 0, text, null);
+    public bool ApplyTranslation(long session, string segmentId, int revision, long sourceVersion, string text)
+        => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null);
     public bool ApplyTranslationError(long session, string segmentId, int revision, string message)
-        => UpdateTranslation(session, segmentId, revision, "", message);
+        => UpdateTranslation(session, segmentId, revision, 0, "", message);
+    public bool ApplyTranslationError(long session, string segmentId, int revision, long sourceVersion, string message)
+        => UpdateTranslation(session, segmentId, revision, sourceVersion, "", message);
     public bool ClearTranslationError(long session, string segmentId, int revision)
     {
         lock (_sync)
@@ -468,7 +472,7 @@ public sealed class SubtitleStore
         Changed?.Invoke();
         return true;
     }
-    private bool UpdateTranslation(long session, string segmentId, int revision, string text, string? error)
+    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error)
     {
         if (error is null && string.IsNullOrWhiteSpace(text))
             return false;
@@ -483,6 +487,12 @@ public sealed class SubtitleStore
                 return false;
             }
             var old = _rows[i];
+            if (sourceVersion > 0 && old.SourceVersion != sourceVersion)
+            {
+                CaptionDiagnostics.Record("translation", "reject-source-version-mismatch", session, segmentId, revision,
+                    detail: $"expectedVersion={sourceVersion};actualVersion={old.SourceVersion}");
+                return false;
+            }
             _rows[i] = error is not null ? old with { TranslationError = error } : old with
             {
                 TranslationText = text,
