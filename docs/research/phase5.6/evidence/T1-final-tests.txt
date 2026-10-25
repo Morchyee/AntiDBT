@@ -1,0 +1,39 @@
+PASS WER substitution, deletion and insertion are explicit
+PASS normalization preserves negation, signed decimal, time, percent and currency
+PASS empty reference has null rate and still counts insertions
+PASS CER uses Unicode scalars and canonical normalization
+PASS empty hypothesis is deletion rather than unmeasured
+PASS replay IDs are canonical and output deterministic
+PASS missing annotation never claims semantic correctness
+PASS manual boundary labels flag short-pause premature cut
+PASS transcript mismatch does not misalign reference boundaries
+PASS word timestamp deviation and final audio commit position are separate
+PASS stable-prefix edits replace rather than append words
+PASS EOF and native endpoint preserve production precedence
+PASS maximum duration and continuous text keep every token
+PASS higher cloud Final revision replaces local Final
+PASS invalid or ambiguous replay inputs fail closed
+PASS missing translation is not a quality score
+PASS term checks flag missing terms and variant drift, not semantic accuracy
+PASS blind export separates provider identity from reviewer content
+PASS missing clock never estimates wall latency from audio positions
+PASS same-domain monotonic timestamps measure separate timing stages
+PASS foreign and reversed monotonic clocks are N/A
+PASS visible revisions exclude initial appearance and session switches
+PASS Core telemetry audio queue is never called MT queue
+PASS duplicate recorded Final does not become another accepted submission
+PASS strict JSON rejects unknown credential fields at any depth
+PASS corpus roundtrip and result digest exclude run metadata/resources
+PASS recorded audio needs provenance/consent and template stays unmeasured
+PASS save creates a new file and refuses overwrite
+PASS Provider observer denies execution by default before calling inner
+PASS Provider observer captures immutable input without secret configuration
+PASS Provider failure stores no exception message or fabricated actual translation
+PASS existing scheduler integrates with observer and Core telemetry using synthetic provider only
+PASS invalid costs, unsigned reviews and unsupported schema cannot pass
+PASS leading decimals, currency signs, Unicode minus and spaced percent cannot disappear
+PASS duplicate IDs inside an atomic ASR batch are rejected explicitly
+PASS Store history capacity cannot silently truncate a corpus clip
+PASS semantic replay digest ignores raw source IDs and absolute clock origins
+PASS observer keeps language pair and segment identity for joining timestamps
+38/38 passed; 0 failed

@@ -1,0 +1,9 @@
+  AntiDbt.Core -> E:\AntiDBT\src\AntiDbt.Core\bin\Debug\net10.0\AntiDbt.Core.dll
+  AntiDbt.Quality -> E:\AntiDBT\tests\AntiDbt.Quality\bin\Debug\net10.0\AntiDbt.Quality.dll
+  AntiDbt.Quality.Tests -> E:\AntiDBT\tests\AntiDbt.Quality.Tests\bin\Debug\net10.0\AntiDbt.Quality.Tests.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:03.73

@@ -1,0 +1,1856 @@
+{
+  "schemaVersion": 1,
+  "corpusId": "t1-synthetic-contracts-not-real-quality",
+  "executionMode": "OfflineEvaluation; no ASR model, audio capture or network provider executed",
+  "evaluatedUtc": "2026-10-25T15:50:42.9007217\u002B00:00",
+  "environment": {
+    "os": "Microsoft Windows 10.0.26300",
+    "runtime": ".NET 10.0.13",
+    "architecture": "X64",
+    "logicalProcessors": 28,
+    "cpuModel": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "codeRevision": "e1f0bf3"
+  },
+  "inputSha256": "ffaa6cdf1c3f968b7263820a0021026da1517f6a248e90fa5c8c27538e077070",
+  "deterministicResultsSha256": "af4fb60e0847d7c7a22be344178efc0a84f245276cf0df96a487d358c70774cd",
+  "resources": {
+    "elapsedMs": 77.9647,
+    "cpuMs": 62.5,
+    "cpuPercentMachineCapacity": 2.8630173105814007,
+    "initialWorkingSetBytes": 32555008,
+    "finalWorkingSetBytes": 36786176,
+    "maxObservedWorkingSetBytes": 36786176,
+    "scope": "Evaluation harness only; not antiDBT UI/ASR/API resource usage"
+  },
+  "results": [
+    {
+      "input": {
+        "id": "normal-dialogue",
+        "tags": [
+          "normalEnglish",
+          "eof",
+          "nativeEndpoint"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "Authored text events; no recording or model invocation",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "Hello world. Good morning.",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [
+          {
+            "text": "Hello world.",
+            "audioEndMs": 1000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "Hello world.",
+            "audioEndMs": 1400,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "Good morning.",
+            "audioEndMs": 2300,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": true,
+            "inputFinished": true,
+            "wordStartsMs": null
+          }
+        ],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "normal-dialogue",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 2,
+            "text": "Hello world.",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 1400,
+            "isDeleted": false
+          },
+          {
+            "segmentId": "s2",
+            "revision": 1,
+            "text": "Good morning.",
+            "isFinal": true,
+            "audioStartMs": 1400,
+            "audioEndMs": 2300,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 1,
+            "boundary": "punctuation",
+            "observedAudioMs": 1400,
+            "result": {
+              "segmentId": "s1",
+              "revision": 2,
+              "text": "Hello world.",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 1400,
+              "isDeleted": false
+            }
+          },
+          {
+            "eventIndex": 2,
+            "boundary": "input-finished",
+            "observedAudioMs": 2300,
+            "result": {
+              "segmentId": "s2",
+              "revision": 1,
+              "text": "Good morning.",
+              "isFinal": true,
+              "audioStartMs": 1400,
+              "audioEndMs": 2300,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "Hello world. Good morning.",
+          "hypothesis": "Hello world. Good morning.",
+          "normalizedReference": "hello world good morning",
+          "normalizedHypothesis": "hello world good morning",
+          "wer": {
+            "referenceUnits": 4,
+            "hypothesisUnits": 4,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 24,
+            "hypothesisUnits": 24,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 2,
+          "finalSubmissionCount": 2,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "N/A: no reviewed boundary annotation",
+          "boundaries": [
+            {
+              "segmentId": "s1",
+              "afterWord": 2,
+              "audioEndMs": 1400,
+              "audioDeviationMs": null,
+              "unreasonable": null,
+              "premature": null
+            }
+          ],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 0,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "low-volume-noise",
+        "tags": [
+          "lowVolumeNoise",
+          "partialCorrections"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "Authored ASR and precomputed silence events; does NOT test an acoustic detector",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "we need fifteen tickets",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [
+          {
+            "text": "we need fifty",
+            "audioEndMs": 1000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we need fifteen tickets",
+            "audioEndMs": 1200,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we need fifteen tickets",
+            "audioEndMs": 1700,
+            "trailingSilenceMs": 500,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          }
+        ],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "low-volume-noise",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 3,
+            "text": "we need fifteen tickets",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 1700,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 2,
+            "boundary": "silence",
+            "observedAudioMs": 1700,
+            "result": {
+              "segmentId": "s1",
+              "revision": 3,
+              "text": "we need fifteen tickets",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 1700,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "we need fifteen tickets",
+          "hypothesis": "we need fifteen tickets",
+          "normalizedReference": "we need fifteen tickets",
+          "normalizedHypothesis": "we need fifteen tickets",
+          "wer": {
+            "referenceUnits": 4,
+            "hypothesisUnits": 4,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 23,
+            "hypothesisUnits": 23,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 1,
+          "finalSubmissionCount": 1,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "N/A: no reviewed boundary annotation",
+          "boundaries": [],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 1,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "long-continuous",
+        "tags": [
+          "longContinuous",
+          "longSentence",
+          "stablePrefix"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": null,
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": false,
+        "sentenceEvents": [
+          {
+            "text": "we review the design",
+            "audioEndMs": 2000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we review the design and compare the alternatives",
+            "audioEndMs": 4000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we review the design and compare the alternatives before choosing the final plan",
+            "audioEndMs": 6000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost",
+            "audioEndMs": 8000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+            "audioEndMs": 10000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": true,
+            "wordStartsMs": null
+          }
+        ],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "long-continuous",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 3,
+            "text": "we review the design and compare the alternatives",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 6000,
+            "isDeleted": false
+          },
+          {
+            "segmentId": "s2",
+            "revision": 3,
+            "text": "before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+            "isFinal": true,
+            "audioStartMs": 6000,
+            "audioEndMs": 10000,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 2,
+            "boundary": "stable-boundary",
+            "observedAudioMs": 6000,
+            "result": {
+              "segmentId": "s1",
+              "revision": 3,
+              "text": "we review the design and compare the alternatives",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 6000,
+              "isDeleted": false
+            }
+          },
+          {
+            "eventIndex": 4,
+            "boundary": "input-finished",
+            "observedAudioMs": 10000,
+            "result": {
+              "segmentId": "s2",
+              "revision": 3,
+              "text": "before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+              "isFinal": true,
+              "audioStartMs": 6000,
+              "audioEndMs": 10000,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+          "hypothesis": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+          "normalizedReference": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+          "normalizedHypothesis": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+          "wer": {
+            "referenceUnits": 28,
+            "hypothesisUnits": 28,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 169,
+            "hypothesisUnits": 169,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 2,
+          "finalSubmissionCount": 2,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "N/A: no reviewed boundary annotation",
+          "boundaries": [
+            {
+              "segmentId": "s1",
+              "afterWord": 8,
+              "audioEndMs": 6000,
+              "audioDeviationMs": null,
+              "unreasonable": null,
+              "premature": null
+            }
+          ],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 3,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "unfinished-short-pause",
+        "tags": [
+          "unfinishedClauseShortPause"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": null,
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "because we agree",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [
+          {
+            "text": "because",
+            "audioEndMs": 1000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "because",
+            "audioEndMs": 1500,
+            "trailingSilenceMs": 500,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we agree",
+            "audioEndMs": 2200,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": true,
+            "wordStartsMs": null
+          }
+        ],
+        "asrBatches": [],
+        "boundaries": {
+          "reviewer": "fixture author; synthetic annotation, not a real-audio review",
+          "complete": true,
+          "acceptable": [],
+          "premature": [
+            {
+              "minAfterWord": 1,
+              "maxAfterWord": 1,
+              "audioEndMs": null
+            }
+          ]
+        },
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "unfinished-short-pause",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 2,
+            "text": "because",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 1500,
+            "isDeleted": false
+          },
+          {
+            "segmentId": "s2",
+            "revision": 1,
+            "text": "we agree",
+            "isFinal": true,
+            "audioStartMs": 1500,
+            "audioEndMs": 2200,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 1,
+            "boundary": "silence",
+            "observedAudioMs": 1500,
+            "result": {
+              "segmentId": "s1",
+              "revision": 2,
+              "text": "because",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 1500,
+              "isDeleted": false
+            }
+          },
+          {
+            "eventIndex": 2,
+            "boundary": "input-finished",
+            "observedAudioMs": 2200,
+            "result": {
+              "segmentId": "s2",
+              "revision": 1,
+              "text": "we agree",
+              "isFinal": true,
+              "audioStartMs": 1500,
+              "audioEndMs": 2200,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "because we agree",
+          "hypothesis": "because we agree",
+          "normalizedReference": "because we agree",
+          "normalizedHypothesis": "because we agree",
+          "wer": {
+            "referenceUnits": 3,
+            "hypothesisUnits": 3,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 16,
+            "hypothesisUnits": 16,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 2,
+          "finalSubmissionCount": 2,
+          "unreasonableCount": 1,
+          "prematureCount": 1,
+          "annotationStatus": "Reviewed reference alignment (synthetic labels remain synthetic)",
+          "boundaries": [
+            {
+              "segmentId": "s1",
+              "afterWord": 1,
+              "audioEndMs": 1500,
+              "audioDeviationMs": null,
+              "unreasonable": true,
+              "premature": true
+            }
+          ],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 0,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "terms-proper-names",
+        "tags": [
+          "technicalTermsProperNames"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "Both translations are manually authored fixture strings; no Provider executed",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": null,
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [
+          {
+            "source": "OpenAI",
+            "allowedTargets": [
+              "OpenAI",
+              "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD"
+            ]
+          }
+        ],
+        "translations": [
+          {
+            "id": "demo-a",
+            "strategyId": "synthetic-demo",
+            "sourceLanguage": "en",
+            "targetLanguage": "zh",
+            "evidence": "synthetic",
+            "provider": {
+              "id": "fixture-only",
+              "model": null,
+              "modelVersion": null,
+              "modelSha256": null
+            },
+            "configuration": null,
+            "source": "OpenAI is ready",
+            "reference": null,
+            "actual": "OpenAI \u5DF2\u7ECF\u5C31\u7EEA",
+            "context": [],
+            "lookahead": null,
+            "outcome": "success",
+            "requestElapsedMs": null,
+            "usage": null,
+            "humanErrors": []
+          },
+          {
+            "id": "demo-b",
+            "strategyId": "synthetic-demo",
+            "sourceLanguage": "en",
+            "targetLanguage": "zh",
+            "evidence": "synthetic",
+            "provider": {
+              "id": "fixture-only",
+              "model": null,
+              "modelVersion": null,
+              "modelSha256": null
+            },
+            "configuration": null,
+            "source": "OpenAI is ready",
+            "reference": null,
+            "actual": "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD\u5DF2\u7ECF\u5C31\u7EEA",
+            "context": [],
+            "lookahead": null,
+            "outcome": "success",
+            "requestElapsedMs": null,
+            "usage": null,
+            "humanErrors": []
+          }
+        ],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "terms-proper-names",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [],
+        "submissions": [],
+        "asr": null,
+        "segmentation": {
+          "segmentCount": 0,
+          "finalSubmissionCount": 0,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "Not measured: no replay events",
+          "boundaries": [],
+          "insertedWords": null,
+          "deletedWords": null,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 0,
+        "asrStatus": "Not measured: reference or observed transcript missing"
+      },
+      "translation": {
+        "observations": [
+          {
+            "id": "demo-a",
+            "strategyId": "synthetic-demo",
+            "sourceLanguage": "en",
+            "targetLanguage": "zh",
+            "evidence": "synthetic",
+            "provider": {
+              "id": "fixture-only",
+              "model": null,
+              "modelVersion": null,
+              "modelSha256": null
+            },
+            "configuration": null,
+            "source": "OpenAI is ready",
+            "reference": null,
+            "actual": "OpenAI \u5DF2\u7ECF\u5C31\u7EEA",
+            "context": [],
+            "lookahead": null,
+            "outcome": "success",
+            "requestElapsedMs": null,
+            "usage": null,
+            "humanErrors": []
+          },
+          {
+            "id": "demo-b",
+            "strategyId": "synthetic-demo",
+            "sourceLanguage": "en",
+            "targetLanguage": "zh",
+            "evidence": "synthetic",
+            "provider": {
+              "id": "fixture-only",
+              "model": null,
+              "modelVersion": null,
+              "modelSha256": null
+            },
+            "configuration": null,
+            "source": "OpenAI is ready",
+            "reference": null,
+            "actual": "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD\u5DF2\u7ECF\u5C31\u7EEA",
+            "context": [],
+            "lookahead": null,
+            "outcome": "success",
+            "requestElapsedMs": null,
+            "usage": null,
+            "humanErrors": []
+          }
+        ],
+        "terms": [
+          {
+            "observationId": "demo-a",
+            "sourceTerm": "OpenAI",
+            "matchedTargets": [
+              "OpenAI"
+            ],
+            "missing": false,
+            "status": "Heuristic; human review required"
+          },
+          {
+            "observationId": "demo-b",
+            "sourceTerm": "OpenAI",
+            "matchedTargets": [
+              "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD"
+            ],
+            "missing": false,
+            "status": "Heuristic; human review required"
+          }
+        ],
+        "drift": [
+          {
+            "strategyId": "synthetic-demo",
+            "sourceTerm": "OpenAI",
+            "variants": [
+              "OpenAI",
+              "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD"
+            ]
+          }
+        ],
+        "reviews": [],
+        "qualityStatus": "No automatic semantic score; human pairwise review required (see evidence labels)"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "negation-numbers-money-time",
+        "tags": [
+          "negationNumbersTimeMoney"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "Intentional erroneous text to verify edit counts; NOT ASR output",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "we do not pay $15.50 at 12:30",
+        "observedTranscript": "we pay $50.00 at 12:30",
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "negation-numbers-money-time",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [],
+        "submissions": [],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "we do not pay $15.50 at 12:30",
+          "hypothesis": "we pay $50.00 at 12:30",
+          "normalizedReference": "we do not pay $ 15.50 at 12:30",
+          "normalizedHypothesis": "we pay $ 50.00 at 12:30",
+          "wer": {
+            "referenceUnits": 8,
+            "hypothesisUnits": 6,
+            "substitutions": 1,
+            "deletions": 2,
+            "insertions": 0,
+            "rate": 0.375
+          },
+          "cer": {
+            "referenceUnits": 30,
+            "hypothesisUnits": 23,
+            "substitutions": 3,
+            "deletions": 7,
+            "insertions": 0,
+            "rate": 0.3333333333333333
+          }
+        },
+        "segmentation": {
+          "segmentCount": 0,
+          "finalSubmissionCount": 0,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "Not measured: no replay events",
+          "boundaries": [],
+          "insertedWords": 0,
+          "deletedWords": 2,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 0,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "partial-instability",
+        "tags": [
+          "partialCorrections",
+          "stablePrefixChanges"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": null,
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "we cannot pay today",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [
+          {
+            "text": "we can",
+            "audioEndMs": 800,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we can pay",
+            "audioEndMs": 900,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we cannot pay",
+            "audioEndMs": 1000,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we cannot pay today",
+            "audioEndMs": 1100,
+            "trailingSilenceMs": 0,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          },
+          {
+            "text": "we cannot pay today",
+            "audioEndMs": 1600,
+            "trailingSilenceMs": 500,
+            "nativeEndpoint": false,
+            "inputFinished": false,
+            "wordStartsMs": null
+          }
+        ],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "partial-instability",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 5,
+            "text": "we cannot pay today",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 1600,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 4,
+            "boundary": "silence",
+            "observedAudioMs": 1600,
+            "result": {
+              "segmentId": "s1",
+              "revision": 5,
+              "text": "we cannot pay today",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 1600,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "we cannot pay today",
+          "hypothesis": "we cannot pay today",
+          "normalizedReference": "we cannot pay today",
+          "normalizedHypothesis": "we cannot pay today",
+          "wer": {
+            "referenceUnits": 4,
+            "hypothesisUnits": 4,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 19,
+            "hypothesisUnits": 19,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 1,
+          "finalSubmissionCount": 1,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "N/A: no reviewed boundary annotation",
+          "boundaries": [],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 3,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": "cloud-corrects-local-final",
+        "tags": [
+          "cloudFinalCorrection"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "Authored local/cloud result events; neither local nor cloud ASR executed",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": null,
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": "the total is fifteen dollars",
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [],
+        "asrBatches": [
+          {
+            "observedAudioMs": 2000,
+            "results": [
+              {
+                "segmentId": "local-1",
+                "revision": 1,
+                "text": "the total is fifty dollars",
+                "isFinal": true,
+                "audioStartMs": 0,
+                "audioEndMs": 2000,
+                "isDeleted": false
+              }
+            ]
+          },
+          {
+            "observedAudioMs": 2500,
+            "results": [
+              {
+                "segmentId": "local-1",
+                "revision": 2,
+                "text": "the total is fifteen dollars",
+                "isFinal": true,
+                "audioStartMs": 0,
+                "audioEndMs": 2000,
+                "isDeleted": false
+              }
+            ]
+          }
+        ],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "cloud-corrects-local-final",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [
+          {
+            "segmentId": "s1",
+            "revision": 2,
+            "text": "the total is fifteen dollars",
+            "isFinal": true,
+            "audioStartMs": 0,
+            "audioEndMs": 2000,
+            "isDeleted": false
+          }
+        ],
+        "submissions": [
+          {
+            "eventIndex": 0,
+            "boundary": "recorded-asr",
+            "observedAudioMs": 2000,
+            "result": {
+              "segmentId": "s1",
+              "revision": 1,
+              "text": "the total is fifty dollars",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 2000,
+              "isDeleted": false
+            }
+          },
+          {
+            "eventIndex": 1,
+            "boundary": "recorded-asr",
+            "observedAudioMs": 2500,
+            "result": {
+              "segmentId": "s1",
+              "revision": 2,
+              "text": "the total is fifteen dollars",
+              "isFinal": true,
+              "audioStartMs": 0,
+              "audioEndMs": 2000,
+              "isDeleted": false
+            }
+          }
+        ],
+        "asr": {
+          "normalization": "en-v1: Unicode NFC; invariant lowercase; curly apostrophe to ASCII; word tokens retain contractions; numeric tokens retain signs/leading-decimal/group/time/date separators/percent; Unicode minus maps to ASCII minus; standalone signs/math/currency/percent symbols retained; other punctuation ignored; CER counts Unicode scalars of space-joined tokens; no stemming/number conversion/stopword removal",
+          "reference": "the total is fifteen dollars",
+          "hypothesis": "the total is fifteen dollars",
+          "normalizedReference": "the total is fifteen dollars",
+          "normalizedHypothesis": "the total is fifteen dollars",
+          "wer": {
+            "referenceUnits": 5,
+            "hypothesisUnits": 5,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          },
+          "cer": {
+            "referenceUnits": 28,
+            "hypothesisUnits": 28,
+            "substitutions": 0,
+            "deletions": 0,
+            "insertions": 0,
+            "rate": 0
+          }
+        },
+        "segmentation": {
+          "segmentCount": 1,
+          "finalSubmissionCount": 2,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "N/A: no reviewed boundary annotation",
+          "boundaries": [],
+          "insertedWords": 0,
+          "deletedWords": 0,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 1,
+        "asrStatus": "Synthetic text comparison; not real ASR accuracy"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    }
+  ],
+  "resourceStatus": "Measured: evaluation harness only",
+  "deterministicDigestScope": "Canonical ReplayResult[] only; raw input, translation, clocks, telemetry and runtime/resources excluded; InputSha256 covers complete original input"
+}

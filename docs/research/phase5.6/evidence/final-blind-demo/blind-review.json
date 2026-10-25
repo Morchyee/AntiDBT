@@ -1,0 +1,12 @@
+[
+  {
+    "pairId": "terms-proper-names:pair-1",
+    "source": "OpenAI is ready",
+    "reference": null,
+    "a": "\u5F00\u653E\u4EBA\u5DE5\u667A\u80FD\u5DF2\u7ECF\u5C31\u7EEA",
+    "b": "OpenAI \u5DF2\u7ECF\u5C31\u7EEA",
+    "choice": null,
+    "reviewer": null,
+    "note": null
+  }
+]

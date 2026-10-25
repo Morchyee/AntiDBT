@@ -1,0 +1,24 @@
+FAIL WER substitution, deletion and insertion are explicit: NotImplementedException: The method or operation is not implemented.
+FAIL normalization preserves negation, signed decimal, time, percent and currency: NotImplementedException: The method or operation is not implemented.
+FAIL empty reference has null rate and still counts insertions: NotImplementedException: The method or operation is not implemented.
+FAIL CER uses Unicode scalars and canonical normalization: NotImplementedException: The method or operation is not implemented.
+FAIL empty hypothesis is deletion rather than unmeasured: NotImplementedException: The method or operation is not implemented.
+FAIL replay IDs are canonical and output deterministic: NotImplementedException: The method or operation is not implemented.
+FAIL missing annotation never claims semantic correctness: NotImplementedException: The method or operation is not implemented.
+FAIL manual boundary labels flag short-pause premature cut: NotImplementedException: The method or operation is not implemented.
+FAIL transcript mismatch does not misalign reference boundaries: NotImplementedException: The method or operation is not implemented.
+FAIL word timestamp deviation and final audio commit position are separate: NotImplementedException: The method or operation is not implemented.
+FAIL stable-prefix edits replace rather than append words: NotImplementedException: The method or operation is not implemented.
+FAIL EOF and native endpoint preserve production precedence: NotImplementedException: The method or operation is not implemented.
+FAIL maximum duration and continuous text keep every token: NotImplementedException: The method or operation is not implemented.
+FAIL higher cloud Final revision replaces local Final: NotImplementedException: The method or operation is not implemented.
+FAIL invalid or ambiguous replay inputs fail closed: NotImplementedException: The method or operation is not implemented.
+FAIL missing translation is not a quality score: NotImplementedException: The method or operation is not implemented.
+FAIL term checks flag missing terms and variant drift, not semantic accuracy: NotImplementedException: The method or operation is not implemented.
+FAIL blind export separates provider identity from reviewer content: NotImplementedException: The method or operation is not implemented.
+FAIL missing clock never estimates wall latency from audio positions: NotImplementedException: The method or operation is not implemented.
+FAIL same-domain monotonic timestamps measure separate timing stages: NotImplementedException: The method or operation is not implemented.
+FAIL foreign and reversed monotonic clocks are N/A: NotImplementedException: The method or operation is not implemented.
+FAIL visible revisions exclude initial appearance and session switches: NotImplementedException: The method or operation is not implemented.
+FAIL Core telemetry audio queue is never called MT queue: NotImplementedException: The method or operation is not implemented.
+0/23 passed; 23 failed

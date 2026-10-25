@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "uncollected-real-data-template",
+  "samples": [
+    {
+      "id": "awaiting-authorized-recording",
+      "tags": ["normalEnglish", "lowVolumeNoise", "longContinuous", "unfinishedClauseShortPause", "technicalTermsProperNames", "negationNumbersTimeMoney", "partialCorrections", "cloudFinalCorrection"],
+      "provenance": {
+        "kind": "synthetic",
+        "source": "SCHEMA TEMPLATE ONLY. Replace provenance with recordedAudio/recordedApi and actual consent/source when data exists.",
+        "licenseOrConsent": null,
+        "capturedUtc": null
+      },
+      "audio": { "relativePath": null, "sha256": null, "sampleRate": null, "channels": null, "durationMs": null },
+      "sourceLanguage": "en",
+      "targetLanguage": "zh",
+      "asrProvider": null,
+      "asrConfiguration": null,
+      "referenceTranscript": null,
+      "observedTranscript": null,
+      "referenceTranslation": null,
+      "sentenceEvents": [],
+      "asrBatches": [],
+      "boundaries": null,
+      "terms": [],
+      "translations": [],
+      "reviews": [],
+      "clock": null,
+      "timings": [],
+      "visibleFrames": [],
+      "telemetry": [],
+      "recordedEnvironment": null
+    }
+  ]
+}

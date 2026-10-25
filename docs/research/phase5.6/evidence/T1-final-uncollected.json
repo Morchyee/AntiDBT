@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "corpusId": "uncollected-real-data-template",
+  "executionMode": "OfflineEvaluation; no ASR model, audio capture or network provider executed",
+  "evaluatedUtc": "2026-10-25T15:50:43.1026167\u002B00:00",
+  "environment": {
+    "os": "Microsoft Windows 10.0.26300",
+    "runtime": ".NET 10.0.13",
+    "architecture": "X64",
+    "logicalProcessors": 28,
+    "cpuModel": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "codeRevision": "e1f0bf3"
+  },
+  "inputSha256": "72a7f689b8df0cdcfbf4229d9eb1d96f73455a69cd0e8fab382dd3d897f21778",
+  "deterministicResultsSha256": "09d75f325c077b3fcfe3a2a64aa25b7037ffa7a6df96c281b928fb2102716cef",
+  "resources": {
+    "elapsedMs": 38.5664,
+    "cpuMs": 31.25,
+    "cpuPercentMachineCapacity": 2.8938957967853587,
+    "initialWorkingSetBytes": 31989760,
+    "finalWorkingSetBytes": 34598912,
+    "maxObservedWorkingSetBytes": 34598912,
+    "scope": "Evaluation harness only; not antiDBT UI/ASR/API resource usage"
+  },
+  "results": [
+    {
+      "input": {
+        "id": "awaiting-authorized-recording",
+        "tags": [
+          "normalEnglish",
+          "lowVolumeNoise",
+          "longContinuous",
+          "unfinishedClauseShortPause",
+          "technicalTermsProperNames",
+          "negationNumbersTimeMoney",
+          "partialCorrections",
+          "cloudFinalCorrection"
+        ],
+        "sourceLanguage": "en",
+        "targetLanguage": "zh",
+        "provenance": {
+          "kind": "synthetic",
+          "source": "SCHEMA TEMPLATE ONLY. Replace provenance with recordedAudio/recordedApi and actual consent/source when data exists.",
+          "licenseOrConsent": null,
+          "capturedUtc": null
+        },
+        "audio": {
+          "relativePath": null,
+          "sha256": null,
+          "sampleRate": null,
+          "channels": null,
+          "durationMs": null
+        },
+        "asrProvider": null,
+        "asrConfiguration": null,
+        "referenceTranscript": null,
+        "observedTranscript": null,
+        "referenceTranslation": null,
+        "sentenceConfiguration": {
+          "silenceMilliseconds": 500,
+          "preferredSeconds": 5,
+          "maximumSeconds": 9,
+          "maximumCharacters": 120,
+          "stabilityMilliseconds": 300,
+          "vadThreshold": 0.008
+        },
+        "supportsContextReset": true,
+        "sentenceEvents": [],
+        "asrBatches": [],
+        "boundaries": null,
+        "terms": [],
+        "translations": [],
+        "reviews": [],
+        "clock": null,
+        "timings": [],
+        "visibleFrames": [],
+        "telemetry": [],
+        "recordedEnvironment": null
+      },
+      "replay": {
+        "sampleId": "awaiting-authorized-recording",
+        "evidence": "synthetic",
+        "executionMode": "OfflineReplay; no audio decoding or API execution",
+        "finalSegments": [],
+        "submissions": [],
+        "asr": null,
+        "segmentation": {
+          "segmentCount": 0,
+          "finalSubmissionCount": 0,
+          "unreasonableCount": null,
+          "prematureCount": null,
+          "annotationStatus": "Not measured: no replay events",
+          "boundaries": [],
+          "insertedWords": null,
+          "deletedWords": null,
+          "textComparisonBasis": "Final transcript/reference edit counts; cannot attribute insertions/deletions to segmentation alone"
+        },
+        "sourceProjectionRevisions": 0,
+        "asrStatus": "Not measured: reference or observed transcript missing"
+      },
+      "translation": {
+        "observations": [],
+        "terms": [],
+        "drift": [],
+        "reviews": [],
+        "qualityStatus": "Not measured"
+      },
+      "timing": {
+        "firstSource": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "firstTranslation": {
+          "value": null,
+          "unit": "ms",
+          "status": "N/A",
+          "reason": "No valid same-domain captured/observed timestamps; audio positions are not wall-clock anchors"
+        },
+        "finalSource": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "finalTranslation": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "translationQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "providerService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "visibleSourceRevisions": null,
+        "visibleTranslationRevisions": null,
+        "evidence": "Synthetic: imported timestamps/frames, not measured by accelerated replay; clock-matched records 0/0. Missing/reversed pairs excluded, never zero-filled."
+      },
+      "telemetry": {
+        "count": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "cacheHits": 0,
+        "audioQueue": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "asrService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        },
+        "mtService": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "status": "N/A"
+        }
+      }
+    }
+  ],
+  "resourceStatus": "Measured: evaluation harness only",
+  "deterministicDigestScope": "Canonical ReplayResult[] only; raw input, translation, clocks, telemetry and runtime/resources excluded; InputSha256 covers complete original input"
+}

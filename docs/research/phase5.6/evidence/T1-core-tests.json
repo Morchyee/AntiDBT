@@ -1,0 +1,593 @@
+{
+  "total": 125,
+  "failures": 0,
+  "results": [
+    {
+      "name": "confirmed history and exact revision translation are immutable",
+      "passed": true
+    },
+    {
+      "name": "sticky translation lifecycle and slow timeout retry",
+      "passed": true
+    },
+    {
+      "name": "Phase 5.5.4 accuracy benchmark: 30 cases (\u002B80.99% score, P50=0.07ms)",
+      "passed": true
+    },
+    {
+      "name": "source appears before translation",
+      "passed": true,
+      "ms": 0.2253
+    },
+    {
+      "name": "revision replaces same source segment",
+      "passed": true,
+      "ms": 0.1415
+    },
+    {
+      "name": "stale source rejected",
+      "passed": true,
+      "ms": 0.0687
+    },
+    {
+      "name": "stale translation rejected after correction",
+      "passed": true,
+      "ms": 0.0684
+    },
+    {
+      "name": "source correction clears obsolete translation",
+      "passed": true,
+      "ms": 0.0751
+    },
+    {
+      "name": "previous session callbacks rejected",
+      "passed": true,
+      "ms": 0.0824
+    },
+    {
+      "name": "reconnect isolation preserves history",
+      "passed": true,
+      "ms": 0.0658
+    },
+    {
+      "name": "bounded history drops oldest",
+      "passed": true,
+      "ms": 0.1918
+    },
+    {
+      "name": "duplicate events do not bump timestamps",
+      "passed": true,
+      "ms": 0.0618
+    },
+    {
+      "name": "final can upgrade equal revision",
+      "passed": true,
+      "ms": 0.0667
+    },
+    {
+      "name": "empty correction removes stale display",
+      "passed": true,
+      "ms": 0.0617
+    },
+    {
+      "name": "expanded punctuation groups aligned tracks",
+      "passed": true,
+      "ms": 0.1578
+    },
+    {
+      "name": "pending history remains visible",
+      "passed": true,
+      "ms": 0.0707
+    },
+    {
+      "name": "latency rejects wrong clock ordering",
+      "passed": true,
+      "ms": 3.8708
+    },
+    {
+      "name": "audio queue drops oldest under backpressure",
+      "passed": true,
+      "ms": 0.1289
+    },
+    {
+      "name": "scheduler discards late uncancellable translation",
+      "passed": true
+    },
+    {
+      "name": "scheduler cancellation isolates new session",
+      "passed": true
+    },
+    {
+      "name": "scheduler de-duplicates completed identical translation",
+      "passed": true
+    },
+    {
+      "name": "pipeline drains finite audio and releases resources",
+      "passed": true
+    },
+    {
+      "name": "pipeline stop while no audio is bounded",
+      "passed": true
+    },
+    {
+      "name": "continuous revisions still start incremental translations",
+      "passed": true
+    },
+    {
+      "name": "cancelled uncooperative jobs cannot hold new generation slots",
+      "passed": true
+    },
+    {
+      "name": "compact includes all fragments of current sentence",
+      "passed": true,
+      "ms": 0.2204
+    },
+    {
+      "name": "failed old revision cannot drop queued final translation",
+      "passed": true
+    },
+    {
+      "name": "provisional draft never replaces exact translation",
+      "passed": true,
+      "ms": 0.2584
+    },
+    {
+      "name": "deleted provisional segment cannot accept late translation",
+      "passed": true,
+      "ms": 0.1515
+    },
+    {
+      "name": "continuous speech joins into single paragraph without newline",
+      "passed": true,
+      "ms": 0.1652
+    },
+    {
+      "name": "significant pause separates paragraphs",
+      "passed": true,
+      "ms": 0.1113
+    },
+    {
+      "name": "pipeline reconnect resumes bounded buffered audio",
+      "passed": true
+    },
+    {
+      "name": "ordinary stop preserves delayed final within drain budget",
+      "passed": true
+    },
+    {
+      "name": "reconfigure stop immediately isolates session and skips delayed final",
+      "passed": true
+    },
+    {
+      "name": "pipeline resource disposal can retry after failure",
+      "passed": true
+    },
+    {
+      "name": "concurrent pipeline disposals share resource cleanup",
+      "passed": true
+    },
+    {
+      "name": "early tombstone blocks delayed source creation",
+      "passed": true,
+      "ms": 0.3376
+    },
+    {
+      "name": "zero audio suppression threshold and nonzero recovery",
+      "passed": true
+    },
+    {
+      "name": "Final preempts uncooperative preview before release",
+      "passed": true
+    },
+    {
+      "name": "Final wakes fixed debounce",
+      "passed": true
+    },
+    {
+      "name": "queued Final gets released slot before queued previews",
+      "passed": true
+    },
+    {
+      "name": "same revision Final upgrade preempts preview",
+      "passed": true
+    },
+    {
+      "name": "Korean space preservation between words and no space in CJK Han",
+      "passed": true,
+      "ms": 0.3948
+    },
+    {
+      "name": "empty correction completely clears source and ghost translation in compact and expanded",
+      "passed": true,
+      "ms": 0.1547
+    },
+    {
+      "name": "semantic revision mismatch clears provisional draft and rejects incompatible late draft",
+      "passed": true,
+      "ms": 0.2376
+    },
+    {
+      "name": "translation failure sets error state and retry succeeds",
+      "passed": true
+    },
+    {
+      "name": "newer revision cancels and preempts translation retry",
+      "passed": true
+    },
+    {
+      "name": "audio queue tracks duration, oldest age, and stats snapshot",
+      "passed": true,
+      "ms": 0.8562
+    },
+    {
+      "name": "audio queue TrimStale drops expired audio and increments discontinuity",
+      "passed": true,
+      "ms": 0.1907
+    },
+    {
+      "name": "pipeline freshness policy bounds audio age during reconnection",
+      "passed": true
+    },
+    {
+      "name": "pipeline retry budget exhausted when send succeeds but read fails repeatedly",
+      "passed": true
+    },
+    {
+      "name": "pipeline terminates immediately without retry on fatal authentication error",
+      "passed": true
+    },
+    {
+      "name": "pipeline terminates immediately without retry on fatal quota error",
+      "passed": true
+    },
+    {
+      "name": "telemetry collector computes accurate stage quantiles and outcome counts",
+      "passed": true
+    },
+    {
+      "name": "telemetry export is anonymized without credentials, keys or raw transcripts",
+      "passed": true
+    },
+    {
+      "name": "uncooperative ASR write times out StopAsync and preserves failure state on DisposeAsync",
+      "passed": true
+    },
+    {
+      "name": "uncooperative ASR connect times out StopAsync and prevents false completion",
+      "passed": true
+    },
+    {
+      "name": "permanent reader error is preserved and not replaced by concurrent send cancellation",
+      "passed": true
+    },
+    {
+      "name": "incompatible long revision with negation does not retain old translation",
+      "passed": true,
+      "ms": 0.345
+    },
+    {
+      "name": "semantic changes (direction, numbers, entity, units) reject old draft",
+      "passed": true,
+      "ms": 0.1601
+    },
+    {
+      "name": "multisegment paragraph retry points to failed segment not successful segment",
+      "passed": true,
+      "ms": 0.2668
+    },
+    {
+      "name": "multisegment paragraph retry ignores old session failure for retry eligibility",
+      "passed": true,
+      "ms": 0.1322
+    },
+    {
+      "name": "pipeline retry translation enforces session, revision, final, and cooldown",
+      "passed": true
+    },
+    {
+      "name": "production pipeline wires telemetry and records stage metrics during normal execution",
+      "passed": true
+    },
+    {
+      "name": "subtitle store dynamic MaxHistory truncates history and preserves session",
+      "passed": true,
+      "ms": 1.2568
+    },
+    {
+      "name": "semantic revision matrix keeps display while compatibility rules remain strict",
+      "passed": true,
+      "ms": 1.0575
+    },
+    {
+      "name": "five second draft expiry retains display fallback without confirming revision",
+      "passed": true
+    },
+    {
+      "name": "HTTP 429 Retry-After blocks manual retry during cooldown",
+      "passed": true
+    },
+    {
+      "name": "terminal HTTP errors (401/402) block manual retry without configuration change",
+      "passed": true
+    },
+    {
+      "name": "telemetry TotalPipelineMs anchors to audio capture and records stop cancellation",
+      "passed": true
+    },
+    {
+      "name": "SubtitleParagraph INotifyPropertyChanged fires on in-place update",
+      "passed": true,
+      "ms": 0.4779
+    },
+    {
+      "name": "Partial to Partial to Final updates same segment in store and projection",
+      "passed": true,
+      "ms": 0.3812
+    },
+    {
+      "name": "LatencyMonitor records UI apply latency and computes P50 and P95",
+      "passed": true,
+      "ms": 0.3468
+    },
+    {
+      "name": "TextNormalizer converts all-caps Latin ASR to natural sentence case while preserving acronyms and CJK",
+      "passed": true,
+      "ms": 0.1797
+    },
+    {
+      "name": "SubtitleExporter produces valid SRT, WebVTT, and TXT with timestamps and bilingual texts",
+      "passed": true,
+      "ms": 5.9442
+    },
+    {
+      "name": "SubtitleStore Clear purges all active segments and reset state",
+      "passed": true,
+      "ms": 0.1724
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/HappyPath",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/EmptyIds",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/SingleMember",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/DuplicateMember",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/BlankText",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CommitsCompleteDisplayGroupAtomically/AllAlreadyExact",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsFirstMemberRevisionChange",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsSecondMemberRevisionChange",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsChangedSourceAndForgedExpectedSource/ChangedSource",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsChangedSourceAndForgedExpectedSource/ForgedExpectedSource",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsDeletedOrReplacedPartialMember/Deleted",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsDeletedOrReplacedPartialMember/Replaced",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsMissingSomeOrAllMembers/Evicted",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsMissingSomeOrAllMembers/Clear",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsSameRevisionPartialFinalUpgrade",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsClearRecreateAba",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsInsertionBetweenUnchangedMembers",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsRetainedIdSentenceSplit",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsSplitMergeReplacementIdentity/Merge",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsSplitMergeReplacementIdentity/SplitAfterMerge",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsPartialOverlapWithExistingDisplayGroup",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsPreviousSessionAndForeignStoreTicket/PreviousSession",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "PreservesExactProvisionalErrorAndStickyState",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "WaitsForEveryIndependentExactWhenSecondCompletesFirst",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RetiresGroupWhenFirstThenSecondExactComplete/FirstThenSecond",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RetiresGroupWhenFirstThenSecondExactComplete/AAlreadyExactBeforeGroup",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsOlderGroupAfterNewerGroupOrExact/NewerGroupPreempts",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsOlderGroupAfterNewerGroupOrExact/ExactPreemptsGroup",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsOlderGroupAfterNewerGroupOrExact/SingleUseTicket",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "SchedulerRejectsDelayedCombinedResultAfterCorrection",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "RejectsOlderOfTwoAsynchronousGroupResponses",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "SnapshotOwnsItsMemberCollection",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "SelectsContextInAudioOrder",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "EarlierCorrectionCannotUseLaterFinalAsContext",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "OutOfOrderReceptionStillFindsPredecessorAndLookahead",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "SameAudioStartUsesOrdinalIdsAcrossArrivalOrders",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "AudioEndRevisionDoesNotReorderEqualStarts",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "OverlappingAudioStillHasStableDirectionalContext",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "PartialFinalAndCorrectionsRetainOriginalOrderIdentity",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "NewReplacementIdsReceiveNewAudioAnchors",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CorrectedEarlierFinalCannotTriggerBackwardRevision",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "ContextualRevisionUsesStablePreviousHistory",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "ProjectionIgnoresReceiptGapsAndLateCorrections",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "ProjectionUsesRealAudioSilenceAndPreservesGroups",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "CumulativeAudioSilenceAndInvalidTimestampsAreHandledConservatively",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "StickySourceCorrectionAndGroupedExactHandoffRemainVisible",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "PipelinePublishesSplitBatchBeforeSchedulingMembers",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "FinalPriorityAndLatePreviewRemainRevisionSafe",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "HistoryAndProjectionContainEveryCurrentSourceExactlyOnce",
+      "passed": true,
+      "error": null
+    }
+  ]
+}

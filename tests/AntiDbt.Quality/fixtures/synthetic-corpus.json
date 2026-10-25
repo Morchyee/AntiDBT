@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "t1-synthetic-contracts-not-real-quality",
+  "samples": [
+    {
+      "id": "normal-dialogue",
+      "tags": ["normalEnglish", "eof", "nativeEndpoint"],
+      "provenance": { "kind": "synthetic", "source": "Authored text events; no recording or model invocation" },
+      "referenceTranscript": "Hello world. Good morning.",
+      "sentenceEvents": [
+        { "text": "Hello world.", "audioEndMs": 1000 },
+        { "text": "Hello world.", "audioEndMs": 1400 },
+        { "text": "Good morning.", "audioEndMs": 2300, "nativeEndpoint": true, "inputFinished": true }
+      ]
+    },
+    {
+      "id": "low-volume-noise",
+      "tags": ["lowVolumeNoise", "partialCorrections"],
+      "provenance": { "kind": "synthetic", "source": "Authored ASR and precomputed silence events; does NOT test an acoustic detector" },
+      "referenceTranscript": "we need fifteen tickets",
+      "sentenceEvents": [
+        { "text": "we need fifty", "audioEndMs": 1000 },
+        { "text": "we need fifteen tickets", "audioEndMs": 1200 },
+        { "text": "we need fifteen tickets", "audioEndMs": 1700, "trailingSilenceMs": 500 }
+      ]
+    },
+    {
+      "id": "long-continuous",
+      "tags": ["longContinuous", "longSentence", "stablePrefix"],
+      "supportsContextReset": false,
+      "referenceTranscript": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely",
+      "sentenceEvents": [
+        { "text": "we review the design", "audioEndMs": 2000 },
+        { "text": "we review the design and compare the alternatives", "audioEndMs": 4000 },
+        { "text": "we review the design and compare the alternatives before choosing the final plan", "audioEndMs": 6000 },
+        { "text": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost", "audioEndMs": 8000 },
+        { "text": "we review the design and compare the alternatives before choosing the final plan because each option changes the cost and the time required to deliver the project safely", "audioEndMs": 10000, "inputFinished": true }
+      ]
+    },
+    {
+      "id": "unfinished-short-pause",
+      "tags": ["unfinishedClauseShortPause"],
+      "referenceTranscript": "because we agree",
+      "boundaries": {
+        "reviewer": "fixture author; synthetic annotation, not a real-audio review",
+        "complete": true,
+        "acceptable": [],
+        "premature": [{ "minAfterWord": 1, "maxAfterWord": 1 }]
+      },
+      "sentenceEvents": [
+        { "text": "because", "audioEndMs": 1000 },
+        { "text": "because", "audioEndMs": 1500, "trailingSilenceMs": 500 },
+        { "text": "we agree", "audioEndMs": 2200, "inputFinished": true }
+      ]
+    },
+    {
+      "id": "terms-proper-names",
+      "tags": ["technicalTermsProperNames"],
+      "provenance": { "kind": "synthetic", "source": "Both translations are manually authored fixture strings; no Provider executed" },
+      "terms": [{ "source": "OpenAI", "allowedTargets": ["OpenAI", "开放人工智能"] }],
+      "translations": [
+        { "id": "demo-a", "strategyId": "synthetic-demo", "evidence": "synthetic", "provider": { "id": "fixture-only" }, "source": "OpenAI is ready", "actual": "OpenAI 已经就绪", "outcome": "success" },
+        { "id": "demo-b", "strategyId": "synthetic-demo", "evidence": "synthetic", "provider": { "id": "fixture-only" }, "source": "OpenAI is ready", "actual": "开放人工智能已经就绪", "outcome": "success" }
+      ]
+    },
+    {
+      "id": "negation-numbers-money-time",
+      "tags": ["negationNumbersTimeMoney"],
+      "provenance": { "kind": "synthetic", "source": "Intentional erroneous text to verify edit counts; NOT ASR output" },
+      "referenceTranscript": "we do not pay $15.50 at 12:30",
+      "observedTranscript": "we pay $50.00 at 12:30"
+    },
+    {
+      "id": "partial-instability",
+      "tags": ["partialCorrections", "stablePrefixChanges"],
+      "referenceTranscript": "we cannot pay today",
+      "sentenceEvents": [
+        { "text": "we can", "audioEndMs": 800 },
+        { "text": "we can pay", "audioEndMs": 900 },
+        { "text": "we cannot pay", "audioEndMs": 1000 },
+        { "text": "we cannot pay today", "audioEndMs": 1100 },
+        { "text": "we cannot pay today", "audioEndMs": 1600, "trailingSilenceMs": 500 }
+      ]
+    },
+    {
+      "id": "cloud-corrects-local-final",
+      "tags": ["cloudFinalCorrection"],
+      "provenance": { "kind": "synthetic", "source": "Authored local/cloud result events; neither local nor cloud ASR executed" },
+      "referenceTranscript": "the total is fifteen dollars",
+      "asrBatches": [
+        { "observedAudioMs": 2000, "results": [{ "segmentId": "local-1", "revision": 1, "text": "the total is fifty dollars", "isFinal": true, "audioStartMs": 0, "audioEndMs": 2000 }] },
+        { "observedAudioMs": 2500, "results": [{ "segmentId": "local-1", "revision": 2, "text": "the total is fifteen dollars", "isFinal": true, "audioStartMs": 0, "audioEndMs": 2000 }] }
+      ]
+    }
+  ]
+}
