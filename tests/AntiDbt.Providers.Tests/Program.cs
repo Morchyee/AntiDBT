@@ -19,6 +19,15 @@ app.MapPost("/mt", async context => { legacyAuth=context.Request.Headers["X-Api-
 app.MapPost("/error", async context => { await context.Response.WriteAsJsonAsync(new {code=45000001,message="SECRET_SERVER_BODY"}); });
 app.MapPost("/status", context => { context.Response.StatusCode=401; return context.Response.WriteAsync("SECRET_SERVER_BODY"); });
 app.MapPost("/rate-limit", context => { context.Response.StatusCode=429; context.Response.Headers.RetryAfter="2"; return context.Response.WriteAsync("SECRET_SERVER_BODY"); });
+string? llmBody=null;
+app.MapPost("/llm/chat/completions", async context => { using var reader=new StreamReader(context.Request.Body); llmBody=await reader.ReadToEndAsync(); await context.Response.WriteAsJsonAsync(new {choices=new[]{new{message=new{content="译文"}}}}); });
+string? deeplBody=null;
+app.MapPost("/deepl", async context => { using var reader=new StreamReader(context.Request.Body); deeplBody=await reader.ReadToEndAsync(); await context.Response.WriteAsJsonAsync(new {translations=new[]{new{text="DeepL 译文"}}}); });
+string? azureBody=null;
+app.MapPost("/azure", async context => { using var reader=new StreamReader(context.Request.Body); azureBody=await reader.ReadToEndAsync(); await context.Response.WriteAsJsonAsync(new[]{new{translations=new[]{new{text="Azure 译文"}}}}); });
+string? googleBody=null;
+app.MapPost("/google", async context => { using var reader=new StreamReader(context.Request.Body); googleBody=await reader.ReadToEndAsync(); await context.Response.WriteAsJsonAsync(new{data=new{translations=new[]{new{translatedText="Google 译文"}}}}); });
+app.MapPost("/llm-fail/chat/completions", context => { context.Response.StatusCode=503; return context.Response.WriteAsync("fixture primary unavailable"); });
 app.MapPost("/empty-mt", async context => { await context.Response.WriteAsJsonAsync(new {code=20000000,data=new {translation_list=new[] { new {translation="   "} }}}); });
 app.MapPost("/redirect", context => { context.Response.StatusCode=302; context.Response.Headers.Location="/mt"; return Task.CompletedTask; });
 app.MapPost("/slow", async context => { try { await Task.Delay(10000,context.RequestAborted); } catch(OperationCanceledException) {} });
@@ -56,6 +65,114 @@ await Check("ASR final drain bounded",async()=> { await using var session=new Vo
 await Check("endpoint and missing credential validation",async()=> { foreach(var endpoint in new[]{"http://openspeech.bytedance.com/api","https://samantha.doubao.com/api","https://example.org/api"}) await Reject(()=>new VolcengineMachineTranslationProvider(Mt("/mt") with {Endpoint=endpoint}).TranslateAsync(request,CancellationToken.None)); await Reject(()=>new VolcengineMachineTranslationProvider(Mt("/mt") with {ApiKey=""}).TranslateAsync(request,CancellationToken.None)); });
 await Check("MT rate limit extracts Retry-After",async()=>{try{await new VolcengineMachineTranslationProvider(Mt("/rate-limit")).TranslateAsync(request,CancellationToken.None);throw new Exception("rate limit expected");}catch(ProviderException e){Assert(e.Kind==ProviderErrorKind.RateLimited&&e.RetryAfter>=TimeSpan.FromSeconds(1)&&!e.ToString().Contains("SECRET_SERVER_BODY"),"rate limit classification");}});
 await Check("MT rejects blank translation",async()=>{try{await new VolcengineMachineTranslationProvider(Mt("/empty-mt")).TranslateAsync(request,CancellationToken.None);throw new Exception("blank translation rejection expected");}catch(ProviderException e){Assert(e.Kind==ProviderErrorKind.InvalidResponse,"blank translation classification");}});
+TranslationConfiguration Llm(string path, List<GlossaryEntry>? glossary=null)=> defaults.Translation with
+{
+    Provider="OpenAiCompatible", Endpoint=address+path, ApiKey="dummy-key", Model="fixture",
+    ContextSentences=4, Glossary=glossary??new(), Options=new(){["tokenLimitParameter"]="none",["modelLanguages"]="en,zh"}
+};
+await Check("LLM prompt injects structured glossary and context",async()=>{
+    var req=new TranslationRequest(1,"s",1,"OpenAI works.","en","zh",["Alpha context."],"Beta lookahead.")
+    {
+        Glossary=[new GlossaryEntry("OpenAI","OpenAI 公司")]
+    };
+    var result=await new HttpTranslationProvider(Llm("/llm/chat/completions")).TranslateAsync(req,CancellationToken.None);
+    Assert(result=="译文","LLM result");
+    using var doc=JsonDocument.Parse(llmBody!);
+    var messages=doc.RootElement.GetProperty("messages");
+    string system=messages[0].GetProperty("content").GetString()??"";
+    string user=messages[1].GetProperty("content").GetString()??"";
+    Assert(user=="OpenAI works.","user message must remain the target text only");
+    Assert(system.Contains("Required Terminology")&&system.Contains("\"OpenAI\" => \"OpenAI 公司\""),"structured glossary missing from system prompt");
+    Assert(system.Contains("[Preceding Context]")&&system.Contains("Alpha context."),"preceding context missing from system prompt");
+    Assert(system.Contains("[Following Lookahead]")&&system.Contains("Beta lookahead."),"lookahead missing from system prompt");
+});
+await Check("LLM prompt falls back to configured glossary for direct calls",async()=>{
+    var config=Llm("/llm/chat/completions",[new GlossaryEntry("Kubernetes","K8s")]);
+    var req=new TranslationRequest(1,"s",1,"Kubernetes works.","en","zh",Array.Empty<string>());
+    await new HttpTranslationProvider(config).TranslateAsync(req,CancellationToken.None);
+    using var doc=JsonDocument.Parse(llmBody!);
+    string system=doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()??"";
+    Assert(system.Contains("\"Kubernetes\" => \"K8s\""),"configured glossary was not injected for a direct provider call");
+});
+await Check("fallback receives identical glossary and context",async()=>{
+    var primary=Llm("/llm-fail/chat/completions") with {Provider="GroqLlm"};
+    var backup=Llm("/llm/chat/completions");
+    var settings=new AppSettings
+    {
+        SourceLanguage="en", TargetLanguage="zh", Translation=primary,
+        FallbackEnabled=true, FallbackCostConsent=true, FallbackTranslationProviderId="OpenAiCompatible",
+        TranslationProfiles=new(){["OpenAiCompatible"]=backup}
+    };
+    var req=new TranslationRequest(1,"s",1,"OpenAI works.","en","zh",["Alpha context."],"Beta lookahead.")
+    {
+        Glossary=[new GlossaryEntry("OpenAI","OpenAI 公司")]
+    };
+    var result=await ProviderCatalog.CreateTranslator(settings).TranslateAsync(req,CancellationToken.None);
+    Assert(result=="译文","fallback result");
+    using var doc=JsonDocument.Parse(llmBody!);
+    string system=doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()??"";
+    Assert(system.Contains("\"OpenAI\" => \"OpenAI 公司\"")&&system.Contains("Alpha context."),"fallback did not receive the same glossary/context request");
+});
+await Check("DeepL passes glossary_id when configured and degrades gracefully when missing",async()=>{
+    var deeplWithGid = defaults.Translation with
+    {
+        Provider = "DeepL", Endpoint = address + "/deepl", ApiKey = "dummy-key",
+        Options = new() { ["glossary_id"] = "test-glossary-uuid" }
+    };
+    var reqWithGlossary = new TranslationRequest(1, "s", 1, "Hello.", "en", "zh", ["Prior sentence."], "Lookahead.")
+    {
+        Glossary = [new GlossaryEntry("Hello", "你好")]
+    };
+    var result1 = await new HttpTranslationProvider(deeplWithGid).TranslateAsync(reqWithGlossary, CancellationToken.None);
+    Assert(result1 == "DeepL 译文", "DeepL result");
+    using (var doc1 = JsonDocument.Parse(deeplBody!))
+    {
+        Assert(doc1.RootElement.GetProperty("glossary_id").GetString() == "test-glossary-uuid", "glossary_id missing in DeepL request");
+        Assert(doc1.RootElement.GetProperty("context").GetString()!.Contains("Prior sentence."), "context missing in DeepL request");
+    }
+
+    var deeplNoGid = defaults.Translation with
+    {
+        Provider = "DeepL", Endpoint = address + "/deepl", ApiKey = "dummy-key"
+    };
+    var result2 = await new HttpTranslationProvider(deeplNoGid).TranslateAsync(reqWithGlossary, CancellationToken.None);
+    Assert(result2 == "DeepL 译文", "DeepL without glossary_id result");
+    using (var doc2 = JsonDocument.Parse(deeplBody!))
+    {
+        Assert(!doc2.RootElement.TryGetProperty("glossary_id", out _), "glossary_id should not be invented when unconfigured");
+        Assert(doc2.RootElement.GetProperty("context").GetString()!.Contains("Prior sentence."), "context should still be retained in DeepL request");
+    }
+});
+await Check("Azure and Google Basic degrade context and glossary without protocol corruption",async()=>{
+    var azureConfig = defaults.Translation with
+    {
+        Provider = "AzureTranslator", Endpoint = address + "/azure", ApiKey = "dummy-key",
+        Options = new() { ["region"] = "eastus" }
+    };
+    var reqWithSemantics = new TranslationRequest(1, "s", 1, "Hello world.", "en", "zh", ["Some context."], "Lookahead.")
+    {
+        Glossary = [new GlossaryEntry("Hello", "你好")]
+    };
+    var azureRes = await new HttpTranslationProvider(azureConfig).TranslateAsync(reqWithSemantics, CancellationToken.None);
+    Assert(azureRes == "Azure 译文", "Azure result");
+    using (var docAzure = JsonDocument.Parse(azureBody!))
+    {
+        Assert(docAzure.RootElement[0].GetProperty("Text").GetString() == "Hello world.", "Azure request text corrupted");
+        Assert(!docAzure.RootElement[0].TryGetProperty("context", out _) && !docAzure.RootElement[0].TryGetProperty("glossary", out _), "Azure request should not invent unsupported fields");
+    }
+
+    var googleConfig = defaults.Translation with
+    {
+        Provider = "GoogleTranslationBasic", Endpoint = address + "/google", ApiKey = "dummy-key"
+    };
+    var googleRes = await new HttpTranslationProvider(googleConfig).TranslateAsync(reqWithSemantics, CancellationToken.None);
+    Assert(googleRes == "Google 译文", "Google result");
+    using (var docGoogle = JsonDocument.Parse(googleBody!))
+    {
+        Assert(docGoogle.RootElement.GetProperty("q").GetString() == "Hello world.", "Google request text corrupted");
+        Assert(!docGoogle.RootElement.TryGetProperty("context", out _) && !docGoogle.RootElement.TryGetProperty("glossary", out _), "Google request should not invent unsupported fields");
+    }
+});
 await Check("ASR maps auth type 15 error",async()=>{await using var session=new VolcengineAsrProvider().CreateSession(Asr("/auth-type15"));using var limit=new CancellationTokenSource(3000);await session.ConnectAsync(limit.Token);try{await foreach(var r in session.GetResultsAsync(limit.Token)){}throw new Exception("auth error expected");}catch(ProviderException e){Assert(e.Kind==ProviderErrorKind.Authentication,"auth classification");}});
 await Check("ASR maps config type 15 error",async()=>{await using var session=new VolcengineAsrProvider().CreateSession(Asr("/config-type15"));using var limit=new CancellationTokenSource(3000);await session.ConnectAsync(limit.Token);try{await foreach(var r in session.GetResultsAsync(limit.Token)){}throw new Exception("config error expected");}catch(ProviderException e){Assert(e.Kind==ProviderErrorKind.Configuration,"config classification");}});
 await Check("ASR official type 15 layout decodes error code and classifies Configuration", async () => {

@@ -94,6 +94,19 @@ await Test("phase4-source-upgrade-and-provider-switch-retain-invalid-choice",asy
     var store=new SettingsStore(Path.Combine(temp,"phase4-switch"));var legacy=new AppSettings{Asr=new(){Provider="GroqWhisper",Language="zh-TW",ApiKey="phase4-synthetic-old"},TargetLanguage="en",Translation=new(){Provider="DeepL",Endpoint="https://api-free.deepl.com/v2/translate",ApiKey="phase4-synthetic-mt"}};await store.SaveAsync(legacy);var loaded=await store.LoadAsync();Check(loaded.SourceLanguage=="zh-Hant","legacy source migration");
     var changed=LanguageSettings.Select(loaded with{Asr=new(){Provider="GoogleCloudSpeech",Language="en-US"}},loaded.SourceLanguage,loaded.TargetLanguage);await store.SaveAsync(changed);var again=await store.LoadAsync();Check(again.SourceLanguage=="zh-Hant"&&again.Asr.Language=="zh-Hant"&&again.Translation.ApiKey==legacy.Translation.ApiKey,"provider switch silently changed selection or key");
 });
+await Test("phase5.6-t3-glossary-and-context-budget-roundtrip",async()=>
+{
+    var store=new SettingsStore(Path.Combine(temp,"t3-settings"));
+    var glossary=new List<GlossaryEntry>{new("OpenAI","OpenAI Corp"),new("Kubernetes","K8s",CaseSensitive:true)};
+    var profile=new TranslationConfiguration{Provider="OpenAiCompatible",Endpoint="https://fixture.invalid/v1",Model="fixture",ContextCharacterBudget=640,Glossary=glossary};
+    var settings=new AppSettings{Translation=profile,TranslationProfiles=new(){[profile.Provider]=profile}};
+    await store.SaveAsync(settings);var loaded=await store.LoadAsync();
+    Check(loaded.Translation.ContextCharacterBudget==640&&loaded.Translation.Glossary.SequenceEqual(glossary),"top-level T3 settings lost");
+    var loadedProfile=loaded.TranslationProfiles[profile.Provider];
+    Check(loadedProfile.ContextCharacterBudget==640&&loadedProfile.Glossary.SequenceEqual(glossary),"profile T3 settings lost");
+    var invalid=settings with{TranslationProfiles=new(){[profile.Provider]=profile with{ContextCharacterBudget=0}}};
+    bool rejected=false;try{await store.SaveAsync(invalid);}catch(InvalidDataException){rejected=true;}Check(rejected,"zero profile context budget accepted");
+});
 Directory.Delete(temp, true); var artifact = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../artifacts/windows-tests.json")); Directory.CreateDirectory(Path.GetDirectoryName(artifact)!); await File.WriteAllTextAsync(artifact, JsonSerializer.Serialize(new { failures, hardwareRequested = args.Contains("--capture-smoke"), results }, new JsonSerializerOptions { WriteIndented = true })); return failures == 0 ? 0 : 1;
 
 sealed class SyntheticSource : PcmAudioSource

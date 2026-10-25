@@ -610,8 +610,22 @@ public sealed class MainWindow : Window
                a.DebounceMilliseconds == b.DebounceMilliseconds &&
                a.TimeoutSeconds == b.TimeoutSeconds &&
                a.ContextSentences == b.ContextSentences &&
+               a.ContextCharacterBudget == b.ContextCharacterBudget &&
+               a.EnableContextAwareTranslation == b.EnableContextAwareTranslation &&
+               a.SemanticWaitMilliseconds == b.SemanticWaitMilliseconds &&
+               GlossaryEqual(a.Glossary, b.Glossary) &&
                DictionariesEqual(a.Options, b.Options) &&
                DictionariesEqual(a.Secrets, b.Secrets);
+    }
+
+    static bool GlossaryEqual(List<GlossaryEntry>? x, List<GlossaryEntry>? y)
+    {
+        if (ReferenceEquals(x, y)) return true;
+        if (x is null || y is null) return false;
+        if (x.Count != y.Count) return false;
+        for (int i = 0; i < x.Count; i++)
+            if (x[i] != y[i]) return false;
+        return true;
     }
 
     static bool DictionariesEqual(Dictionary<string, string>? x, Dictionary<string, string>? y)

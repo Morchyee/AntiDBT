@@ -10,7 +10,13 @@ public sealed record AsrResult(string SegmentId, int Revision, string Text, bool
     public int BatchSize { get; init; } = 1;
 }
 public sealed record TranslationRequest(long SessionId, string SegmentId, int Revision, string Text,
-    string SourceLanguage, string TargetLanguage, IReadOnlyList<string> Context, string? Lookahead = null);
+    string SourceLanguage, string TargetLanguage, IReadOnlyList<string> Context, string? Lookahead = null)
+{
+    // T3: terminology matches are carried with the request so every provider (including
+    // fallback) sees the same protected source-to-target pairs.
+    public IReadOnlyList<GlossaryEntry> Glossary { get; init; } = Array.Empty<GlossaryEntry>();
+    public ContextSnapshot? ContextSnapshot { get; init; }
+}
 
 public enum StopReason
 {
@@ -66,6 +72,13 @@ public sealed record TranslationConfiguration
     public int TimeoutSeconds { get; init; } = 30;
     public int DebounceMilliseconds { get; init; } = 350;
     public int ContextSentences { get; init; } = 4;
+    // T3: hard character budget for the selected previous-final context. The selector
+    // never sends more than this many characters, even if individual sentences are long.
+    public int ContextCharacterBudget { get; init; } = 1200;
+    public int LookaheadCharacterBudget { get; init; } = 400;
+    public int MaxGlossaryMatches { get; init; } = 16;
+    public int GlossaryCharacterBudget { get; init; } = 400;
+    public List<GlossaryEntry> Glossary { get; init; } = new();
     public int SemanticWaitMilliseconds { get; init; } = 400;
     public bool EnableContextAwareTranslation { get; init; } = true;
 }

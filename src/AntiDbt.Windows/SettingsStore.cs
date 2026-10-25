@@ -147,10 +147,11 @@ public sealed class SettingsStore
     {
         if (s.Asr is null || s.Translation is null || s.AsrProfiles is null || s.TranslationProfiles is null || s.Asr.Options is null ||
             s.Translation.Options is null || s.Asr.Secrets is null || s.Translation.Secrets is null ||
+            s.Translation.Glossary is null || s.Translation.ContextCharacterBudget <= 0 ||
             s.MaxHistory <= 0 || s.SilenceSeconds <= 0 || s.Translation.TimeoutSeconds <= 0 ||
             s.Translation.DebounceMilliseconds < 0 || s.Translation.ContextSentences < 0)
             throw new InvalidDataException("Invalid settings schema");
-        if(s.AsrProfiles.Any(x=>x.Value is null||x.Value.Options is null||x.Value.Secrets is null||x.Key!=x.Value.Provider)||s.TranslationProfiles.Any(x=>x.Value is null||x.Value.Options is null||x.Value.Secrets is null||x.Key!=x.Value.Provider))
+        if(s.AsrProfiles.Any(x=>x.Value is null||x.Value.Options is null||x.Value.Secrets is null||x.Key!=x.Value.Provider)||s.TranslationProfiles.Any(x=>x.Value is null||x.Value.Options is null||x.Value.Secrets is null||x.Value.Glossary is null||x.Value.ContextCharacterBudget<=0||x.Key!=x.Value.Provider))
             throw new InvalidDataException("Invalid provider profile");
     }
     static void CheckBinding(string actual,string encrypted)

@@ -33,7 +33,18 @@ internal sealed class FallbackTranslationProvider(ITranslationProvider primary,I
         {
             try{return await primary.TranslateAsync(request,token);}
             catch(ProviderException error) when(error.Kind is ProviderErrorKind.Network or ProviderErrorKind.Timeout or ProviderErrorKind.Service or ProviderErrorKind.RateLimited)
-            {lock(gate)primaryRetryAt=DateTimeOffset.UtcNow+TimeSpan.FromSeconds(Math.Clamp(error.RetryAfter?.TotalSeconds??15,1,120));}
+            {
+                lock(gate)primaryRetryAt=DateTimeOffset.UtcNow+TimeSpan.FromSeconds(Math.Clamp(error.RetryAfter?.TotalSeconds??15,1,120));
+                CaptionDiagnostics.Record("translation", "fallback-invoked", request.SessionId, request.SegmentId, request.Revision,
+                    detail: $"Primary failed ({error.Kind}); invoking backup with identical semantic snapshot",
+                    context: string.Join(" \u2223 ", request.Context), lookahead: request.Lookahead);
+            }
+        }
+        else
+        {
+            CaptionDiagnostics.Record("translation", "fallback-invoked", request.SessionId, request.SegmentId, request.Revision,
+                detail: "Primary cooling; invoking backup directly with identical semantic snapshot",
+                context: string.Join(" \u2223 ", request.Context), lookahead: request.Lookahead);
         }
         token.ThrowIfCancellationRequested();
         return await backup.TranslateAsync(request,token);

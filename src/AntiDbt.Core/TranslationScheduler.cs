@@ -42,6 +42,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         }
     }
     readonly SubtitleStore store; readonly ITranslationProvider provider; readonly TranslationConfiguration settings; readonly string target;
+    readonly TerminologyService terminology;
     readonly object sync = new();
     readonly List<(Job Job, TaskCompletionSource Ready)> waiting = new();
     int activeSlots;
@@ -203,9 +204,11 @@ public sealed class TranslationScheduler : IAsyncDisposable
         }
         else
         {
-            var prevContext = SelectContext(snapshot, previous, settings.ContextSentences);
+            var prevContext = TranslationContextSelector.Select(snapshot, previous, settings.ContextSentences,
+                settings.ContextCharacterBudget, terminology.Glossary).Sentences.ToArray();
+            string safeLookahead = TranslationContextSelector.SafeHead(currentLive.SourceText, settings.LookaheadCharacterBudget);
             var revisionJob = new Job(previous, JobKind.ContextualRevision, previous.SourceVersion,
-                currentLive.SegmentId, currentLive.SourceVersion, context: prevContext, lookaheadText: currentLive.SourceText);
+                currentLive.SegmentId, currentLive.SourceVersion, context: prevContext, lookaheadText: safeLookahead);
             var key = (previous.SessionId, previous.SegmentId, JobKind.ContextualRevision);
             lock (sync)
             {
@@ -269,7 +272,10 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 var m0 = ticket.Members[0];
                 var m1 = ticket.Members[1];
                 string combinedSource = m0.SourceText + " " + m1.SourceText;
-                var req = new TranslationRequest(m0.SessionId, m0.SegmentId, m0.Revision, combinedSource, m0.Language, target, Array.Empty<string>());
+                var req = new TranslationRequest(m0.SessionId, m0.SegmentId, m0.Revision, combinedSource, m0.Language, target, Array.Empty<string>())
+                {
+                    Glossary = terminology.MatchBounded(settings.MaxGlossaryMatches, settings.GlossaryCharacterBudget, combinedSource)
+                };
                 string combinedTranslation = await ExecuteTranslateWithAccountingAsync(req, deadline.Token);
                 deadline.Token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrWhiteSpace(combinedTranslation))
@@ -334,7 +340,10 @@ public sealed class TranslationScheduler : IAsyncDisposable
                     return;
                 }
                 var req = new TranslationRequest(job.SessionId, job.SegmentId, job.Latest.Revision, job.Latest.SourceText,
-                    job.Latest.Language, target, job.Context, job.LookaheadText);
+                    job.Latest.Language, target, job.Context, job.LookaheadText)
+                {
+                    Glossary = terminology.MatchBounded(settings.MaxGlossaryMatches, settings.GlossaryCharacterBudget, [job.Latest.SourceText, .. job.Context, job.LookaheadText])
+                };
                 string revised = await ExecuteTranslateWithAccountingAsync(req, deadline.Token);
                 deadline.Token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrWhiteSpace(revised))
@@ -386,6 +395,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         this.settings = settings;
         this.target = target;
         this.telemetry = telemetry;
+        terminology = new TerminologyService(settings.Glossary);
     }
     public void Schedule(CaptionSegment segment)
     {
@@ -538,7 +548,9 @@ public sealed class TranslationScheduler : IAsyncDisposable
                                 Error?.Invoke(msg);
                             return;
                         }
-                        var context = SelectContext(dispatchSnapshot, segment, settings.ContextSentences);
+                        var contextSelection = TranslationContextSelector.Select(dispatchSnapshot, segment,
+                            settings.ContextSentences, settings.ContextCharacterBudget, terminology.Glossary);
+                        var context = contextSelection.Sentences.ToArray();
 
                         string? lookahead = null;
                         if (settings.EnableContextAwareTranslation)
@@ -546,14 +558,16 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             var nextSeg = FindLookahead(dispatchSnapshot, segment);
                             if (nextSeg is not null)
                             {
-                                lookahead = nextSeg.SourceText;
+                                lookahead = TranslationContextSelector.SafeHead(nextSeg.SourceText, settings.LookaheadCharacterBudget);
                                 lock (sync) _translatedWithLookahead.Add((segment.SessionId, segment.SegmentId));
                                 CaptionDiagnostics.Record("semantic", "lookahead-acquired", segment.SessionId, segment.SegmentId, segment.Revision,
                                     detail: nextSeg.SegmentId, sourceText: segment.SourceText, lookahead: lookahead);
                             }
                         }
 
-                        var key = segment.Language + "\0" + target + "\0" + segment.SourceText + "\0" + string.Join("\u001f", context) + "\0" + (lookahead ?? "");
+                        var glossary = terminology.MatchBounded(settings.MaxGlossaryMatches, settings.GlossaryCharacterBudget, [segment.SourceText, .. context, lookahead]);
+                        var key = TranslationCacheKey.Compute(segment.Language, target, segment.SourceText, context,
+                            lookahead, terminology.Fingerprint);
                         string? text;
                         lock (sync)
                             cache.TryGetValue(key, out text);
@@ -580,10 +594,14 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 120)));
                             var began = Stopwatch.GetTimestamp();
                             CaptionDiagnostics.Record("translation", "request-dispatched", segment.SessionId, segment.SegmentId, segment.Revision,
-                                sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};hasLookahead={lookahead != null}",
+                                sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};contextChars={context.Sum(x => x.Length)};glossaryCount={glossary.Count};hasLookahead={lookahead != null};isTruncated={contextSelection.IsTruncated}",
                                 sourceText: segment.SourceText, context: string.Join(" \u2223 ", context), lookahead: lookahead);
                             text = await ExecuteTranslateWithAccountingAsync(
-                                new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead),
+                                new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead)
+                                {
+                                    Glossary = glossary,
+                                    ContextSnapshot = contextSelection.ToSnapshot()
+                                },
                                 deadline.Token);
                             var serviceMs = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                             RequestLatency.Record(TimeSpan.FromMilliseconds(serviceMs));
@@ -786,6 +804,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         jobs.Clear();
         _retranslated.Clear();
         _translatedWithLookahead.Clear();
+        cache.Clear();
     }
 
     public async Task FlushAsync(CancellationToken token)
@@ -885,22 +904,6 @@ public sealed class TranslationScheduler : IAsyncDisposable
             x.SegmentId != current.SegmentId &&
             !string.IsNullOrWhiteSpace(x.SourceText) &&
             TranscriptOrder.Compare(x, current) > 0);
-    }
-
-    private static string[] SelectContext(IReadOnlyList<CaptionSegment> snapshot, CaptionSegment current, int count)
-    {
-        int clamped = Math.Clamp(count, 0, 12);
-        if (clamped == 0) return Array.Empty<string>();
-
-        return snapshot
-            .Where(x => x.SessionId == current.SessionId &&
-                        x.SegmentId != current.SegmentId &&
-                        x.IsFinal &&
-                        !string.IsNullOrWhiteSpace(x.SourceText) &&
-                        TranscriptOrder.Compare(x, current) < 0)
-            .TakeLast(clamped)
-            .Select(x => x.SourceText)
-            .ToArray();
     }
 
     private static bool IsSourceIdentityEqual(CaptionSegment a, CaptionSegment b) =>
