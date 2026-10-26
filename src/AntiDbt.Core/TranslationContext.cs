@@ -13,23 +13,47 @@ public sealed record ContextItem(
 
 // Immutable context snapshot captured before dispatch. Freezes segment references,
 // fingerprint and character budget during asynchronous translation.
-public sealed record ContextSnapshot(
-    IReadOnlyList<ContextItem> Items,
-    string Fingerprint,
-    int CharacterCount,
-    bool IsTruncated = false)
+public sealed record ContextSnapshot
 {
-    public IReadOnlyList<string> Sentences => Items.Select(x => x.Text).ToArray();
+    public IReadOnlyList<ContextItem> Items { get; }
+    public string Fingerprint { get; }
+    public int CharacterCount { get; }
+    public bool IsTruncated { get; }
+
+    public ContextSnapshot(IReadOnlyList<ContextItem> items, string fingerprint, int characterCount, bool isTruncated = false)
+    {
+        Items = Array.AsReadOnly((items ?? Array.Empty<ContextItem>()).ToArray());
+        Fingerprint = fingerprint;
+        CharacterCount = characterCount;
+        IsTruncated = isTruncated;
+    }
+
+    public IReadOnlyList<string> Sentences => Array.AsReadOnly(Items.Select(x => x.Text).ToArray());
     public static ContextSnapshot Empty { get; } = new(Array.Empty<ContextItem>(), ContextFingerprint.Compute(Array.Empty<string>(), null), 0, false);
 }
 
-public sealed record TranslationContextSelection(
-    IReadOnlyList<string> Sentences,
-    string Fingerprint,
-    int CharacterCount,
-    IReadOnlyList<ContextItem>? Items = null,
-    bool IsTruncated = false)
+public sealed record TranslationContextSelection
 {
+    public IReadOnlyList<string> Sentences { get; }
+    public string Fingerprint { get; }
+    public int CharacterCount { get; }
+    public IReadOnlyList<ContextItem>? Items { get; }
+    public bool IsTruncated { get; }
+
+    public TranslationContextSelection(
+        IReadOnlyList<string> sentences,
+        string fingerprint,
+        int characterCount,
+        IReadOnlyList<ContextItem>? items = null,
+        bool isTruncated = false)
+    {
+        Sentences = Array.AsReadOnly((sentences ?? Array.Empty<string>()).ToArray());
+        Fingerprint = fingerprint;
+        CharacterCount = characterCount;
+        Items = items is not null ? Array.AsReadOnly(items.ToArray()) : null;
+        IsTruncated = isTruncated;
+    }
+
     public ContextSnapshot ToSnapshot() => new(
         Items ?? Sentences.Select(s => new ContextItem("", 0, 0, s, false)).ToArray(),
         Fingerprint,

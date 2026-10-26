@@ -248,12 +248,6 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 return;
             }
 
-            recentFinalsCount++;
-            if (recentFinalsCount > 10)
-            {
-                recentFinalsCount = 1;
-                recentRevisionsInWindow = 0;
-            }
             if (recentRevisionsInWindow >= settings.MaxContextualRevisionsPerTenFinals)
             {
                 metrics.IncrementRevisionsQuotaBlocked();
@@ -487,27 +481,27 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 deadline.Token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrWhiteSpace(revised))
                 {
-                    var postSnapshot = store.Snapshot();
-                    if (!ValidateRevisionEligibility(job.RevisionTicket, postSnapshot, out var postRejectReason))
-                    {
-                        metrics.IncrementRevisionsAbortedDrift();
-                        string eventName = postRejectReason?.StartsWith("target-version-drift") == true || postRejectReason == "target-evicted"
-                            ? "contextual-revision-rejected-stale"
-                            : "contextual-revision-rejected-dependency-drift";
-                        CaptionDiagnostics.Record("semantic", eventName, job.SessionId, job.SegmentId, job.Latest.Revision, detail: postRejectReason);
-                        return;
-                    }
-
-                    bool applied = store.ApplyTranslation(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion,
-                        revised, SubtitleStore.ContextualRevisionPriority);
+                    string? postRejectReason = null;
+                    bool applied = store.ApplyContextualRevision(
+                        job.SessionId,
+                        job.SegmentId,
+                        job.Latest.Revision,
+                        job.TargetSourceVersion,
+                        revised,
+                        SubtitleStore.ContextualRevisionPriority,
+                        liveRows => ValidateRevisionEligibility(job.RevisionTicket, liveRows, out postRejectReason));
                     if (applied)
                     {
                         metrics.IncrementRevisionsApplied();
                         if (settings.EnableSessionMemory)
                         {
-                            memory.RecordBilingual(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion,
-                                job.Latest.SourceText, revised, job.Latest.Language + "->" + target,
-                                $"{settings.Provider}:{settings.Model}");
+                            var liveSeg = store.Snapshot().FirstOrDefault(x => x.SessionId == job.SessionId && x.SegmentId == job.SegmentId);
+                            if (liveSeg is not null && liveSeg.SourceVersion == job.TargetSourceVersion)
+                            {
+                                memory.RecordBilingual(job.SessionId, job.SegmentId, job.Latest.Revision, job.TargetSourceVersion,
+                                    job.Latest.SourceText, revised, job.Latest.Language + "->" + target,
+                                    $"{settings.Provider}:{settings.Model}");
+                            }
                         }
                         CaptionDiagnostics.Record("semantic", "contextual-revision-applied", job.SessionId, job.SegmentId, job.Latest.Revision,
                             sourceLength: job.Latest.SourceText.Length, translationLength: revised.Length, detail: $"triggeredBy={job.LookaheadSegmentId}",
@@ -515,9 +509,20 @@ public sealed class TranslationScheduler : IAsyncDisposable
                     }
                     else
                     {
-                        metrics.IncrementRevisionsRejected();
-                        CaptionDiagnostics.Record("semantic", "contextual-revision-rejected-stale", job.SessionId, job.SegmentId, job.Latest.Revision,
-                            detail: $"targetVersion={job.TargetSourceVersion}");
+                        if (postRejectReason is not null)
+                        {
+                            metrics.IncrementRevisionsAbortedDrift();
+                            string eventName = postRejectReason.StartsWith("target-version-drift") || postRejectReason == "target-evicted"
+                                ? "contextual-revision-rejected-stale"
+                                : "contextual-revision-rejected-dependency-drift";
+                            CaptionDiagnostics.Record("semantic", eventName, job.SessionId, job.SegmentId, job.Latest.Revision, detail: postRejectReason);
+                        }
+                        else
+                        {
+                            metrics.IncrementRevisionsRejected();
+                            CaptionDiagnostics.Record("semantic", "contextual-revision-rejected-stale", job.SessionId, job.SegmentId, job.Latest.Revision,
+                                detail: $"targetVersion={job.TargetSourceVersion}");
+                        }
                     }
                 }
             }
@@ -644,6 +649,15 @@ public sealed class TranslationScheduler : IAsyncDisposable
         }
         if (segment.IsFinal)
         {
+            lock (sync)
+            {
+                recentFinalsCount++;
+                if (recentFinalsCount > 10)
+                {
+                    recentFinalsCount = 1;
+                    recentRevisionsInWindow = 0;
+                }
+            }
             TryTriggerContextualRevision(segment);
         }
         lock (sync)
@@ -657,7 +671,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
             }
             if (jobs.TryGetValue(key, out var current))
             {
-                bool preempt = segment.IsFinal && (!current.Latest.IsFinal || segment.Revision != current.Latest.Revision);
+                bool preempt = segment.IsFinal && (!current.Latest.IsFinal || !IsSourceIdentityEqual(segment, current.Latest));
                 current.Latest = segment;
                 if (preempt) current.Attempt?.Cancel();
                 return;
@@ -786,9 +800,18 @@ public sealed class TranslationScheduler : IAsyncDisposable
                                 Error?.Invoke(msg);
                             return;
                         }
-                        var contextSelection = TranslationContextSelector.Select(dispatchSnapshot, segment,
-                            settings.ContextSentences, settings.ContextCharacterBudget, terminology.Glossary);
-                        var context = contextSelection.Sentences.ToArray();
+                        string[] context;
+                        TranslationContextSelection? contextSelection = null;
+                        if (settings.EnableContextAwareTranslation)
+                        {
+                            contextSelection = TranslationContextSelector.Select(dispatchSnapshot, segment,
+                                settings.ContextSentences, settings.ContextCharacterBudget, terminology.Glossary);
+                            context = contextSelection.Sentences.ToArray();
+                        }
+                        else
+                        {
+                            context = SelectLegacyContext(dispatchSnapshot, segment, settings.ContextSentences);
+                        }
 
                         string? lookahead = null;
                         if (settings.EnableContextAwareTranslation)
@@ -833,13 +856,17 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 120)));
                             var began = Stopwatch.GetTimestamp();
                             CaptionDiagnostics.Record("translation", "request-dispatched", segment.SessionId, segment.SegmentId, segment.Revision,
-                                sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};contextChars={context.Sum(x => x.Length)};glossaryCount={glossary.Count};hasLookahead={lookahead != null};isTruncated={contextSelection.IsTruncated}",
+                                sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};contextChars={context.Sum(x => x.Length)};glossaryCount={glossary.Count};hasLookahead={lookahead != null};isTruncated={contextSelection?.IsTruncated ?? false}",
                                 sourceText: segment.SourceText, context: string.Join(" \u2223 ", context), lookahead: lookahead);
                             text = await ExecuteTranslateWithAccountingAsync(
                                 new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead)
                                 {
                                     Glossary = glossary,
-                                    ContextSnapshot = contextSelection.ToSnapshot()
+                                    ContextSnapshot = contextSelection?.ToSnapshot() ?? new ContextSnapshot(
+                                        context.Select(c => new ContextItem("", 0, 0, c, false)).ToArray(),
+                                        ContextFingerprint.Compute(context, null),
+                                        context.Sum(c => c.Length),
+                                        false)
                                 },
                                 deadline.Token);
                             var serviceMs = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
@@ -874,9 +901,13 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             store.ApplyProvisionalTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, text);
                         else if (settings.EnableSessionMemory && segment.IsFinal)
                         {
-                            memory.RecordBilingual(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion,
-                                segment.SourceText, text, segment.Language + "->" + target,
-                                $"{settings.Provider}:{settings.Model}");
+                            var liveSeg = store.Snapshot().FirstOrDefault(x => x.SessionId == segment.SessionId && x.SegmentId == segment.SegmentId);
+                            if (liveSeg is not null && liveSeg.SourceVersion == segment.SourceVersion)
+                            {
+                                memory.RecordBilingual(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion,
+                                    segment.SourceText, text, segment.Language + "->" + target,
+                                    $"{settings.Provider}:{settings.Model}");
+                            }
                         }
                     }
                     catch (OperationCanceledException)
@@ -952,7 +983,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 token.ThrowIfCancellationRequested();
                 lock (sync)
                 {
-                    if (!attempt.IsCancellationRequested && job.Latest.Revision == segment.Revision && job.Latest.IsFinal == segment.IsFinal)
+                    if (!attempt.IsCancellationRequested && IsSourceIdentityEqual(job.Latest, segment))
                     {
                         var key = (segment.SessionId, segment.SegmentId, JobKind.Regular);
                         if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
@@ -1169,4 +1200,21 @@ public sealed class TranslationScheduler : IAsyncDisposable
         a.TranscriptStart == b.TranscriptStart &&
         string.Equals(a.SourceText, b.SourceText, StringComparison.Ordinal) &&
         string.Equals(a.Language, b.Language, StringComparison.Ordinal);
+
+    private static string[] SelectLegacyContext(IReadOnlyList<CaptionSegment> snapshot, CaptionSegment current, int count)
+    {
+        int clamped = Math.Clamp(count, 0, 12);
+        if (clamped == 0) return Array.Empty<string>();
+
+        return snapshot
+            .Where(x => x.SessionId == current.SessionId &&
+                        x.SegmentId != current.SegmentId &&
+                        x.IsFinal &&
+                        !string.IsNullOrWhiteSpace(x.SourceText) &&
+                        TranscriptOrder.Compare(x, current) < 0)
+            .OrderBy(x => x, Comparer<CaptionSegment>.Create(TranscriptOrder.Compare))
+            .TakeLast(clamped)
+            .Select(x => x.SourceText)
+            .ToArray();
+    }
 }

@@ -473,6 +473,8 @@ public sealed class SubtitleStore
         => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null);
     public bool ApplyTranslation(long session, string segmentId, int revision, long sourceVersion, string text, int priority)
         => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null, priority);
+    public bool ApplyContextualRevision(long session, string segmentId, int revision, long sourceVersion, string text, int priority, Func<IReadOnlyList<CaptionSegment>, bool>? validator = null)
+        => UpdateTranslation(session, segmentId, revision, sourceVersion, text, null, priority, validator);
     public bool ApplyTranslationError(long session, string segmentId, int revision, string message)
         => UpdateTranslation(session, segmentId, revision, 0, "", message);
     public bool ApplyTranslationError(long session, string segmentId, int revision, long sourceVersion, string message)
@@ -494,7 +496,7 @@ public sealed class SubtitleStore
         Changed?.Invoke();
         return true;
     }
-    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error, int priority = 0)
+    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error, int priority = 0, Func<IReadOnlyList<CaptionSegment>, bool>? validator = null)
     {
         if (error is null && string.IsNullOrWhiteSpace(text))
             return false;
@@ -520,6 +522,10 @@ public sealed class SubtitleStore
             {
                 CaptionDiagnostics.Record("translation", "reject-lower-priority-translation", session, segmentId, revision,
                     detail: $"incomingPriority={priority};existingPriority={old.TranslationPriority}");
+                return false;
+            }
+            if (validator is not null && !validator(_rows))
+            {
                 return false;
             }
             _rows[i] = error is not null ? old with { TranslationError = error } : old with

@@ -139,9 +139,12 @@ public sealed class SessionMemory
 
             // Enforce character budget
             int totalChars = TotalCharsLocked();
-            while (_pairs.Count > 1 && totalChars > _characterBudget)
+            while (_pairs.Count > 0 && totalChars > _characterBudget)
             {
+                var removed = _pairs[0];
                 _pairs.RemoveAt(0);
+                if (!_pairs.Any(p => p.SegmentId == removed.SegmentId))
+                    _entities.RemoveAll(x => x.SourceSegmentId == removed.SegmentId);
                 totalChars = TotalCharsLocked();
             }
 

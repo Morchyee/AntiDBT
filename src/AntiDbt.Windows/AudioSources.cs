@@ -28,7 +28,13 @@ public sealed class StreamingPcmConverter
         remainder.CopyTo(data, 0);
         input.CopyTo(data.AsSpan(remainder.Length));
         int complete = data.Length / format.BlockAlign * format.BlockAlign;
-        int maxSamples = (int)(((long)(complete / format.BlockAlign) * 16000L + phase) / format.SampleRate) + 4;
+        long totalPhaseUnits = (long)(complete / format.BlockAlign) * 16000L + phase;
+        long estimatedSamples = (totalPhaseUnits / format.SampleRate) + 4;
+        if (estimatedSamples < 0 || estimatedSamples > 16_000_000 || estimatedSamples * 2 > Array.MaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(input), "Output PCM size exceeds allowable bounds");
+        }
+        int maxSamples = (int)estimatedSamples;
         byte[] output = new byte[maxSamples * 2];
         int outPos = 0;
         bool floating = format.Encoding == WaveFormatEncoding.IeeeFloat || format is WaveFormatExtensible ext && ext.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71");
