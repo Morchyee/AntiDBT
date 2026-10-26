@@ -1,0 +1,229 @@
+{
+  "baselineCommit": "d1f38a60956ae41ece920272d2d7b6725d19e98a",
+  "currentHead": "f2e5caa9509ee07c79d4b8e9cab76e14e18391d5",
+  "currentSource": "working-tree byte-for-byte snapshot; per-file SHA256 below",
+  "optimizationCommit": "76ebbeed7fdaf364c4a7c336e9679a12ad6f4d59",
+  "sourceFiles": [
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/AdaptiveEnergyDetector.cs",
+      "sha256": "E6C3D01FFD4DAB9512F66656110A13CCA2ED605A199749FFF1D4658F4BB02EA4"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/BoundedAudioQueue.cs",
+      "sha256": "DE8BA0653A27DC857AA381851408D9A4CF21E0071767C3540E4FAD78AFD1D168"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/CaptionDiagnostics.cs",
+      "sha256": "DD32BA3BE1F4694F08EE7C8C5FFB2D4E88389A74A8775097D4D2CFA2E4DE5A4F"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/CaptionPipeline.cs",
+      "sha256": "B5E1704604E871CB1330591EA545343E60B1F9E61296EE0F5AE2443A6DFA5C7A"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/Contracts.cs",
+      "sha256": "212A2D887B019CFA3A44BBB5E25CB80BE1AA98F9BFB847F43857F8BEEA9C562F"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/LanguageRegistry.cs",
+      "sha256": "488627A04D9E79FC4237A5DD5405A80E14BB3A4E511444E36B8E73713BE4FBC9"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/LatencyMonitor.cs",
+      "sha256": "FF1252638E5339B4700B3524BBB91FB696E72D928993FB9210A9D2EBD55AD91B"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/PhraseBoundaryEvaluator.cs",
+      "sha256": "37514DF6224799A66DE1E5CE88436AA1E6C853B1991408635EF637667B874238"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/PipelineTelemetry.cs",
+      "sha256": "158B420160B9EE29B825618EB0E849BC4C0FA266FCA12BD901A86575D9BAE410"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/ProviderErrors.cs",
+      "sha256": "5E2F649088C52B54B28967CA719DE38A2680A44869D819943CB399297E42EE5B"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/SessionMemory.cs",
+      "sha256": "907627CFD11E95BC483015F395669756F9A01903F1C51D642CA32E8BCBD48253"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/StreamingSentenceManager.cs",
+      "sha256": "76EFB8EEEF9229A0D9FAFC72339A0BD07839D4F67616CEBBE98EE62B7276C2D1"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/SubtitleExporter.cs",
+      "sha256": "F192BDA16CDC8C9849D7659378B543A4136F656FE09750D8F51BAC74D0357F3C"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/SubtitleProjection.cs",
+      "sha256": "21400AC17711FA7CACBD2AFF178A7ED1228B549BC764411291BEEBF8DF1D7684"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/SubtitleStore.cs",
+      "sha256": "65D9FFB2F4A6CB79615737F80FD4BEB8B6FB1998073EF233E70A4BB39A939EB1"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/Terminology.cs",
+      "sha256": "C1A6B849FAB6DD2AE5F1EE8F585474275E45769BE02C9705E35EA002025E5939"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/TextNormalizer.cs",
+      "sha256": "72285FB437B6CDED33C18F0B699DAA08FF7B22C8F54E8D5234720EB27D96819E"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/TranscriptOrder.cs",
+      "sha256": "8937754AEE58BB7DA2A865B4051AD14AE023B60FA1ECDCEE7D39339950AD2F51"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/TranslationContext.cs",
+      "sha256": "31297B8C67945407F7DC0C6C67ADA9B27B088824746F5565AAB22E1B1249B31F"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/TranslationRequestGate.cs",
+      "sha256": "36BF2CBBB40498CAE10CE993C0B257A0A9BD7B6DC9F13EAE26D21DB3A8C0BE1C"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Core/TranslationScheduler.cs",
+      "sha256": "3F396A8643C744474F74E95628EA1E28D027790424C134BA18023232A7D13479"
+    },
+    {
+      "variant": "baseline",
+      "path": "src/AntiDbt.Windows/AudioSources.cs",
+      "sha256": "174C510C0C3EC0F452EA5C711CE0510A02DE1EC814AEF53545D02BFE918CCD3C"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/AdaptiveEnergyDetector.cs",
+      "sha256": "E6C3D01FFD4DAB9512F66656110A13CCA2ED605A199749FFF1D4658F4BB02EA4"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/BoundedAudioQueue.cs",
+      "sha256": "330EA7A7511381378B8CA2847F5EC8F863F4178FABCB1FB3C35776EC6188F493"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/CaptionDiagnostics.cs",
+      "sha256": "9BC214A032A850B93BC3A26D0A813B05DD8499E3FF0576D2C380DFC5F93D7EBD"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/CaptionPipeline.cs",
+      "sha256": "567C89212C4FE04874B58207BAA4DAC18D1CE557DAC9524A3A5B5FE5A681D565"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/Contracts.cs",
+      "sha256": "212A2D887B019CFA3A44BBB5E25CB80BE1AA98F9BFB847F43857F8BEEA9C562F"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/LanguageRegistry.cs",
+      "sha256": "2986E3338E93028C3FCA362390B4E8C9C94228E2D61BB8F10A69F4C4E2D4356F"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/LatencyMonitor.cs",
+      "sha256": "E3519C7E65F97FDB6AC86BE4B7E06E3FC4E6F0BCBE28741DC52B03A31A73F925"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/PhraseBoundaryEvaluator.cs",
+      "sha256": "37514DF6224799A66DE1E5CE88436AA1E6C853B1991408635EF637667B874238"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/PipelineTelemetry.cs",
+      "sha256": "DF4CDFEE0D0379D3203B20AB8CEB23416C265D13F07E7618331FBC130AA7057D"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/ProviderErrors.cs",
+      "sha256": "774EBF039E95C302A87845F0E663739D17A0C71E71443D1C953A50F5C2EF651D"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/SessionMemory.cs",
+      "sha256": "26284C28F8D96A617D4A7A8EC2B8B1D9F3F634C5E1A61A5B989AF1B93B07B8FA"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/StreamingSentenceManager.cs",
+      "sha256": "76EFB8EEEF9229A0D9FAFC72339A0BD07839D4F67616CEBBE98EE62B7276C2D1"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/SubtitleExporter.cs",
+      "sha256": "9162F91ECA5AD6361C915AFDDBC70203C27F9C397BCE00F8E429381DA91D8CCC"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/SubtitleProjection.cs",
+      "sha256": "5455FF7BA65C87E537F8568549348C871EB55C23D1210EC3780D062F68D4F75D"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/SubtitleStore.cs",
+      "sha256": "4F86A437CD04252AD5502CF24DA692B76691667B6673EE1EBD6B033C0CC34568"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/Terminology.cs",
+      "sha256": "C1A6B849FAB6DD2AE5F1EE8F585474275E45769BE02C9705E35EA002025E5939"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/TextNormalizer.cs",
+      "sha256": "E3333A9EFB926F0E78FA7460C7833DD4DD7B38CCBC24B684FB7A599A89A7D4F8"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/TranscriptOrder.cs",
+      "sha256": "164E699B6CC6904DC4CA1715155975116A4270001A9868834FB9B964DABB62F2"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/TranslationContext.cs",
+      "sha256": "0F36AF864400922D2445F50F2C27C70603692D85EC93BB13B502E62B0FDA5A1B"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/TranslationRequestGate.cs",
+      "sha256": "36BF2CBBB40498CAE10CE993C0B257A0A9BD7B6DC9F13EAE26D21DB3A8C0BE1C"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Core/TranslationScheduler.cs",
+      "sha256": "5324A98454BBDC876B4B1398E3808CF8E6ADBD4672E88E0A024AEE2FEF3B2B7C"
+    },
+    {
+      "variant": "current",
+      "path": "src/AntiDbt.Windows/AudioSources.cs",
+      "sha256": "9CEF668F6DCDA809B5F7F7E6EF67E0032FA7B623F16F52610DAECDE8B6725376"
+    }
+  ],
+  "command": "pwsh -NoProfile -File tests/AntiDbt.Phase56.Perf/Run-PerfAudit.ps1 -Baseline d1f38a6 -Output docs/research/phase5.6/perf-audit -Warmup 3 -Rounds 15"
+}

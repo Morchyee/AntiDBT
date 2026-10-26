@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "name": "CounterLateFinally",
+      "repeats": 100,
+      "passed": 100,
+      "failed": 0,
+      "errors": {}
+    },
+    {
+      "name": "PhysicalLimitAcrossCancellation",
+      "repeats": 100,
+      "passed": 0,
+      "failed": 100,
+      "errors": {
+        "PHYSICAL LIMIT EXCEEDED: logicalSlots=2; schedulerTasks=2; rawTasks=4; providerPeak=4; limit=2": 100
+      }
+    },
+    {
+      "name": "RevisionPhysicalLimit",
+      "repeats": 100,
+      "passed": 0,
+      "failed": 100,
+      "errors": {
+        "REVISION PHYSICAL LIMIT EXCEEDED: logicalRevisions=1; rawRevisions=2; limit=1": 100
+      }
+    },
+    {
+      "name": "ReservationSurvivesCancelPending",
+      "repeats": 100,
+      "passed": 0,
+      "failed": 100,
+      "errors": {
+        "UNOWNED RESERVATION: registeredRevisions=1; logicalRevisions=0": 100
+      }
+    }
+  ],
+  "failures": 300
+}

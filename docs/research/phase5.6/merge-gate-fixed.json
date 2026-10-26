@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "name": "CounterLateFinally",
+      "repeats": 100,
+      "passed": 100,
+      "failed": 0,
+      "errors": {}
+    },
+    {
+      "name": "PhysicalLimitAcrossCancellation",
+      "repeats": 100,
+      "passed": 100,
+      "failed": 0,
+      "errors": {}
+    },
+    {
+      "name": "RevisionPhysicalLimit",
+      "repeats": 100,
+      "passed": 100,
+      "failed": 0,
+      "errors": {}
+    },
+    {
+      "name": "ReservationSurvivesCancelPending",
+      "repeats": 100,
+      "passed": 100,
+      "failed": 0,
+      "errors": {}
+    }
+  ],
+  "failures": 0
+}

@@ -1,0 +1,2509 @@
+{
+  "date": "2026-10-26",
+  "branch": "audit/phase5.6-final-merge-gate",
+  "startingHead": "f2e5caa9509ee07c79d4b8e9cab76e14e18391d5",
+  "scope": "Existing pending audit changes only; no new whole-repository audit; no production/test implementation edits during closeout.",
+  "localCommits": {
+    "concurrencyFix": "45eb946ccddf25f7afc05d03be7eb462b481efd2",
+    "regressionAndExperiments": "a5914b617805d29e206d73f8483dfb496a900b6c",
+    "reportAndEvidence": "Containing commit; not self-referenced."
+  },
+  "initialPendingFileCount": 213,
+  "categories": {
+    "production": 1,
+    "regressionTests": 5,
+    "testTools": 10,
+    "auditReports": 2,
+    "evidence": 195
+  },
+  "fileInventory": [
+    {
+      "path": "src/AntiDbt.Core/TranslationScheduler.cs",
+      "category": "production",
+      "workingTreeSHA256": "9E052A6EDAB71432EA8554A032EAB19B36050B6423106CE884C260C442CD6466",
+      "normalizedContentSHA256": "48896E819326BA7AE5D258954A547C4CE9CD8E418B616ADE0C4DE68BEDFFF98B"
+    },
+    {
+      "path": "tests/AntiDbt.Core.Tests/MergeGateConcurrencyTests.cs",
+      "category": "regressionTests",
+      "workingTreeSHA256": "379669A0CF6774A6E5EB6697A4F43532A47DC6FEF10D0B0EF8548745893BC8F7",
+      "normalizedContentSHA256": "379669A0CF6774A6E5EB6697A4F43532A47DC6FEF10D0B0EF8548745893BC8F7"
+    },
+    {
+      "path": "tests/AntiDbt.Core.Tests/Program.cs",
+      "category": "regressionTests",
+      "workingTreeSHA256": "2E2FB55F329D29A12AE9F2C17318B7F5B1EE37B25319F0C0C8F0E0647AD8799B",
+      "normalizedContentSHA256": "6747439931C2BD9FB176BA91B0E2AAC0B7BDAED5F3479ACC02C60CDD3B4F442A"
+    },
+    {
+      "path": "tests/AntiDbt.Core.Tests/T2ConcurrencyTests.cs",
+      "category": "regressionTests",
+      "workingTreeSHA256": "590B0E650C48863737312C37A4CF4DDB904E0992C5AACF5C9A42FFB58D978A9F",
+      "normalizedContentSHA256": "590B0E650C48863737312C37A4CF4DDB904E0992C5AACF5C9A42FFB58D978A9F"
+    },
+    {
+      "path": "tests/AntiDbt.Core.Tests/T5ConcurrencyTests.cs",
+      "category": "regressionTests",
+      "workingTreeSHA256": "90D84E507F84C8C8BF55040008F2DAE59D9B781A69F2651EC6B4ECBDE7A204C3",
+      "normalizedContentSHA256": "90D84E507F84C8C8BF55040008F2DAE59D9B781A69F2651EC6B4ECBDE7A204C3"
+    },
+    {
+      "path": "tests/AntiDbt.Core.Tests/TranscriptOrderTests.cs",
+      "category": "regressionTests",
+      "workingTreeSHA256": "3AEDAF9A551CF58EB8B012ED595BBCE645306E731074CBC31C81CA46C9C92E0C",
+      "normalizedContentSHA256": "30B1FD9AA29C8AB575406DAEBAC5558FB1BE03D9EF6BE3C15358B1E75290E280"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-harness/CompatibilityHarness.csproj",
+      "category": "testTools",
+      "workingTreeSHA256": "208847DE1E46D741A450BC4EAB088E33BD43892B39B873AB8218F480507045AB",
+      "normalizedContentSHA256": "208847DE1E46D741A450BC4EAB088E33BD43892B39B873AB8218F480507045AB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-harness/Program.cs",
+      "category": "testTools",
+      "workingTreeSHA256": "8E856EF79C9BEE1B78937E95FF7FE425BA17C47F9B2574A5CE67FE38D23624F6",
+      "normalizedContentSHA256": "8E856EF79C9BEE1B78937E95FF7FE425BA17C47F9B2574A5CE67FE38D23624F6"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-harness/Run-Compatibility.ps1",
+      "category": "testTools",
+      "workingTreeSHA256": "18EBDC47CB7241F45365260ABD2F780207FF83C5D7E2C9E27884A8A981FFA97A",
+      "normalizedContentSHA256": "18EBDC47CB7241F45365260ABD2F780207FF83C5D7E2C9E27884A8A981FFA97A"
+    },
+    {
+      "path": "tests/AntiDbt.MergeGate.Audit/AntiDbt.MergeGate.Audit.csproj",
+      "category": "testTools",
+      "workingTreeSHA256": "1F0DEE4561007E136C67F75ECE7226E1DBE15DE339882F1D5905DBED53026010",
+      "normalizedContentSHA256": "1F0DEE4561007E136C67F75ECE7226E1DBE15DE339882F1D5905DBED53026010"
+    },
+    {
+      "path": "tests/AntiDbt.MergeGate.Audit/Program.cs",
+      "category": "testTools",
+      "workingTreeSHA256": "46E81D004B0E601CF44936DC8A94E64F829D0DD68129384B2E245C75D951BE0C",
+      "normalizedContentSHA256": "46E81D004B0E601CF44936DC8A94E64F829D0DD68129384B2E245C75D951BE0C"
+    },
+    {
+      "path": "tests/AntiDbt.MergeGate.Audit/Run-Automation.ps1",
+      "category": "testTools",
+      "workingTreeSHA256": "6B77BA3BDF4A60AB87E7C10FBB3AFDD390EF188740EF2427B8090618C01CC07C",
+      "normalizedContentSHA256": "6B77BA3BDF4A60AB87E7C10FBB3AFDD390EF188740EF2427B8090618C01CC07C"
+    },
+    {
+      "path": "tests/AntiDbt.Phase56.Perf/.gitignore",
+      "category": "testTools",
+      "workingTreeSHA256": "2CA99DACDF8870024DCE15908B589AB4AF26E80F7E1235A6D0F274DC2891EFE0",
+      "normalizedContentSHA256": "2CA99DACDF8870024DCE15908B589AB4AF26E80F7E1235A6D0F274DC2891EFE0"
+    },
+    {
+      "path": "tests/AntiDbt.Phase56.Perf/AntiDbt.Phase56.Perf.csproj",
+      "category": "testTools",
+      "workingTreeSHA256": "BE308F5F7010E390EDD907E0C16B5B09FE9B6C9C55D4F63F4A6610B815ECC205",
+      "normalizedContentSHA256": "BE308F5F7010E390EDD907E0C16B5B09FE9B6C9C55D4F63F4A6610B815ECC205"
+    },
+    {
+      "path": "tests/AntiDbt.Phase56.Perf/Program.cs",
+      "category": "testTools",
+      "workingTreeSHA256": "4ED7AF6C3CF9A16F99B51A874E7E31A1CFB6B87EFC621D5B0095460B26E9AFC1",
+      "normalizedContentSHA256": "4ED7AF6C3CF9A16F99B51A874E7E31A1CFB6B87EFC621D5B0095460B26E9AFC1"
+    },
+    {
+      "path": "tests/AntiDbt.Phase56.Perf/Run-PerfAudit.ps1",
+      "category": "testTools",
+      "workingTreeSHA256": "B2359026B35EAF80D8DEF0A1856CE19672A8D0192518D7E483FAD256C40B13EF",
+      "normalizedContentSHA256": "B2359026B35EAF80D8DEF0A1856CE19672A8D0192518D7E483FAD256C40B13EF"
+    },
+    {
+      "path": "docs/research/phase5.6/FINAL-INDEPENDENT-ACCEPTANCE.md",
+      "category": "auditReports",
+      "workingTreeSHA256": "B220F1C5797BBBEE81C49AF3C0D0E631C72B40C125623716C062894E865E0F39",
+      "normalizedContentSHA256": "B220F1C5797BBBEE81C49AF3C0D0E631C72B40C125623716C062894E865E0F39"
+    },
+    {
+      "path": "docs/research/phase5.6/FINAL-MERGE-GATE.md",
+      "category": "auditReports",
+      "workingTreeSHA256": "1975A12D5C2996460C9088B5DE9A345946B4D46CF06E391F940A05E041CEA226",
+      "normalizedContentSHA256": "1975A12D5C2996460C9088B5DE9A345946B4D46CF06E391F940A05E041CEA226"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/.gitignore",
+      "category": "evidence",
+      "workingTreeSHA256": "0096B13DC1B2703E7ABE51E6DE51A80DF3F626B08C0DF5535565473226C723D7",
+      "normalizedContentSHA256": "0096B13DC1B2703E7ABE51E6DE51A80DF3F626B08C0DF5535565473226C723D7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/CloudSpeech.NativeSmoke.log",
+      "category": "evidence",
+      "workingTreeSHA256": "C932A403E833850E2FB6583CF8ECCE2EEAD80AB27D7F592580A741C282731E75",
+      "normalizedContentSHA256": "3D04459DF8D35203CC92B886848E3A7C60073BA3F63CC6E94EC133A8C7085ABD"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/CloudSpeech.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "600E03C58D61EB5A962237EA96A14C999F96734133C770CC52211650E8291ACF",
+      "normalizedContentSHA256": "B27958ACDF0CB8D0E9E017990A50E8009D5567D86D4394E61A48D3CFD4FE9DB2"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Core.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "407FDAFC84B13E8DBDF3A082D2E344CB84367E40538C05313D50EF06BD16A166",
+      "normalizedContentSHA256": "F1DC08615859D63784C57DF01FE0ADB46156A6331B1C36BE53E0BA41528306DB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Desktop.Smoke.log",
+      "category": "evidence",
+      "workingTreeSHA256": "B7C346B7237D898FDB0131E5FAB6EF7185822CE10CCC6AB2502F2B7BA94D79D8",
+      "normalizedContentSHA256": "B0E40BE67CDA6EE47A8FFB62DB2080DADF97C9D23E266ECD44E7BB7846055972"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Diagnostics.log",
+      "category": "evidence",
+      "workingTreeSHA256": "F11CD20043677A9CE4D59464DF917B28E43E93928925C261366FCD24261D7503",
+      "normalizedContentSHA256": "1007CC4F2A88947DC322A2F86289875D646E5AD14683DF0BD57EE70F18BC73A3"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Domestic.Offline.log",
+      "category": "evidence",
+      "workingTreeSHA256": "76D2111664250D52F494DA64A1B464EADD6B80C6F328672F12D6940990C0ABF5",
+      "normalizedContentSHA256": "8CBB450E7FB461A44948D3FFCC0FAA83DFAA4CDD178B6F6794C5B11B5BBC0098"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Domestic.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "79AC7561CF9E9323AC304FBF7EF2162F2FF5DA6A9DB2FE2262DF4003D8A0546B",
+      "normalizedContentSHA256": "0200C41891A3037B631054CB24B1257FDA61D785576526E4EBBBA6EF8BE5B9BC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/IndependentAcceptance.log",
+      "category": "evidence",
+      "workingTreeSHA256": "0F7A8D1090F45E67442604CC8259C2D951609F32435B060271FC6AFA030E2043",
+      "normalizedContentSHA256": "E6921F62E4E6DD74757F37260157F6E680850BB15114570934E572D9E3ADEBFB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Language.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "B3C0AD1BCDB438ED10A07AB503496E4E898C753F6476990FBC6F6DE015B1D7BC",
+      "normalizedContentSHA256": "9D6CCB376AF5E80923C207B5674C213A2EB30E509FEEC0504F3B60CCB39AE627"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Providers.Multi.Localhost.log",
+      "category": "evidence",
+      "workingTreeSHA256": "1CC01D093D95E63BA1A93F30538DB5CC3F392ACE9ED71257B061A6749E8D86A3",
+      "normalizedContentSHA256": "F92B315960A0BB45009635CCB3A913D693AB6E8A2AA0767B02910639249B69B6"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Providers.Multi.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "D746EF86DDB4187B7CB8EE62D1BD5ADFED1B38333B79A1893A4466C2E7530724",
+      "normalizedContentSHA256": "FC726D0A35C074CCDAA24BE8CFD1AA5357B9288DE131AE9A62A64F20DA373290"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Providers.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "E7FB857C63BCB41BEDAB421FDE33DC4DD6CEFC05A1FBF040CE098C8B1165A818",
+      "normalizedContentSHA256": "2E94CC8E030EBDD49CED160C2027E6C448D03315CAF2621D180DA7EE4EFA11C8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Quality.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "13907D54E56B26ECC4E65A205AB78957B4A015F8F4C5E4CE160467701EB8E942",
+      "normalizedContentSHA256": "624D17BFB7BD445185A744B981815B09D5B74DBFB555B057CD0F0DD6F49457EF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Solution.Build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "C73CBEB09A4507AB9821D973A1BEA52B5AB1C4EEE2B56C7D6FE58F1F635FA6EF",
+      "normalizedContentSHA256": "064CE8DC1C76601295E0DCB7338129FE4F750FD4CFCB31904919C92DAF227340"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/Windows.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "21FE779953F304DCDAD4C4AB96007B716A05CEA2A388CC43843C14162D5743BF",
+      "normalizedContentSHA256": "0E47AC88BC180869BA38D10936728CADC384BAE9287C2D26F9100E48F8DFF9F7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/caption-trace.json",
+      "category": "evidence",
+      "workingTreeSHA256": "9D76F3AC543DADB164BA1AE71A8816275B81D4021F2A8835A06B5710DDC477A5",
+      "normalizedContentSHA256": "9D76F3AC543DADB164BA1AE71A8816275B81D4021F2A8835A06B5710DDC477A5"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-compact-long.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6F5839DFACEBEA16F3ED802FDA4705C2EF81BD3CAACEB3ABD990FB28F7821A2C",
+      "normalizedContentSHA256": "6F5839DFACEBEA16F3ED802FDA4705C2EF81BD3CAACEB3ABD990FB28F7821A2C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-compact.png",
+      "category": "evidence",
+      "workingTreeSHA256": "F1AA4D58B02167295E83C4EB73246BD23B4FD4F148CA32B346894B3FA4D3EE41",
+      "normalizedContentSHA256": "F1AA4D58B02167295E83C4EB73246BD23B4FD4F148CA32B346894B3FA4D3EE41"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-expanded.png",
+      "category": "evidence",
+      "workingTreeSHA256": "691A95A121043E13A5E233975BCD37DC2ADDF05072A608CA4CF06BCB8914D11E",
+      "normalizedContentSHA256": "691A95A121043E13A5E233975BCD37DC2ADDF05072A608CA4CF06BCB8914D11E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-opacity-20pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "032D79051DCBAA1E6D8880718598F57B9B3D5385D725B3DE76D4EFCABF6CD003",
+      "normalizedContentSHA256": "032D79051DCBAA1E6D8880718598F57B9B3D5385D725B3DE76D4EFCABF6CD003"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-opacity-50pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "9770DF0B0D739CB19385068AAD5C35193FA42CA9FEC4BCE550BDB551038B12D4",
+      "normalizedContentSHA256": "9770DF0B0D739CB19385068AAD5C35193FA42CA9FEC4BCE550BDB551038B12D4"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-opacity-80pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "2CAC898193043CABA79BBDCEED2734D645DAD0406AFDEB198C8C7D821A8E3FF8",
+      "normalizedContentSHA256": "2CAC898193043CABA79BBDCEED2734D645DAD0406AFDEB198C8C7D821A8E3FF8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-settings.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6DD9618DEAFD39A7BC00E623F6FE747444386174B34E8383A789576082E2D505",
+      "normalizedContentSHA256": "6DD9618DEAFD39A7BC00E623F6FE747444386174B34E8383A789576082E2D505"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-smoke.json",
+      "category": "evidence",
+      "workingTreeSHA256": "335895B08631C33E413B9009245AEDD78DA570ADB41A0B84B515A9CA9CAC4481",
+      "normalizedContentSHA256": "0EE3DA89847871AD6EB6C7A99334F2D2FC684B203C4D6CE7D7BC427D42FB43B5"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-source-pending.png",
+      "category": "evidence",
+      "workingTreeSHA256": "649D2A7D02CAAA768EA52DBC1BAF7BC9F53A71E2B55095E7A349382CF93B0FCC",
+      "normalizedContentSHA256": "649D2A7D02CAAA768EA52DBC1BAF7BC9F53A71E2B55095E7A349382CF93B0FCC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-stretched-tall.png",
+      "category": "evidence",
+      "workingTreeSHA256": "71CA7CD0EC744CE7EE2E490C5FDB9CFFEB2AB212ECE18B4BEC3B0D1E0143A326",
+      "normalizedContentSHA256": "71CA7CD0EC744CE7EE2E490C5FDB9CFFEB2AB212ECE18B4BEC3B0D1E0143A326"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/desktop-stretched-wide.png",
+      "category": "evidence",
+      "workingTreeSHA256": "275205E2F67F1C7AAE87E6E3798A3778DF83E695C1D17E6933770452C199DD7A",
+      "normalizedContentSHA256": "275205E2F67F1C7AAE87E6E3798A3778DF83E695C1D17E6933770452C199DD7A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4CD68225321586FADB8A794A62D0E80E1A24B09BEC837DDAAC290866F4C45C16",
+      "normalizedContentSHA256": "4CD68225321586FADB8A794A62D0E80E1A24B09BEC837DDAAC290866F4C45C16"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6D45B6ED0C43E831F9637E246D2D86D0573EC0989EDB1D2E57AA33A670B21DC8",
+      "normalizedContentSHA256": "6D45B6ED0C43E831F9637E246D2D86D0573EC0989EDB1D2E57AA33A670B21DC8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6A05DF10A60A3F62A051A7B9A65CF760E26C06B3C6FCDAEC31AFA70CC3DE6663",
+      "normalizedContentSHA256": "6A05DF10A60A3F62A051A7B9A65CF760E26C06B3C6FCDAEC31AFA70CC3DE6663"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "263A089E6A91B47230C14B25DEBCB568BFD1359C591BE928F64A3E4AB6A8F578",
+      "normalizedContentSHA256": "263A089E6A91B47230C14B25DEBCB568BFD1359C591BE928F64A3E4AB6A8F578"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "F6A63BD31EC3DBC6931E8D5135971AC024D17CE6592EFD3924C8E1B2048F3146",
+      "normalizedContentSHA256": "F6A63BD31EC3DBC6931E8D5135971AC024D17CE6592EFD3924C8E1B2048F3146"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "37EB762B6BEFF856E308245FB779D1DD4DAF7A0AE6FDE96668FB0F3D42AA9C05",
+      "normalizedContentSHA256": "37EB762B6BEFF856E308245FB779D1DD4DAF7A0AE6FDE96668FB0F3D42AA9C05"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "ADC6AB9D7D4AEEA589A3389D9C6662274C540C28E257BF492D5E7F5D78782AB4",
+      "normalizedContentSHA256": "ADC6AB9D7D4AEEA589A3389D9C6662274C540C28E257BF492D5E7F5D78782AB4"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Dark-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "A98DBCF132D81444143BDE5B21D9891230F0FEC553681889F1BD8517C16F994E",
+      "normalizedContentSHA256": "A98DBCF132D81444143BDE5B21D9891230F0FEC553681889F1BD8517C16F994E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "3F569E193686479F04CB00CA9A9D35C8187ED5986B267F05DA1F871B36DAA2F8",
+      "normalizedContentSHA256": "3F569E193686479F04CB00CA9A9D35C8187ED5986B267F05DA1F871B36DAA2F8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "41E21D19D13C14D27A85466B2E74E282C5CEA8C38BE4EE4511643175BBE383D7",
+      "normalizedContentSHA256": "41E21D19D13C14D27A85466B2E74E282C5CEA8C38BE4EE4511643175BBE383D7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "8748B157C4F6DC73CBEBAE8DA10F84AB6AC35FC468B3DD7570DB7024BEA84B8D",
+      "normalizedContentSHA256": "8748B157C4F6DC73CBEBAE8DA10F84AB6AC35FC468B3DD7570DB7024BEA84B8D"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "B1A464C052D4BDAD785D43DDB5A2114AFB58FC5021814ACEFD50B27134C50CCC",
+      "normalizedContentSHA256": "B1A464C052D4BDAD785D43DDB5A2114AFB58FC5021814ACEFD50B27134C50CCC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6197C0FDC61CA4294490464524EBA905B3E592DD4EBD196F1DD3F2C00C42332C",
+      "normalizedContentSHA256": "6197C0FDC61CA4294490464524EBA905B3E592DD4EBD196F1DD3F2C00C42332C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "CBC9B7A05E0C140B7B21FDFD21B8E5464683CAE55D2D8AB359DE77FB9A6A48DA",
+      "normalizedContentSHA256": "CBC9B7A05E0C140B7B21FDFD21B8E5464683CAE55D2D8AB359DE77FB9A6A48DA"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "5E6C233312A98945857F7D9E0AA864F0D35CB3866F2FBF07BAC50ACF879BFDD9",
+      "normalizedContentSHA256": "5E6C233312A98945857F7D9E0AA864F0D35CB3866F2FBF07BAC50ACF879BFDD9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/main-Light-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "82FE8156D7CD5C193FAD9E8C70A869F085AE1D309209C2621B20AA2FF0923EE5",
+      "normalizedContentSHA256": "82FE8156D7CD5C193FAD9E8C70A869F085AE1D309209C2621B20AA2FF0923EE5"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-compact-min.png",
+      "category": "evidence",
+      "workingTreeSHA256": "5753ACD47DF0692449C31625949E6C35FA7562813B8D681A2CFF70786C0DCDE8",
+      "normalizedContentSHA256": "5753ACD47DF0692449C31625949E6C35FA7562813B8D681A2CFF70786C0DCDE8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-compact-normal.png",
+      "category": "evidence",
+      "workingTreeSHA256": "3B5F71FA2D3B8048B97836684998ECEA4E6BF3C41F59DCEF17ECE9C786569C40",
+      "normalizedContentSHA256": "3B5F71FA2D3B8048B97836684998ECEA4E6BF3C41F59DCEF17ECE9C786569C40"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-expanded-normal.png",
+      "category": "evidence",
+      "workingTreeSHA256": "1D741AE94780C6CE69E2B11EAE77E9E6B2F811A417CB5C3B7F70D6DFBE949910",
+      "normalizedContentSHA256": "1D741AE94780C6CE69E2B11EAE77E9E6B2F811A417CB5C3B7F70D6DFBE949910"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-tall-expanded.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4DF59E98CF0C76297AE49A2FE21C0D763890BCE8AC029D4345FDC8ADBC532C2C",
+      "normalizedContentSHA256": "4DF59E98CF0C76297AE49A2FE21C0D763890BCE8AC029D4345FDC8ADBC532C2C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-wide-constrained.png",
+      "category": "evidence",
+      "workingTreeSHA256": "FFFBFCDD58AEC9237467D41C62C2C0F828B2393136AA7F04828821B23AE29872",
+      "normalizedContentSHA256": "FFFBFCDD58AEC9237467D41C62C2C0F828B2393136AA7F04828821B23AE29872"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/matrix-wide.png",
+      "category": "evidence",
+      "workingTreeSHA256": "388518E57FC270B9E9537A7091074EFDA1BE0411786903D7FAF8E325832F0027",
+      "normalizedContentSHA256": "388518E57FC270B9E9537A7091074EFDA1BE0411786903D7FAF8E325832F0027"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/sentence-render-frames.json",
+      "category": "evidence",
+      "workingTreeSHA256": "23DFCBFCD27E9F68B5F0D586A61750E8218257BF715A4A14DBA4BFEE9749B049",
+      "normalizedContentSHA256": "94C963901369FF3DA88C43706F4F7E74A2A9E51EF9E9A563866B801CBEF1827E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/sentence-visibility.json",
+      "category": "evidence",
+      "workingTreeSHA256": "631E948C4ECF51FD1F54B7B130DBC16F56C052B65D884A73EB5F68717376B57A",
+      "normalizedContentSHA256": "BEB5A77BA15421AF844CDA0A40913B0DC7776A09B1A301937556B1CC66566B99"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "80566F4CF263007EDF15694DBD6829D23D0CFDB1469CEAC20525562109021678",
+      "normalizedContentSHA256": "80566F4CF263007EDF15694DBD6829D23D0CFDB1469CEAC20525562109021678"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "17EF71DBA040E3E3BAE3D327C8E9640628FD042FA5A7194EC83D369F056711B9",
+      "normalizedContentSHA256": "17EF71DBA040E3E3BAE3D327C8E9640628FD042FA5A7194EC83D369F056711B9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "EEFE69EFB5557BA768D6E2F5FA3E5C287112C56D283243632791FD6246D7193A",
+      "normalizedContentSHA256": "EEFE69EFB5557BA768D6E2F5FA3E5C287112C56D283243632791FD6246D7193A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "238213A2634D7FAA65C72954E6B00F5A6D95B1839913AD4673912EB394BF0DE3",
+      "normalizedContentSHA256": "238213A2634D7FAA65C72954E6B00F5A6D95B1839913AD4673912EB394BF0DE3"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4D27C642B85E6B2751DEF3BE4FEA3E7B4DCF55E760F1F41DB942D79D8AF4913C",
+      "normalizedContentSHA256": "4D27C642B85E6B2751DEF3BE4FEA3E7B4DCF55E760F1F41DB942D79D8AF4913C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "D9F0DC0700E62E4071C439A423051180261FF3557778C0ECFC42469AE6764FED",
+      "normalizedContentSHA256": "D9F0DC0700E62E4071C439A423051180261FF3557778C0ECFC42469AE6764FED"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "D6DF3963DABA963DD81584E0BE2C7A8CDFC3FAAEC8CEC2BEF3E044BFFDF8D094",
+      "normalizedContentSHA256": "D6DF3963DABA963DD81584E0BE2C7A8CDFC3FAAEC8CEC2BEF3E044BFFDF8D094"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Dark-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "CBD76DF56B73A46867FCCDD47BF3958B0BA567DA352A50888A5073D44BB7FA67",
+      "normalizedContentSHA256": "CBD76DF56B73A46867FCCDD47BF3958B0BA567DA352A50888A5073D44BB7FA67"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6859495D315E16C738D9D3DD612BEC5AC6E7D52FA92DD408A5283CFEBAEE1C1F",
+      "normalizedContentSHA256": "6859495D315E16C738D9D3DD612BEC5AC6E7D52FA92DD408A5283CFEBAEE1C1F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "88B784CB6F9B4A51100BF59FD5A463A3338CCC1C5DF0658A5BB36455C3D19FA8",
+      "normalizedContentSHA256": "88B784CB6F9B4A51100BF59FD5A463A3338CCC1C5DF0658A5BB36455C3D19FA8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "1EA779823922EBF77F2256DE124932C11D6C0797DEEB8888C29395E5F1D07945",
+      "normalizedContentSHA256": "1EA779823922EBF77F2256DE124932C11D6C0797DEEB8888C29395E5F1D07945"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "88A1B8741F233FA5CD87EE0F5A42936BF74DF42272BEFA808735970A6328710E",
+      "normalizedContentSHA256": "88A1B8741F233FA5CD87EE0F5A42936BF74DF42272BEFA808735970A6328710E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "94CFB550A78923DD0AF4D4893F08452E0A829BB4D9598BF2013B023701D59DBC",
+      "normalizedContentSHA256": "94CFB550A78923DD0AF4D4893F08452E0A829BB4D9598BF2013B023701D59DBC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "E5A795DFFFF9B4627A510A7D4F8CEA228B9B8D6CE06FFB0AC73E8C57C3EC3C5F",
+      "normalizedContentSHA256": "E5A795DFFFF9B4627A510A7D4F8CEA228B9B8D6CE06FFB0AC73E8C57C3EC3C5F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "83652FD0DA5541F344770B06B345D54FF4AD9A1712E4ACDCCDD7154CBFCFE069",
+      "normalizedContentSHA256": "83652FD0DA5541F344770B06B345D54FF4AD9A1712E4ACDCCDD7154CBFCFE069"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-Light-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "23B6A67D0B16DB4087BBEA8FEFAF7DACFC370ADF7AE6D92F1507200F1ED1116F",
+      "normalizedContentSHA256": "23B6A67D0B16DB4087BBEA8FEFAF7DACFC370ADF7AE6D92F1507200F1ED1116F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/settings-provider-dark.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6E6B9E6017A3BC8852DAA4D5F8D385ED8F27641158DE2AB2749DFAF42A4BF438",
+      "normalizedContentSHA256": "6E6B9E6017A3BC8852DAA4D5F8D385ED8F27641158DE2AB2749DFAF42A4BF438"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/sticky-wpf-frames.json",
+      "category": "evidence",
+      "workingTreeSHA256": "05C56E5D249F2C1376678BBD9D6BC44408829C856014243AD6DB07E1F2A277EB",
+      "normalizedContentSHA256": "3125DB364FCD1C1CBD809D35FBC2D4F039B6EDEE14EC2A9FDB3137A2692D2AB9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/desktop-smoke/window-matrix.json",
+      "category": "evidence",
+      "workingTreeSHA256": "BD919001B9F745D1DBD0D7201C16AD7710DFDB58F58F18251126B5876D72BDA8",
+      "normalizedContentSHA256": "A1DE5BFB26887CC6F4760D51684771BDEF666E278499B2ABFDB85A8BC438391A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation-final/summary.json",
+      "category": "evidence",
+      "workingTreeSHA256": "C3B854C76A05805650E1A684CB67C88185A534235DF384C6C0D400FA65EEF40E",
+      "normalizedContentSHA256": "19F1CCC09090BC51F654C3293C2A1714DB7F0B1F55D3BA60D469F013F271722E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/CloudSpeech.NativeSmoke.log",
+      "category": "evidence",
+      "workingTreeSHA256": "C932A403E833850E2FB6583CF8ECCE2EEAD80AB27D7F592580A741C282731E75",
+      "normalizedContentSHA256": "3D04459DF8D35203CC92B886848E3A7C60073BA3F63CC6E94EC133A8C7085ABD"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/CloudSpeech.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "600E03C58D61EB5A962237EA96A14C999F96734133C770CC52211650E8291ACF",
+      "normalizedContentSHA256": "B27958ACDF0CB8D0E9E017990A50E8009D5567D86D4394E61A48D3CFD4FE9DB2"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Core.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "09969CD3BF028857C90EE29A1CDFC687A4450AE812C7457CB9BDA9EDCB06E8C5",
+      "normalizedContentSHA256": "794BEB23F26FF6A216736654246D376636C11768807A486B53E0353BE49C8185"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Desktop.Smoke.log",
+      "category": "evidence",
+      "workingTreeSHA256": "B7C346B7237D898FDB0131E5FAB6EF7185822CE10CCC6AB2502F2B7BA94D79D8",
+      "normalizedContentSHA256": "B0E40BE67CDA6EE47A8FFB62DB2080DADF97C9D23E266ECD44E7BB7846055972"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Diagnostics.log",
+      "category": "evidence",
+      "workingTreeSHA256": "553C239536C433C33628DAD47EA44C9FEA6FE23B4D82A961358E4573048DC0F4",
+      "normalizedContentSHA256": "914B24C8F0B38812FA738A0B1E8FB9FE23025B0B8F35E5B55B53B2FF9CCF8008"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Domestic.Offline.log",
+      "category": "evidence",
+      "workingTreeSHA256": "76D2111664250D52F494DA64A1B464EADD6B80C6F328672F12D6940990C0ABF5",
+      "normalizedContentSHA256": "8CBB450E7FB461A44948D3FFCC0FAA83DFAA4CDD178B6F6794C5B11B5BBC0098"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Domestic.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "79AC7561CF9E9323AC304FBF7EF2162F2FF5DA6A9DB2FE2262DF4003D8A0546B",
+      "normalizedContentSHA256": "0200C41891A3037B631054CB24B1257FDA61D785576526E4EBBBA6EF8BE5B9BC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/IndependentAcceptance.log",
+      "category": "evidence",
+      "workingTreeSHA256": "0F7A8D1090F45E67442604CC8259C2D951609F32435B060271FC6AFA030E2043",
+      "normalizedContentSHA256": "E6921F62E4E6DD74757F37260157F6E680850BB15114570934E572D9E3ADEBFB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Language.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "B3C0AD1BCDB438ED10A07AB503496E4E898C753F6476990FBC6F6DE015B1D7BC",
+      "normalizedContentSHA256": "9D6CCB376AF5E80923C207B5674C213A2EB30E509FEEC0504F3B60CCB39AE627"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Providers.Multi.Localhost.log",
+      "category": "evidence",
+      "workingTreeSHA256": "1CC01D093D95E63BA1A93F30538DB5CC3F392ACE9ED71257B061A6749E8D86A3",
+      "normalizedContentSHA256": "F92B315960A0BB45009635CCB3A913D693AB6E8A2AA0767B02910639249B69B6"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Providers.Multi.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "D746EF86DDB4187B7CB8EE62D1BD5ADFED1B38333B79A1893A4466C2E7530724",
+      "normalizedContentSHA256": "FC726D0A35C074CCDAA24BE8CFD1AA5357B9288DE131AE9A62A64F20DA373290"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Providers.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "E7FB857C63BCB41BEDAB421FDE33DC4DD6CEFC05A1FBF040CE098C8B1165A818",
+      "normalizedContentSHA256": "2E94CC8E030EBDD49CED160C2027E6C448D03315CAF2621D180DA7EE4EFA11C8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Quality.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "13907D54E56B26ECC4E65A205AB78957B4A015F8F4C5E4CE160467701EB8E942",
+      "normalizedContentSHA256": "624D17BFB7BD445185A744B981815B09D5B74DBFB555B057CD0F0DD6F49457EF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Solution.Build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "26635CF8E4637A3292089E68DFEF36A6A5F6C2A9138F4EEF69E7CB4E9C4BB3E0",
+      "normalizedContentSHA256": "E4BA965AD4228FFC0A4E117CFAAB15D3B5AC8D431E11061034C19280A61AEF71"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/Windows.Tests.log",
+      "category": "evidence",
+      "workingTreeSHA256": "21FE779953F304DCDAD4C4AB96007B716A05CEA2A388CC43843C14162D5743BF",
+      "normalizedContentSHA256": "0E47AC88BC180869BA38D10936728CADC384BAE9287C2D26F9100E48F8DFF9F7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/caption-trace.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A3717A1A45032ACED4936E0FB906AD69EEEBFC5CCFC0AEF6704CF5DE35EE7080",
+      "normalizedContentSHA256": "A3717A1A45032ACED4936E0FB906AD69EEEBFC5CCFC0AEF6704CF5DE35EE7080"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-compact-long.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6F5839DFACEBEA16F3ED802FDA4705C2EF81BD3CAACEB3ABD990FB28F7821A2C",
+      "normalizedContentSHA256": "6F5839DFACEBEA16F3ED802FDA4705C2EF81BD3CAACEB3ABD990FB28F7821A2C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-compact.png",
+      "category": "evidence",
+      "workingTreeSHA256": "F1AA4D58B02167295E83C4EB73246BD23B4FD4F148CA32B346894B3FA4D3EE41",
+      "normalizedContentSHA256": "F1AA4D58B02167295E83C4EB73246BD23B4FD4F148CA32B346894B3FA4D3EE41"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-expanded.png",
+      "category": "evidence",
+      "workingTreeSHA256": "691A95A121043E13A5E233975BCD37DC2ADDF05072A608CA4CF06BCB8914D11E",
+      "normalizedContentSHA256": "691A95A121043E13A5E233975BCD37DC2ADDF05072A608CA4CF06BCB8914D11E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-opacity-20pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "032D79051DCBAA1E6D8880718598F57B9B3D5385D725B3DE76D4EFCABF6CD003",
+      "normalizedContentSHA256": "032D79051DCBAA1E6D8880718598F57B9B3D5385D725B3DE76D4EFCABF6CD003"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-opacity-50pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "9770DF0B0D739CB19385068AAD5C35193FA42CA9FEC4BCE550BDB551038B12D4",
+      "normalizedContentSHA256": "9770DF0B0D739CB19385068AAD5C35193FA42CA9FEC4BCE550BDB551038B12D4"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-opacity-80pct.png",
+      "category": "evidence",
+      "workingTreeSHA256": "2CAC898193043CABA79BBDCEED2734D645DAD0406AFDEB198C8C7D821A8E3FF8",
+      "normalizedContentSHA256": "2CAC898193043CABA79BBDCEED2734D645DAD0406AFDEB198C8C7D821A8E3FF8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-settings.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6DD9618DEAFD39A7BC00E623F6FE747444386174B34E8383A789576082E2D505",
+      "normalizedContentSHA256": "6DD9618DEAFD39A7BC00E623F6FE747444386174B34E8383A789576082E2D505"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-smoke.json",
+      "category": "evidence",
+      "workingTreeSHA256": "6FB6059FF3BE7AC364AECA089DB3D46C1ED0A1B04A7A5ABBFAFD2DBBFC8C3856",
+      "normalizedContentSHA256": "8C29BEE6C9073DFED9A71D1D8AF8DE3E54665E6A5B8A3CE20DA2CCE613903ADC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-source-pending.png",
+      "category": "evidence",
+      "workingTreeSHA256": "649D2A7D02CAAA768EA52DBC1BAF7BC9F53A71E2B55095E7A349382CF93B0FCC",
+      "normalizedContentSHA256": "649D2A7D02CAAA768EA52DBC1BAF7BC9F53A71E2B55095E7A349382CF93B0FCC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-stretched-tall.png",
+      "category": "evidence",
+      "workingTreeSHA256": "71CA7CD0EC744CE7EE2E490C5FDB9CFFEB2AB212ECE18B4BEC3B0D1E0143A326",
+      "normalizedContentSHA256": "71CA7CD0EC744CE7EE2E490C5FDB9CFFEB2AB212ECE18B4BEC3B0D1E0143A326"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/desktop-stretched-wide.png",
+      "category": "evidence",
+      "workingTreeSHA256": "275205E2F67F1C7AAE87E6E3798A3778DF83E695C1D17E6933770452C199DD7A",
+      "normalizedContentSHA256": "275205E2F67F1C7AAE87E6E3798A3778DF83E695C1D17E6933770452C199DD7A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4CD68225321586FADB8A794A62D0E80E1A24B09BEC837DDAAC290866F4C45C16",
+      "normalizedContentSHA256": "4CD68225321586FADB8A794A62D0E80E1A24B09BEC837DDAAC290866F4C45C16"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6D45B6ED0C43E831F9637E246D2D86D0573EC0989EDB1D2E57AA33A670B21DC8",
+      "normalizedContentSHA256": "6D45B6ED0C43E831F9637E246D2D86D0573EC0989EDB1D2E57AA33A670B21DC8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6A05DF10A60A3F62A051A7B9A65CF760E26C06B3C6FCDAEC31AFA70CC3DE6663",
+      "normalizedContentSHA256": "6A05DF10A60A3F62A051A7B9A65CF760E26C06B3C6FCDAEC31AFA70CC3DE6663"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "263A089E6A91B47230C14B25DEBCB568BFD1359C591BE928F64A3E4AB6A8F578",
+      "normalizedContentSHA256": "263A089E6A91B47230C14B25DEBCB568BFD1359C591BE928F64A3E4AB6A8F578"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "F6A63BD31EC3DBC6931E8D5135971AC024D17CE6592EFD3924C8E1B2048F3146",
+      "normalizedContentSHA256": "F6A63BD31EC3DBC6931E8D5135971AC024D17CE6592EFD3924C8E1B2048F3146"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "37EB762B6BEFF856E308245FB779D1DD4DAF7A0AE6FDE96668FB0F3D42AA9C05",
+      "normalizedContentSHA256": "37EB762B6BEFF856E308245FB779D1DD4DAF7A0AE6FDE96668FB0F3D42AA9C05"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "ADC6AB9D7D4AEEA589A3389D9C6662274C540C28E257BF492D5E7F5D78782AB4",
+      "normalizedContentSHA256": "ADC6AB9D7D4AEEA589A3389D9C6662274C540C28E257BF492D5E7F5D78782AB4"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Dark-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "A98DBCF132D81444143BDE5B21D9891230F0FEC553681889F1BD8517C16F994E",
+      "normalizedContentSHA256": "A98DBCF132D81444143BDE5B21D9891230F0FEC553681889F1BD8517C16F994E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "3F569E193686479F04CB00CA9A9D35C8187ED5986B267F05DA1F871B36DAA2F8",
+      "normalizedContentSHA256": "3F569E193686479F04CB00CA9A9D35C8187ED5986B267F05DA1F871B36DAA2F8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "41E21D19D13C14D27A85466B2E74E282C5CEA8C38BE4EE4511643175BBE383D7",
+      "normalizedContentSHA256": "41E21D19D13C14D27A85466B2E74E282C5CEA8C38BE4EE4511643175BBE383D7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "8748B157C4F6DC73CBEBAE8DA10F84AB6AC35FC468B3DD7570DB7024BEA84B8D",
+      "normalizedContentSHA256": "8748B157C4F6DC73CBEBAE8DA10F84AB6AC35FC468B3DD7570DB7024BEA84B8D"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "B1A464C052D4BDAD785D43DDB5A2114AFB58FC5021814ACEFD50B27134C50CCC",
+      "normalizedContentSHA256": "B1A464C052D4BDAD785D43DDB5A2114AFB58FC5021814ACEFD50B27134C50CCC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6197C0FDC61CA4294490464524EBA905B3E592DD4EBD196F1DD3F2C00C42332C",
+      "normalizedContentSHA256": "6197C0FDC61CA4294490464524EBA905B3E592DD4EBD196F1DD3F2C00C42332C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "CBC9B7A05E0C140B7B21FDFD21B8E5464683CAE55D2D8AB359DE77FB9A6A48DA",
+      "normalizedContentSHA256": "CBC9B7A05E0C140B7B21FDFD21B8E5464683CAE55D2D8AB359DE77FB9A6A48DA"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "5E6C233312A98945857F7D9E0AA864F0D35CB3866F2FBF07BAC50ACF879BFDD9",
+      "normalizedContentSHA256": "5E6C233312A98945857F7D9E0AA864F0D35CB3866F2FBF07BAC50ACF879BFDD9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/main-Light-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "82FE8156D7CD5C193FAD9E8C70A869F085AE1D309209C2621B20AA2FF0923EE5",
+      "normalizedContentSHA256": "82FE8156D7CD5C193FAD9E8C70A869F085AE1D309209C2621B20AA2FF0923EE5"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-compact-min.png",
+      "category": "evidence",
+      "workingTreeSHA256": "5753ACD47DF0692449C31625949E6C35FA7562813B8D681A2CFF70786C0DCDE8",
+      "normalizedContentSHA256": "5753ACD47DF0692449C31625949E6C35FA7562813B8D681A2CFF70786C0DCDE8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-compact-normal.png",
+      "category": "evidence",
+      "workingTreeSHA256": "3B5F71FA2D3B8048B97836684998ECEA4E6BF3C41F59DCEF17ECE9C786569C40",
+      "normalizedContentSHA256": "3B5F71FA2D3B8048B97836684998ECEA4E6BF3C41F59DCEF17ECE9C786569C40"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-expanded-normal.png",
+      "category": "evidence",
+      "workingTreeSHA256": "1D741AE94780C6CE69E2B11EAE77E9E6B2F811A417CB5C3B7F70D6DFBE949910",
+      "normalizedContentSHA256": "1D741AE94780C6CE69E2B11EAE77E9E6B2F811A417CB5C3B7F70D6DFBE949910"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-tall-expanded.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4DF59E98CF0C76297AE49A2FE21C0D763890BCE8AC029D4345FDC8ADBC532C2C",
+      "normalizedContentSHA256": "4DF59E98CF0C76297AE49A2FE21C0D763890BCE8AC029D4345FDC8ADBC532C2C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-wide-constrained.png",
+      "category": "evidence",
+      "workingTreeSHA256": "FFFBFCDD58AEC9237467D41C62C2C0F828B2393136AA7F04828821B23AE29872",
+      "normalizedContentSHA256": "FFFBFCDD58AEC9237467D41C62C2C0F828B2393136AA7F04828821B23AE29872"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/matrix-wide.png",
+      "category": "evidence",
+      "workingTreeSHA256": "388518E57FC270B9E9537A7091074EFDA1BE0411786903D7FAF8E325832F0027",
+      "normalizedContentSHA256": "388518E57FC270B9E9537A7091074EFDA1BE0411786903D7FAF8E325832F0027"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/sentence-render-frames.json",
+      "category": "evidence",
+      "workingTreeSHA256": "6F1B64C0A9DD92078680AA027A721ACF44AA53741593D6DDEB9BE7093764AADA",
+      "normalizedContentSHA256": "9E5393C317EB0C7F1581013E2DBFAC3052EA6CC5287954A25A7AD3C80DDA14DC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/sentence-visibility.json",
+      "category": "evidence",
+      "workingTreeSHA256": "631E948C4ECF51FD1F54B7B130DBC16F56C052B65D884A73EB5F68717376B57A",
+      "normalizedContentSHA256": "BEB5A77BA15421AF844CDA0A40913B0DC7776A09B1A301937556B1CC66566B99"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "80566F4CF263007EDF15694DBD6829D23D0CFDB1469CEAC20525562109021678",
+      "normalizedContentSHA256": "80566F4CF263007EDF15694DBD6829D23D0CFDB1469CEAC20525562109021678"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "17EF71DBA040E3E3BAE3D327C8E9640628FD042FA5A7194EC83D369F056711B9",
+      "normalizedContentSHA256": "17EF71DBA040E3E3BAE3D327C8E9640628FD042FA5A7194EC83D369F056711B9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "EEFE69EFB5557BA768D6E2F5FA3E5C287112C56D283243632791FD6246D7193A",
+      "normalizedContentSHA256": "EEFE69EFB5557BA768D6E2F5FA3E5C287112C56D283243632791FD6246D7193A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "238213A2634D7FAA65C72954E6B00F5A6D95B1839913AD4673912EB394BF0DE3",
+      "normalizedContentSHA256": "238213A2634D7FAA65C72954E6B00F5A6D95B1839913AD4673912EB394BF0DE3"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "4D27C642B85E6B2751DEF3BE4FEA3E7B4DCF55E760F1F41DB942D79D8AF4913C",
+      "normalizedContentSHA256": "4D27C642B85E6B2751DEF3BE4FEA3E7B4DCF55E760F1F41DB942D79D8AF4913C"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "D9F0DC0700E62E4071C439A423051180261FF3557778C0ECFC42469AE6764FED",
+      "normalizedContentSHA256": "D9F0DC0700E62E4071C439A423051180261FF3557778C0ECFC42469AE6764FED"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "D6DF3963DABA963DD81584E0BE2C7A8CDFC3FAAEC8CEC2BEF3E044BFFDF8D094",
+      "normalizedContentSHA256": "D6DF3963DABA963DD81584E0BE2C7A8CDFC3FAAEC8CEC2BEF3E044BFFDF8D094"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Dark-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "CBD76DF56B73A46867FCCDD47BF3958B0BA567DA352A50888A5073D44BB7FA67",
+      "normalizedContentSHA256": "CBD76DF56B73A46867FCCDD47BF3958B0BA567DA352A50888A5073D44BB7FA67"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-normal-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "6859495D315E16C738D9D3DD612BEC5AC6E7D52FA92DD408A5283CFEBAEE1C1F",
+      "normalizedContentSHA256": "6859495D315E16C738D9D3DD612BEC5AC6E7D52FA92DD408A5283CFEBAEE1C1F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-normal-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "88B784CB6F9B4A51100BF59FD5A463A3338CCC1C5DF0658A5BB36455C3D19FA8",
+      "normalizedContentSHA256": "88B784CB6F9B4A51100BF59FD5A463A3338CCC1C5DF0658A5BB36455C3D19FA8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-normal-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "1EA779823922EBF77F2256DE124932C11D6C0797DEEB8888C29395E5F1D07945",
+      "normalizedContentSHA256": "1EA779823922EBF77F2256DE124932C11D6C0797DEEB8888C29395E5F1D07945"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-normal-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "88A1B8741F233FA5CD87EE0F5A42936BF74DF42272BEFA808735970A6328710E",
+      "normalizedContentSHA256": "88A1B8741F233FA5CD87EE0F5A42936BF74DF42272BEFA808735970A6328710E"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-small-100pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "94CFB550A78923DD0AF4D4893F08452E0A829BB4D9598BF2013B023701D59DBC",
+      "normalizedContentSHA256": "94CFB550A78923DD0AF4D4893F08452E0A829BB4D9598BF2013B023701D59DBC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-small-125pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "E5A795DFFFF9B4627A510A7D4F8CEA228B9B8D6CE06FFB0AC73E8C57C3EC3C5F",
+      "normalizedContentSHA256": "E5A795DFFFF9B4627A510A7D4F8CEA228B9B8D6CE06FFB0AC73E8C57C3EC3C5F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-small-150pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "83652FD0DA5541F344770B06B345D54FF4AD9A1712E4ACDCCDD7154CBFCFE069",
+      "normalizedContentSHA256": "83652FD0DA5541F344770B06B345D54FF4AD9A1712E4ACDCCDD7154CBFCFE069"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-Light-small-200pct-simulated.png",
+      "category": "evidence",
+      "workingTreeSHA256": "23B6A67D0B16DB4087BBEA8FEFAF7DACFC370ADF7AE6D92F1507200F1ED1116F",
+      "normalizedContentSHA256": "23B6A67D0B16DB4087BBEA8FEFAF7DACFC370ADF7AE6D92F1507200F1ED1116F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/settings-provider-dark.png",
+      "category": "evidence",
+      "workingTreeSHA256": "683395B2ADBB0A6D8D353E48CD629FEB193B9EED2EF67B76B617847F87FD5A77",
+      "normalizedContentSHA256": "683395B2ADBB0A6D8D353E48CD629FEB193B9EED2EF67B76B617847F87FD5A77"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/sticky-wpf-frames.json",
+      "category": "evidence",
+      "workingTreeSHA256": "966E94EF027CF673774BDC5346A46EC0CB1CA2324F568EB795DB941694C96DA5",
+      "normalizedContentSHA256": "73ED6B787365F674D62E3BFED2561CE3AA73885D2056C1F5501E39A1811606D0"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/desktop-smoke/window-matrix.json",
+      "category": "evidence",
+      "workingTreeSHA256": "BD919001B9F745D1DBD0D7201C16AD7710DFDB58F58F18251126B5876D72BDA8",
+      "normalizedContentSHA256": "A1DE5BFB26887CC6F4760D51684771BDEF666E278499B2ABFDB85A8BC438391A"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/automation/summary.json",
+      "category": "evidence",
+      "workingTreeSHA256": "FF6D491AAC754819DE4B0F508443F341DBBF8F68C9E85AA4BE656DE157FB46A0",
+      "normalizedContentSHA256": "1F06A5457E70F23BB6071E8E5BB442CB05AA1DA44C06F09C739B4086AFBEC8AE"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/SHA256SUMS.txt",
+      "category": "evidence",
+      "workingTreeSHA256": "7385F8AFAF470D11F2EC9640CD3218CFDF06587C6325E54E9CF7AE2918FC202A",
+      "normalizedContentSHA256": "613E2204D3627062355BDF6F156AB586EDA0ABE911B1756F55CDCC65E6281C8F"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-1.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-1.log",
+      "category": "evidence",
+      "workingTreeSHA256": "42E5BEDCC75F0F1DCF026D5EF668AF9F81CEA47241E7BC79646B6AD277F03D52",
+      "normalizedContentSHA256": "05097C68A40F77650E88F24DD6D057CC0A6675A317698EBF5D344E84D70F694B"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-2.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-2.log",
+      "category": "evidence",
+      "workingTreeSHA256": "FE0AA1CC2B3F8BEF5A1BFF06BC7560C53134A96BBA5653172574AEE9AC5CBAE4",
+      "normalizedContentSHA256": "3F24EE2EDC61E394BA941EEC5B9F753E50ACDCED38E092478849B93A89F4D89B"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-3.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-3.log",
+      "category": "evidence",
+      "workingTreeSHA256": "92F633B99A6767AC5908A64FE769D1133467B5982673F8FCEA0091BD5E203C04",
+      "normalizedContentSHA256": "376633ED5375A7F4019AB88A60B32AC92BACCD7E2725E5BAAF28F4105A810CEC"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "537EF3C6F2D2005051D1063309594B786451178AE4D84702100AC8C21E016B6D",
+      "normalizedContentSHA256": "2E45F69C84A004CA7AD9CC481CA2B71AD9699B29247AFF0C908AC8D8F9DEFCB8"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/comparison.json",
+      "category": "evidence",
+      "workingTreeSHA256": "F07522F9E518D628FDAA380E5B1FE834F3958C351281ACEA6DFE3C6CD748F5BF",
+      "normalizedContentSHA256": "2A83EA895330782E0125F58F9BA88B116E1502D487264AB4FDFCABCE45BE6AAB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/comparison.log",
+      "category": "evidence",
+      "workingTreeSHA256": "763BF6C9B34BCD45B60DFB064118481A13DF28B3E7FE834986C72FEFCC747F72",
+      "normalizedContentSHA256": "E2455D46EE185E5C25F9F7E330F83BDE835ECD4FE885FE1E84113D2AB9E0CDD0"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-1.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-1.log",
+      "category": "evidence",
+      "workingTreeSHA256": "63C19771BA391FDB739FBEC34F6716A41DCEB87E2EF0276F662DAEB781188C3B",
+      "normalizedContentSHA256": "EBA1F0F5FE5A5F15B727F6C7FF4FD509699CF0084507C26461D49ED9F41683F9"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-2.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-2.log",
+      "category": "evidence",
+      "workingTreeSHA256": "7B0BE9C2D5AB557705FBD2F8C6766E48D84501A582734D10EB419DA392815F88",
+      "normalizedContentSHA256": "0927A9559328D859E8E00095A38DF751ED47B157E29C784894173257107BA108"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-3.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-3.log",
+      "category": "evidence",
+      "workingTreeSHA256": "CE44A293C83478B21F18E0569276ACA49D9F5BA08FE157772D7A1B83EDDBDA43",
+      "normalizedContentSHA256": "AA23794598E0AE2A39B3404350554083F8F244FD520C54E90F29009DDA787573"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/current-build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "E88A344105CB25681FEF42F690966394C02FDDC945D465E9773CF21621C93E17",
+      "normalizedContentSHA256": "8A8A2E6F6716324E5E2B7C4C5B22F99A8EAD80E638079C8150874B35A3FB5570"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility-final/metadata.json",
+      "category": "evidence",
+      "workingTreeSHA256": "5C352012A14B06E759D0E6C833C4C280609C56B6190E9E377707E681DEEB1614",
+      "normalizedContentSHA256": "D155C65250D20481A09BB91495E22DC019141B13C35C269108F3B72D2366E0E3"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/SHA256SUMS.txt",
+      "category": "evidence",
+      "workingTreeSHA256": "6197828A362103AE8B7318E4CA545598CA2CA2118D07F2B0358A4A6551B61102",
+      "normalizedContentSHA256": "C45F79AC829FE8C51802128F4CF3FF7308A69CE4DB17FBE9F9FA399BE1C1C556"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-1.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-1.log",
+      "category": "evidence",
+      "workingTreeSHA256": "6ED06ED69C7948FD096D73AB747356080D4C3AF840B39C590060E1461600BFFA",
+      "normalizedContentSHA256": "50FC88ACAF4818B507E773947DCEB285629E901E86E324468D5D1F02F938D9B5"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-2.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-2.log",
+      "category": "evidence",
+      "workingTreeSHA256": "E0428F6CAD239572FD5D40CE5D5DD74B4BF5155A5DCEF912AA1AB4E2D0CD90B3",
+      "normalizedContentSHA256": "AA7632F01DE3624928398349AC87361D65E6895F228ED0794ED7F5DFA36B3CE7"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-3.json",
+      "category": "evidence",
+      "workingTreeSHA256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118",
+      "normalizedContentSHA256": "CB2B3CBFC6EC5143C80E79860B101256DABBA820DDF021D0A187DD036A4C6EBF"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-3.log",
+      "category": "evidence",
+      "workingTreeSHA256": "E556E9BA57CE8823AC6A22A2DFA216CDB2AB2FECB51367C25DAD4CB9407737BB",
+      "normalizedContentSHA256": "59083BEB021E9B6297585FD4925144B4227E022256C7D2E49AC4D5CBEE4586A0"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/baseline-build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "0D04727018D324162F211BFC129A46FFF7FDE0BFEDB16D5EA13B8685494D8733",
+      "normalizedContentSHA256": "3468AD5825DED78FB2BC753596F4BDCCF9B0CDD8F58CC00B1F845C4493890671"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/comparison.json",
+      "category": "evidence",
+      "workingTreeSHA256": "F07522F9E518D628FDAA380E5B1FE834F3958C351281ACEA6DFE3C6CD748F5BF",
+      "normalizedContentSHA256": "2A83EA895330782E0125F58F9BA88B116E1502D487264AB4FDFCABCE45BE6AAB"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/comparison.log",
+      "category": "evidence",
+      "workingTreeSHA256": "763BF6C9B34BCD45B60DFB064118481A13DF28B3E7FE834986C72FEFCC747F72",
+      "normalizedContentSHA256": "E2455D46EE185E5C25F9F7E330F83BDE835ECD4FE885FE1E84113D2AB9E0CDD0"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-1.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-1.log",
+      "category": "evidence",
+      "workingTreeSHA256": "93CF83F6FF068A1B3844F6F496530D82C5AE63B788451C4C92A503CFE7E885E8",
+      "normalizedContentSHA256": "CCC88A8974128C8B51F01E2D13148168B366060640A0779F7756E36650FF4C26"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-2.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-2.log",
+      "category": "evidence",
+      "workingTreeSHA256": "6D9DC2F4E660827DD31AF049A4E26EBF8A691E7FCE5C91C8B1BE347075448816",
+      "normalizedContentSHA256": "725465F12C4B8D42D0C572A6E40919812476955330FC753214C2AE696CC5029B"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-3.json",
+      "category": "evidence",
+      "workingTreeSHA256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C",
+      "normalizedContentSHA256": "1078E2A59C27B1B493988C18D11C11067121397E23F5C98952F4AF750720D2A1"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-3.log",
+      "category": "evidence",
+      "workingTreeSHA256": "F38B3998466FDF4AF6446F9C8B0F317AB1A57665162409400A94C5188BAFFBE2",
+      "normalizedContentSHA256": "E149A93759057E3A8348B3100E04B61B53C63DBDE519305D60C1B07B51865ED6"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/current-build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "3DC757139DF2C8E73E5CDDBEB4AB046235013231936B4F671B8090AF57D3668B",
+      "normalizedContentSHA256": "5E3F8BE620208658F85338D599189BC0F68CBF09AD366875C2E54D36CB7BA2D2"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/compatibility/metadata.json",
+      "category": "evidence",
+      "workingTreeSHA256": "FCEB7765EDF53896C55201365ACF3DC8E45FFEC197E94A122A4CC93AFE63DE7C",
+      "normalizedContentSHA256": "D9D78796F3F5FD4406883E3DE2FC2FC277A54AABEF75BAB8538EACDEF3D00783"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/concurrency-metadata.json",
+      "category": "evidence",
+      "workingTreeSHA256": "9E1243AAC838B4F929D2321CAA8C912286E7CD98238D36814D23E0FC27E7AC84",
+      "normalizedContentSHA256": "9E1243AAC838B4F929D2321CAA8C912286E7CD98238D36814D23E0FC27E7AC84"
+    },
+    {
+      "path": "docs/research/phase5.6/evidence/intermediate-failures.json",
+      "category": "evidence",
+      "workingTreeSHA256": "85ABE55EE1328A9C89E3BB4265E38896FB250A14E36B32C678F7FABDE3DD5D0C",
+      "normalizedContentSHA256": "85ABE55EE1328A9C89E3BB4265E38896FB250A14E36B32C678F7FABDE3DD5D0C"
+    },
+    {
+      "path": "docs/research/phase5.6/merge-gate-ee849ed.json",
+      "category": "evidence",
+      "workingTreeSHA256": "407DCC20A6582AF2459FDFCA20973A7ADFB39C4D7FE5F923F44EE3BCF2749B55",
+      "normalizedContentSHA256": "21FD8E92C91F1829B6BAD337CD44D65F03CFAD8AA5B1647A9A1D37684184AFAB"
+    },
+    {
+      "path": "docs/research/phase5.6/merge-gate-efc9cac.json",
+      "category": "evidence",
+      "workingTreeSHA256": "4DFD469D6E5E17555D2B96112492DA563D081EF74F59AE1E12A9D622675A0880",
+      "normalizedContentSHA256": "D322D6C9FE035126CE3D9D7EADAF2D0D08FED082E43A216E2A53026E19687539"
+    },
+    {
+      "path": "docs/research/phase5.6/merge-gate-fixed.json",
+      "category": "evidence",
+      "workingTreeSHA256": "0539DE2518EEFAE8A02A2728E4A0E8A04AEE1265C40C8E7AA21034EABB2F0BE5",
+      "normalizedContentSHA256": "3B30DB617EEE9E2421B1D3D3B2E36D217EE70713BF3A46D8A6EC5D69965091AC"
+    },
+    {
+      "path": "docs/research/phase5.6/merge-gate-physical-fix-only.json",
+      "category": "evidence",
+      "workingTreeSHA256": "74708CA95AED11F03CAF3ED1969336DDB5A06573FF0E903C4A1457853279BC85",
+      "normalizedContentSHA256": "0F6D146E35B4194E056C017DC920760047232345005D5D52AB7C26F8DC04D182"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/.gitignore",
+      "category": "evidence",
+      "workingTreeSHA256": "C6404ED493CB0E9385FCEF07CAF2894D7037B71BE4BE8176EE5EDF4660E0A369",
+      "normalizedContentSHA256": "C6404ED493CB0E9385FCEF07CAF2894D7037B71BE4BE8176EE5EDF4660E0A369"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/build.log",
+      "category": "evidence",
+      "workingTreeSHA256": "CF5847D13100F537DDA08E829AB0F4FECE612AE606F602114F97349DD1301D11",
+      "normalizedContentSHA256": "645C509F766AB30A23B0C45BF6CED06E7F5DB5E813015F57883E62140AAE8A65"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/dotnet-info.log",
+      "category": "evidence",
+      "workingTreeSHA256": "C826E2535483CA507B6A5553A24A7819B41EC89786E78D60CD3D649B8FCE93EF",
+      "normalizedContentSHA256": "E216479DA2460B06B378E34C9BCA7F2FFA010DEFD4BD9C63FB0FE6815B44432B"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/environment.json",
+      "category": "evidence",
+      "workingTreeSHA256": "F5B23DB1249FC508D68D92BA5CFDCAA6B154D4949E957E986A975516D8870190",
+      "normalizedContentSHA256": "A325E82E7179910CAF4DC937AEA77F52AEA8524A3C0F1275120FB1B1C58B2957"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/parity.json",
+      "category": "evidence",
+      "workingTreeSHA256": "0644AAAA0579C62F3F01C12B5930050205A7343D357F04B9B9C5EDD08F85D663",
+      "normalizedContentSHA256": "E160E566536492746891029AC6CCCAF220138BB1428E7801C6427C09AE25DB82"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/raw-samples.csv",
+      "category": "evidence",
+      "workingTreeSHA256": "C6775018C200A73F77978D8B299FFA50C868AF956529FAF4C85B322B05B8B08E",
+      "normalizedContentSHA256": "9F426BD4C4529F516F7EC59EBE881013719809948718847F62647223A1CA7D65"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/raw-samples.json",
+      "category": "evidence",
+      "workingTreeSHA256": "4C46584F9C23A19C12DAFA0001180EB0451E8799AA467400002BD956FE10D2A4",
+      "normalizedContentSHA256": "D6B9D7115B16EE73E572361E43492E3634CB61C66F1A5F2B46E391829A7EA668"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/run.log",
+      "category": "evidence",
+      "workingTreeSHA256": "292E9411C232850EDCD7BA5FDF3847B0AFD5AD2F409EDD60F24F5B20BCCADAA0",
+      "normalizedContentSHA256": "2B783EBAC43E6BDF8F6EFA5CE35B77DA6E3E0E507842061FEB1261F5E89F0088"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/source-manifest.json",
+      "category": "evidence",
+      "workingTreeSHA256": "E6F6913011DDE8214E1D0C7D3F9A4E64175B108E03BFAEC4B1EF0CB9EFFC5226",
+      "normalizedContentSHA256": "658CD3BCEBF04E782E7FCC053277432D80E128AB310C804ADE1244E177668053"
+    },
+    {
+      "path": "docs/research/phase5.6/perf-audit/summary.json",
+      "category": "evidence",
+      "workingTreeSHA256": "E85A0CD3D94177A52EDF98E1D69AAC039B91C25FE928F7EC1E4A36B57CA4CB6B",
+      "normalizedContentSHA256": "EF52D7BD092F1ABE78F469781D9EDAEFCCEBFBBB32C79BEAB6CA330B3DDD2B07"
+    }
+  ],
+  "verification": {
+    "commands": [
+      "pwsh -NoProfile -File tests/AntiDbt.MergeGate.Audit/Run-Automation.ps1 -Output artifacts/phase56-closeout/automation",
+      "dotnet run --project tests/AntiDbt.MergeGate.Audit -c Release -- 100 artifacts/phase56-closeout/concurrency.json"
+    ],
+    "automation": [
+      {
+        "name": "Solution.Build",
+        "arguments": [
+          "build",
+          "AntiDbt.sln",
+          "-c",
+          "Release",
+          "-m:1",
+          "-p:UseSharedCompilation=false"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 2.3975939,
+        "passed": true
+      },
+      {
+        "name": "CloudSpeech.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.CloudSpeech.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 1.7725984,
+        "passed": true
+      },
+      {
+        "name": "Core.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Core.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 25.8493953,
+        "passed": true
+      },
+      {
+        "name": "Diagnostics",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Diagnostics",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 2.6862092,
+        "passed": true
+      },
+      {
+        "name": "Domestic.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Domestic.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 6.7910064,
+        "passed": true
+      },
+      {
+        "name": "IndependentAcceptance",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.IndependentAcceptance",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 2.8632458,
+        "passed": true
+      },
+      {
+        "name": "Language.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Language.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 5.6056687,
+        "passed": true
+      },
+      {
+        "name": "Providers.Multi.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Providers.Multi.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 8.6925216,
+        "passed": true
+      },
+      {
+        "name": "Providers.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Providers.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 6.6959103,
+        "passed": true
+      },
+      {
+        "name": "Quality.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Quality.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 1.8879223,
+        "passed": true
+      },
+      {
+        "name": "Windows.Tests",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Windows.Tests",
+          "-c",
+          "Release"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 1.92895,
+        "passed": true
+      },
+      {
+        "name": "CloudSpeech.NativeSmoke",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.CloudSpeech.Tests",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--native-smoke"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 0.6070568,
+        "passed": true
+      },
+      {
+        "name": "Providers.Multi.Localhost",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Providers.Multi.Tests",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--localhost"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 8.1235086,
+        "passed": true
+      },
+      {
+        "name": "Domestic.Offline",
+        "arguments": [
+          "run",
+          "--project",
+          "tests/AntiDbt.Domestic.Tests",
+          "-c",
+          "Release",
+          "--no-build",
+          "--",
+          "--offline"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 2.0763739,
+        "passed": true
+      },
+      {
+        "name": "Desktop.Smoke",
+        "arguments": [
+          "src/AntiDbt.Desktop/bin/Release/net10.0-windows/antiDBT.dll",
+          "--smoke-test",
+          "E:\\AntiDBT-OC\\artifacts\\phase56-closeout\\automation\\desktop-smoke"
+        ],
+        "exitCode": 0,
+        "timedOut": false,
+        "seconds": 24.8393425,
+        "passed": true
+      }
+    ],
+    "standardTests": {
+      "passed": 574,
+      "failed": 0,
+      "suites": [
+        {
+          "name": "CloudSpeech.Tests",
+          "passed": 36,
+          "failed": 0
+        },
+        {
+          "name": "Core.Tests",
+          "passed": 176,
+          "failed": 0
+        },
+        {
+          "name": "Diagnostics",
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "name": "Domestic.Tests",
+          "passed": 74,
+          "failed": 0
+        },
+        {
+          "name": "IndependentAcceptance",
+          "passed": 12,
+          "failed": 0
+        },
+        {
+          "name": "Language.Tests",
+          "passed": 78,
+          "failed": 0
+        },
+        {
+          "name": "Providers.Multi.Tests",
+          "passed": 86,
+          "failed": 0
+        },
+        {
+          "name": "Providers.Tests",
+          "passed": 50,
+          "failed": 0
+        },
+        {
+          "name": "Quality.Tests",
+          "passed": 38,
+          "failed": 0
+        },
+        {
+          "name": "Windows.Tests",
+          "passed": 23,
+          "failed": 0
+        }
+      ]
+    },
+    "supplemental": {
+      "localhost": {
+        "passed": 18,
+        "failed": 0
+      },
+      "domesticOffline": {
+        "passed": 42,
+        "failed": 0
+      },
+      "nativeSmoke": "exit 0; no cloud recognition started",
+      "desktopSmoke": {
+        "passed": 176,
+        "failed": 0,
+        "actualRenderedScreenshotViewed": true
+      }
+    },
+    "concurrency": {
+      "results": [
+        {
+          "name": "CounterLateFinally",
+          "repeats": 100,
+          "passed": 100,
+          "failed": 0,
+          "errors": {}
+        },
+        {
+          "name": "PhysicalLimitAcrossCancellation",
+          "repeats": 100,
+          "passed": 100,
+          "failed": 0,
+          "errors": {}
+        },
+        {
+          "name": "RevisionPhysicalLimit",
+          "repeats": 100,
+          "passed": 100,
+          "failed": 0,
+          "errors": {}
+        },
+        {
+          "name": "ReservationSurvivesCancelPending",
+          "repeats": 100,
+          "passed": 100,
+          "failed": 0,
+          "errors": {}
+        }
+      ],
+      "failures": 0,
+      "passed": 400,
+      "byteIdenticalTo": "docs/research/phase5.6/merge-gate-fixed.json"
+    },
+    "sourceInputsUnchanged": true,
+    "verificationSources": [
+      {
+        "path": "src/AntiDbt.CloudSpeech/AntiDbt.CloudSpeech.csproj",
+        "workingTreeSHA256": "25B7B673680CDD2F32F78505155ED60BBEDBE8662B5FA15645742797EFA54888",
+        "gitBlobContentSHA256": "55A4A8FFE2CE3F114F98E2C21471573E25A9101D1F98A66480F800519CACFC2D"
+      },
+      {
+        "path": "src/AntiDbt.CloudSpeech/AssemblyInfo.cs",
+        "workingTreeSHA256": "9FA4448DF8CA78F8729DBA03C94EFEB164956AAA97984E55C918A3F7266769BF",
+        "gitBlobContentSHA256": "38147F2D54C07CCEBB9EB14EB3110143AFEA272114A959E2DBB8F2BF21DDFC34"
+      },
+      {
+        "path": "src/AntiDbt.CloudSpeech/AzureSpeechProvider.cs",
+        "workingTreeSHA256": "2A5EBF36ED28177E24E651931A86D8959CA498100897542534D12A056048AA09",
+        "gitBlobContentSHA256": "24A0CF9CE335140500A10AD9E1FC9BCA137A2C9BAC7AC62F9526270AA2CD323E"
+      },
+      {
+        "path": "src/AntiDbt.CloudSpeech/GoogleSpeechProvider.cs",
+        "workingTreeSHA256": "0845AFE58187BF63C3C25350D2AD80AFB1C4D8C0110074ACA0280D811F43CBC1",
+        "gitBlobContentSHA256": "3EA1DE6E4550B4EDC3E3A2B9C31CFFD3FDCE5C322D673A26DDC8A30047AC5445"
+      },
+      {
+        "path": "src/AntiDbt.CloudSpeech/NativeResources.cs",
+        "workingTreeSHA256": "8523D8775F349B3563213242E3F25EA214EC40088BB3021AAB25480969735448",
+        "gitBlobContentSHA256": "1D3D36FA91F6723F8E37AB4DA6E2F6CECD78C3A1B6BF28F8FD8E8073BD8CFA6E"
+      },
+      {
+        "path": "src/AntiDbt.CloudSpeech/SpeechSession.cs",
+        "workingTreeSHA256": "D7E5EB037A8E19FC64C90B41139E526336C289F4506B2AC316007EBE3DB7D647",
+        "gitBlobContentSHA256": "1043CCE7EE074808AA88B2ECC3B04D1F66BB932367D645C4B848CAFA3D6BB944"
+      },
+      {
+        "path": "src/AntiDbt.Core/AdaptiveEnergyDetector.cs",
+        "workingTreeSHA256": "E6C3D01FFD4DAB9512F66656110A13CCA2ED605A199749FFF1D4658F4BB02EA4",
+        "gitBlobContentSHA256": "E6C3D01FFD4DAB9512F66656110A13CCA2ED605A199749FFF1D4658F4BB02EA4"
+      },
+      {
+        "path": "src/AntiDbt.Core/AntiDbt.Core.csproj",
+        "workingTreeSHA256": "D1184F8B610BC907659FCDD854A5E34F0C590D59794FB2C8B008BDDDE55C2270",
+        "gitBlobContentSHA256": "773E614BCD745BE664FE40AF867D685AB79AABE76A32D761055F2343AF3B6F18"
+      },
+      {
+        "path": "src/AntiDbt.Core/BoundedAudioQueue.cs",
+        "workingTreeSHA256": "330EA7A7511381378B8CA2847F5EC8F863F4178FABCB1FB3C35776EC6188F493",
+        "gitBlobContentSHA256": "DE8BA0653A27DC857AA381851408D9A4CF21E0071767C3540E4FAD78AFD1D168"
+      },
+      {
+        "path": "src/AntiDbt.Core/CaptionDiagnostics.cs",
+        "workingTreeSHA256": "9BC214A032A850B93BC3A26D0A813B05DD8499E3FF0576D2C380DFC5F93D7EBD",
+        "gitBlobContentSHA256": "DD32BA3BE1F4694F08EE7C8C5FFB2D4E88389A74A8775097D4D2CFA2E4DE5A4F"
+      },
+      {
+        "path": "src/AntiDbt.Core/CaptionPipeline.cs",
+        "workingTreeSHA256": "567C89212C4FE04874B58207BAA4DAC18D1CE557DAC9524A3A5B5FE5A681D565",
+        "gitBlobContentSHA256": "B5E1704604E871CB1330591EA545343E60B1F9E61296EE0F5AE2443A6DFA5C7A"
+      },
+      {
+        "path": "src/AntiDbt.Core/Contracts.cs",
+        "workingTreeSHA256": "212A2D887B019CFA3A44BBB5E25CB80BE1AA98F9BFB847F43857F8BEEA9C562F",
+        "gitBlobContentSHA256": "212A2D887B019CFA3A44BBB5E25CB80BE1AA98F9BFB847F43857F8BEEA9C562F"
+      },
+      {
+        "path": "src/AntiDbt.Core/LanguageRegistry.cs",
+        "workingTreeSHA256": "2986E3338E93028C3FCA362390B4E8C9C94228E2D61BB8F10A69F4C4E2D4356F",
+        "gitBlobContentSHA256": "488627A04D9E79FC4237A5DD5405A80E14BB3A4E511444E36B8E73713BE4FBC9"
+      },
+      {
+        "path": "src/AntiDbt.Core/LatencyMonitor.cs",
+        "workingTreeSHA256": "E3519C7E65F97FDB6AC86BE4B7E06E3FC4E6F0BCBE28741DC52B03A31A73F925",
+        "gitBlobContentSHA256": "FF1252638E5339B4700B3524BBB91FB696E72D928993FB9210A9D2EBD55AD91B"
+      },
+      {
+        "path": "src/AntiDbt.Core/PhraseBoundaryEvaluator.cs",
+        "workingTreeSHA256": "37514DF6224799A66DE1E5CE88436AA1E6C853B1991408635EF637667B874238",
+        "gitBlobContentSHA256": "37514DF6224799A66DE1E5CE88436AA1E6C853B1991408635EF637667B874238"
+      },
+      {
+        "path": "src/AntiDbt.Core/PipelineTelemetry.cs",
+        "workingTreeSHA256": "DF4CDFEE0D0379D3203B20AB8CEB23416C265D13F07E7618331FBC130AA7057D",
+        "gitBlobContentSHA256": "158B420160B9EE29B825618EB0E849BC4C0FA266FCA12BD901A86575D9BAE410"
+      },
+      {
+        "path": "src/AntiDbt.Core/ProviderErrors.cs",
+        "workingTreeSHA256": "774EBF039E95C302A87845F0E663739D17A0C71E71443D1C953A50F5C2EF651D",
+        "gitBlobContentSHA256": "5E2F649088C52B54B28967CA719DE38A2680A44869D819943CB399297E42EE5B"
+      },
+      {
+        "path": "src/AntiDbt.Core/SessionMemory.cs",
+        "workingTreeSHA256": "26284C28F8D96A617D4A7A8EC2B8B1D9F3F634C5E1A61A5B989AF1B93B07B8FA",
+        "gitBlobContentSHA256": "26284C28F8D96A617D4A7A8EC2B8B1D9F3F634C5E1A61A5B989AF1B93B07B8FA"
+      },
+      {
+        "path": "src/AntiDbt.Core/StreamingSentenceManager.cs",
+        "workingTreeSHA256": "76EFB8EEEF9229A0D9FAFC72339A0BD07839D4F67616CEBBE98EE62B7276C2D1",
+        "gitBlobContentSHA256": "76EFB8EEEF9229A0D9FAFC72339A0BD07839D4F67616CEBBE98EE62B7276C2D1"
+      },
+      {
+        "path": "src/AntiDbt.Core/SubtitleExporter.cs",
+        "workingTreeSHA256": "9162F91ECA5AD6361C915AFDDBC70203C27F9C397BCE00F8E429381DA91D8CCC",
+        "gitBlobContentSHA256": "F192BDA16CDC8C9849D7659378B543A4136F656FE09750D8F51BAC74D0357F3C"
+      },
+      {
+        "path": "src/AntiDbt.Core/SubtitleProjection.cs",
+        "workingTreeSHA256": "5455FF7BA65C87E537F8568549348C871EB55C23D1210EC3780D062F68D4F75D",
+        "gitBlobContentSHA256": "21400AC17711FA7CACBD2AFF178A7ED1228B549BC764411291BEEBF8DF1D7684"
+      },
+      {
+        "path": "src/AntiDbt.Core/SubtitleStore.cs",
+        "workingTreeSHA256": "4F86A437CD04252AD5502CF24DA692B76691667B6673EE1EBD6B033C0CC34568",
+        "gitBlobContentSHA256": "2FCE1762137373B49D1770D8F497393D5B462FB09122680C15691EAFFCA7751C"
+      },
+      {
+        "path": "src/AntiDbt.Core/Terminology.cs",
+        "workingTreeSHA256": "C1A6B849FAB6DD2AE5F1EE8F585474275E45769BE02C9705E35EA002025E5939",
+        "gitBlobContentSHA256": "C1A6B849FAB6DD2AE5F1EE8F585474275E45769BE02C9705E35EA002025E5939"
+      },
+      {
+        "path": "src/AntiDbt.Core/TextNormalizer.cs",
+        "workingTreeSHA256": "E3333A9EFB926F0E78FA7460C7833DD4DD7B38CCBC24B684FB7A599A89A7D4F8",
+        "gitBlobContentSHA256": "72285FB437B6CDED33C18F0B699DAA08FF7B22C8F54E8D5234720EB27D96819E"
+      },
+      {
+        "path": "src/AntiDbt.Core/TranscriptOrder.cs",
+        "workingTreeSHA256": "164E699B6CC6904DC4CA1715155975116A4270001A9868834FB9B964DABB62F2",
+        "gitBlobContentSHA256": "8937754AEE58BB7DA2A865B4051AD14AE023B60FA1ECDCEE7D39339950AD2F51"
+      },
+      {
+        "path": "src/AntiDbt.Core/TranslationContext.cs",
+        "workingTreeSHA256": "0F36AF864400922D2445F50F2C27C70603692D85EC93BB13B502E62B0FDA5A1B",
+        "gitBlobContentSHA256": "0F36AF864400922D2445F50F2C27C70603692D85EC93BB13B502E62B0FDA5A1B"
+      },
+      {
+        "path": "src/AntiDbt.Core/TranslationRequestGate.cs",
+        "workingTreeSHA256": "36BF2CBBB40498CAE10CE993C0B257A0A9BD7B6DC9F13EAE26D21DB3A8C0BE1C",
+        "gitBlobContentSHA256": "36BF2CBBB40498CAE10CE993C0B257A0A9BD7B6DC9F13EAE26D21DB3A8C0BE1C"
+      },
+      {
+        "path": "src/AntiDbt.Core/TranslationScheduler.cs",
+        "workingTreeSHA256": "9E052A6EDAB71432EA8554A032EAB19B36050B6423106CE884C260C442CD6466",
+        "gitBlobContentSHA256": "48896E819326BA7AE5D258954A547C4CE9CD8E418B616ADE0C4DE68BEDFFF98B"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/AntiDbt.Desktop.csproj",
+        "workingTreeSHA256": "B89A8E8A1FC466175D43D3F90CB59D3C018ED62A4BFE64B441E4A670CF823FD0",
+        "gitBlobContentSHA256": "543EFDE811607FAC1B737A02F81661E0E7D66D0DA923DE84F4BE6ED1CC31EA1F"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/App.xaml",
+        "workingTreeSHA256": "06C4A5F060765E6A2B7A3D5022D8A73431453E71ABF4F875FCCFFCA450AF99AE",
+        "gitBlobContentSHA256": "652A24E1E9C98AFDBBA58A53382FC6A14B877F5026C97AD8F5558EBCAC8581C6"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/App.xaml.cs",
+        "workingTreeSHA256": "3B858B63F06BC9E03BC764F1AE76B6660F5A8A7556EDC6283FA988896448FAD1",
+        "gitBlobContentSHA256": "9B23EF9E699C36CE5FAEEB89BBD93713E1185A982F5A3D2E64B3BD1DAA86EFBC"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/DemoProviders.cs",
+        "workingTreeSHA256": "17C4C0D80D75F7004B8DB6E4973C6CAC2272680317CE0386108C9F9F3C80583C",
+        "gitBlobContentSHA256": "BCE574AADCD6CE2DAFA127918A8C07F8C0DF7EED8964CE088CE5539CC1512187"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/DesktopSmoke.cs",
+        "workingTreeSHA256": "95C27B1544ACDE46A9FDB0902B707D32F41E607FA0D57FFB61EF852E4735AB88",
+        "gitBlobContentSHA256": "B17F92BE43C922B685D5C4FB7A899E5D4A11CC4F02FD7CA628CD1E308DE70ADB"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/DesktopTheme.cs",
+        "workingTreeSHA256": "56A5C43ED0871179A1B538EAF7AE6C5906191842B1A8F20A65451D1864B55F50",
+        "gitBlobContentSHA256": "4FA478493FE16ADAB3250FB4BBC596F5EDE01CA5C058F2ED542885954DA4D38D"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/LanguagePicker.cs",
+        "workingTreeSHA256": "ABDBAF231CBC825B40AECC3B186476700C3E2CA60E2EC1C76ABC66869290E78A",
+        "gitBlobContentSHA256": "04CB8A26773BF699EDC6BB73B2A7B58C5A3AE92E94D67A5BC5FA3B85AD0469FB"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/LocalAsrReleaseSmoke.cs",
+        "workingTreeSHA256": "5DEDE7EF19EC11D0809BBDC31D7A4844327C5D86EEBFA847289C14469575B31B",
+        "gitBlobContentSHA256": "001C5C18ABEE4C0F44284ECE93E7ACFCF5D19137431463D2FF189F63D1005246"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/MainWindow.cs",
+        "workingTreeSHA256": "099EB57E1FB5D739F90BA53BA07AE95A6A42E7937D1398382F1C3A736C7FEE40",
+        "gitBlobContentSHA256": "B82FA0CB527830FD307584A6675C531F59484489BF8D2D818902730E66691BCC"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/Phase4DesktopSmoke.cs",
+        "workingTreeSHA256": "2FEB13C9AC091F7889EFC0EF2B1657F7C1158DA3E1DC9FAB654678F10A2F2E97",
+        "gitBlobContentSHA256": "07D10B1CBD64803D31E047305E7DB4ED0B371E52BE01AC3554FF0A98B28346D9"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/ScrollRelay.cs",
+        "workingTreeSHA256": "CFEDB382F8E214EDF8A6510BB9161ED72CA0527A1241CEBEF9121241EF197E80",
+        "gitBlobContentSHA256": "419F04F8588577F1361E7128ADCDFD96EF62B6F31F65850864AA03984D07A51B"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/SentenceDesktopSmoke.cs",
+        "workingTreeSHA256": "924BD36E23A8D5CC94B1F193500E8D4B1B0C3AA87A5B76DC15DDE8F0C3153113",
+        "gitBlobContentSHA256": "686D404200F1F9B6C7959B9D797A789378DA290EF33D851DE68A348504990465"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/SettingsWindow.cs",
+        "workingTreeSHA256": "B6C8B69C0AC2011D0EA3CD792DC6183658DF5774D1A34EBD8D774CE4CB2A9543",
+        "gitBlobContentSHA256": "9CE3B93D4516A37113C998807802EA0D09AAB8186E711E1F0340ED9721142B48"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/UiText.cs",
+        "workingTreeSHA256": "B750769AF654C331536A99F3A65E649F8E2E671DAFE99F61A602FD5C5DF79BF5",
+        "gitBlobContentSHA256": "71F73148CC69564716BF70D8DFA4D4DC66E9E9283A82B816A55A1EE35AC0BED1"
+      },
+      {
+        "path": "src/AntiDbt.Desktop/app.manifest",
+        "workingTreeSHA256": "E4C9183B714E45535044F8B4083DB404E3DDF24D0BCE24AAD7549F317AA98C88",
+        "gitBlobContentSHA256": "7F1018461CAFBC92739DCEF526AEF1E0C37FB97FEC20FA6AFE38A77D1C69114F"
+      },
+      {
+        "path": "src/AntiDbt.Providers/AliyunTranslationProvider.cs",
+        "workingTreeSHA256": "019458E54DED3E1B459573AAE8BD5D4E650D809C98E042405A11560944956DE4",
+        "gitBlobContentSHA256": "CFABC14FE11B800999D346C47CD34F12E590846FE6DEB76A739DF2A53BE59181"
+      },
+      {
+        "path": "src/AntiDbt.Providers/AntiDbt.Providers.csproj",
+        "workingTreeSHA256": "2BF15C063515F8F4E720C196A07C7C324976597DCD28C02ABA3F58BD4654BFDB",
+        "gitBlobContentSHA256": "2661F79974D7BA0096EBCA3C8973040B37C697DD3531A48FCAE53C3EB1693F12"
+      },
+      {
+        "path": "src/AntiDbt.Providers/AssemblyInfo.cs",
+        "workingTreeSHA256": "39CF9D9A1E42DD92A0F9BE5FCAAEB2385F4F5BBCFFFE9220F47AB80DFF3E510B",
+        "gitBlobContentSHA256": "1EF2BA68984E8BA39CBF491B19D4AACD520222B7DE47B220B1A6ABE7C6D60D64"
+      },
+      {
+        "path": "src/AntiDbt.Providers/BaiduTranslationProvider.cs",
+        "workingTreeSHA256": "CB5981BE1C271C1706DABC716506E46C7241D9171332E8DA211CF636A219F842",
+        "gitBlobContentSHA256": "2DFF95D6AC22E637F7EB864D50039751B0636FA10C86C79D85891E42EA76DD23"
+      },
+      {
+        "path": "src/AntiDbt.Providers/DeepLLanguageCache.cs",
+        "workingTreeSHA256": "636E8B8B67A8F978BE466AAF10452CA5F2F4EA7F4C6849697B6601F34BD24ADB",
+        "gitBlobContentSHA256": "436D11F8D74F70DBCEA97FD7B617AD59CBF9B3862BA2CC8C40899BFC0D83AF22"
+      },
+      {
+        "path": "src/AntiDbt.Providers/GroqWhisperProvider.cs",
+        "workingTreeSHA256": "FE7D93904305BA41650912DE673F86B611C383AEC13C066683D4166713600FDF",
+        "gitBlobContentSHA256": "576A0296FCD2A46B02FED136E41223796F7B3B68EB6BB6F24B78EB950A9ED0D5"
+      },
+      {
+        "path": "src/AntiDbt.Providers/HttpTranslationProvider.cs",
+        "workingTreeSHA256": "37E1691A0CBB34CDE083CEDB9776F6B90B46CCF875214386A659132A185A37BA",
+        "gitBlobContentSHA256": "37E1691A0CBB34CDE083CEDB9776F6B90B46CCF875214386A659132A185A37BA"
+      },
+      {
+        "path": "src/AntiDbt.Providers/HybridStreamingAsrProvider.cs",
+        "workingTreeSHA256": "57FC9629AA783631F934C6DEC3805A97F12F76637FAC8AB9FB85E9E24A9512C9",
+        "gitBlobContentSHA256": "F7F3CA530E37E81509ECF218BAFA3511FA12AD5AEAF2989178201E563E2C27F8"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ProviderCatalog.cs",
+        "workingTreeSHA256": "8D7D3D94908866B8FA9DF51643B4338F41B222D28B1A29F0EF983F920E060E37",
+        "gitBlobContentSHA256": "5A8CADE622DCA9A56E16CF39F3C39A1FB50E3A2643974C0AC63122A8C7AF09DF"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ProviderDescriptors.cs",
+        "workingTreeSHA256": "1204FDBCC123763C468DD0AC618D6EC69701974BC063CC598C35AE61BB0EF069",
+        "gitBlobContentSHA256": "1204FDBCC123763C468DD0AC618D6EC69701974BC063CC598C35AE61BB0EF069"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ProviderDiagnostics.cs",
+        "workingTreeSHA256": "4CA09008C66E4CB2CCA4620D9CD3854F861A85B950542AEAC9DDB7E8E0B91F47",
+        "gitBlobContentSHA256": "D9A3BB9335B4737DC5B5673CCD42FE3718C3561CDB1FEB8F7324EE2B48650291"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ProviderHttp.cs",
+        "workingTreeSHA256": "83ED77DB7EAE2FA8F9F1BC42ABA9D16A8DB0025BEAE3CB578C8CB785F1081048",
+        "gitBlobContentSHA256": "A5DB9A53F3FA1A11A25EEF799F7918A19CF2DB8B2CCD3CB155FF90F81A1FC84F"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ProviderLanguages.cs",
+        "workingTreeSHA256": "E5BD91500896C2C5FE1F0661B1596D0600AA7237C50E45EFD0A70F76F1FF485D",
+        "gitBlobContentSHA256": "2C3DBB62145CA73886F3003E42209A826228F0B889AA455F40F683E948242A04"
+      },
+      {
+        "path": "src/AntiDbt.Providers/ServiceGuides.cs",
+        "workingTreeSHA256": "23EA0193ABDE2EF002EAAAB3127153E6A4D6C7E7604756044B9BAA936F3BBEB2",
+        "gitBlobContentSHA256": "59661CB86F677EC1337AE1B4A106F8C4297F6729AB9E9E889CCC34B6F1ECBAD0"
+      },
+      {
+        "path": "src/AntiDbt.Providers/SherpaOnnxStreamingAsrProvider.cs",
+        "workingTreeSHA256": "8C193CDA7FC9A301E184EA5A876F3C1879BB8322C8E61257718A4F5882175CC8",
+        "gitBlobContentSHA256": "8C193CDA7FC9A301E184EA5A876F3C1879BB8322C8E61257718A4F5882175CC8"
+      },
+      {
+        "path": "src/AntiDbt.Providers/TimedSherpaRecognizer.cs",
+        "workingTreeSHA256": "606389C2F9DA10549BD8A7E27F3F4344C281A931A134A361C7E44F549B0095A3",
+        "gitBlobContentSHA256": "7617A41E33AFE3AE2962332E91A129E4EE918D59B9CE0EDD98BEB7748FE71B57"
+      },
+      {
+        "path": "src/AntiDbt.Providers/TranslationRoutes.cs",
+        "workingTreeSHA256": "B8EE0750DB08C3925D5EB0DB88C538609D9B8C540A968CD57C1F077E32F50CDB",
+        "gitBlobContentSHA256": "B8EE0750DB08C3925D5EB0DB88C538609D9B8C540A968CD57C1F077E32F50CDB"
+      },
+      {
+        "path": "src/AntiDbt.Providers/VolcengineAsrProvider.cs",
+        "workingTreeSHA256": "3B104F88DD1DB7BA7820166C0DAEA670562395693915DC8065B5B0A18EB90C0E",
+        "gitBlobContentSHA256": "8CCB784DE58A18B83A0602223F8A6784A326C76E99FDB719A6A6B415A28BFB27"
+      },
+      {
+        "path": "src/AntiDbt.Providers/VolcengineMachineTranslationProvider.cs",
+        "workingTreeSHA256": "FAD4DFA8A793B8D90F39717DD0330145485D6C89FB9B3A3A4287DF012CB1615E",
+        "gitBlobContentSHA256": "DE27EDFEA0260E3D2F18A4424EC201732709947E7C9E414A9000B828F8CB23CE"
+      },
+      {
+        "path": "src/AntiDbt.Windows/AntiDbt.Windows.csproj",
+        "workingTreeSHA256": "CF13868E296D291915C78A55E034CDC135C2FFB0A738B87F8DB77E32D5AA23D5",
+        "gitBlobContentSHA256": "DEEB50E3B4F75BD4BAD566D0D0BC57E82379C3AABCAF4A47BA046D95FD17100F"
+      },
+      {
+        "path": "src/AntiDbt.Windows/AssemblyInfo.cs",
+        "workingTreeSHA256": "FF5F7AA29411F003BC7262629AEC93AC0073BA5061097B4A9692C9DBF227915A",
+        "gitBlobContentSHA256": "5209111D90484F8ED1F33AA4BDB205331B618B20AF2A79F768C7B6AFF05D7153"
+      },
+      {
+        "path": "src/AntiDbt.Windows/AudioSources.cs",
+        "workingTreeSHA256": "9CEF668F6DCDA809B5F7F7E6EF67E0032FA7B623F16F52610DAECDE8B6725376",
+        "gitBlobContentSHA256": "9CBD1EC9C5752075060F28BF587E25A7757D42F975DF8F39B1F9D370B3A8C9EB"
+      },
+      {
+        "path": "src/AntiDbt.Windows/SettingsStore.cs",
+        "workingTreeSHA256": "B21ED5B2842880B17A4EB551581B9B8340A85494912689BC484F4D19A5F3C80B",
+        "gitBlobContentSHA256": "E4ADAA04BC89F47FA98211D127DAFFA9290099B1F2EFFDFAB937F9C9E53C067C"
+      },
+      {
+        "path": "tests/AntiDbt.Core.Tests/MergeGateConcurrencyTests.cs",
+        "workingTreeSHA256": "379669A0CF6774A6E5EB6697A4F43532A47DC6FEF10D0B0EF8548745893BC8F7",
+        "gitBlobContentSHA256": "379669A0CF6774A6E5EB6697A4F43532A47DC6FEF10D0B0EF8548745893BC8F7"
+      },
+      {
+        "path": "tests/AntiDbt.Core.Tests/Program.cs",
+        "workingTreeSHA256": "2E2FB55F329D29A12AE9F2C17318B7F5B1EE37B25319F0C0C8F0E0647AD8799B",
+        "gitBlobContentSHA256": "6747439931C2BD9FB176BA91B0E2AAC0B7BDAED5F3479ACC02C60CDD3B4F442A"
+      },
+      {
+        "path": "tests/AntiDbt.Core.Tests/T2ConcurrencyTests.cs",
+        "workingTreeSHA256": "590B0E650C48863737312C37A4CF4DDB904E0992C5AACF5C9A42FFB58D978A9F",
+        "gitBlobContentSHA256": "590B0E650C48863737312C37A4CF4DDB904E0992C5AACF5C9A42FFB58D978A9F"
+      },
+      {
+        "path": "tests/AntiDbt.Core.Tests/T5ConcurrencyTests.cs",
+        "workingTreeSHA256": "90D84E507F84C8C8BF55040008F2DAE59D9B781A69F2651EC6B4ECBDE7A204C3",
+        "gitBlobContentSHA256": "90D84E507F84C8C8BF55040008F2DAE59D9B781A69F2651EC6B4ECBDE7A204C3"
+      },
+      {
+        "path": "tests/AntiDbt.Core.Tests/TranscriptOrderTests.cs",
+        "workingTreeSHA256": "3AEDAF9A551CF58EB8B012ED595BBCE645306E731074CBC31C81CA46C9C92E0C",
+        "gitBlobContentSHA256": "30B1FD9AA29C8AB575406DAEBAC5558FB1BE03D9EF6BE3C15358B1E75290E280"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-harness/CompatibilityHarness.csproj",
+        "workingTreeSHA256": "208847DE1E46D741A450BC4EAB088E33BD43892B39B873AB8218F480507045AB",
+        "gitBlobContentSHA256": "208847DE1E46D741A450BC4EAB088E33BD43892B39B873AB8218F480507045AB"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-harness/Program.cs",
+        "workingTreeSHA256": "8E856EF79C9BEE1B78937E95FF7FE425BA17C47F9B2574A5CE67FE38D23624F6",
+        "gitBlobContentSHA256": "8E856EF79C9BEE1B78937E95FF7FE425BA17C47F9B2574A5CE67FE38D23624F6"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-harness/Run-Compatibility.ps1",
+        "workingTreeSHA256": "18EBDC47CB7241F45365260ABD2F780207FF83C5D7E2C9E27884A8A981FFA97A",
+        "gitBlobContentSHA256": "18EBDC47CB7241F45365260ABD2F780207FF83C5D7E2C9E27884A8A981FFA97A"
+      },
+      {
+        "path": "tests/AntiDbt.MergeGate.Audit/AntiDbt.MergeGate.Audit.csproj",
+        "workingTreeSHA256": "1F0DEE4561007E136C67F75ECE7226E1DBE15DE339882F1D5905DBED53026010",
+        "gitBlobContentSHA256": "1F0DEE4561007E136C67F75ECE7226E1DBE15DE339882F1D5905DBED53026010"
+      },
+      {
+        "path": "tests/AntiDbt.MergeGate.Audit/Program.cs",
+        "workingTreeSHA256": "46E81D004B0E601CF44936DC8A94E64F829D0DD68129384B2E245C75D951BE0C",
+        "gitBlobContentSHA256": "46E81D004B0E601CF44936DC8A94E64F829D0DD68129384B2E245C75D951BE0C"
+      },
+      {
+        "path": "tests/AntiDbt.MergeGate.Audit/Run-Automation.ps1",
+        "workingTreeSHA256": "6B77BA3BDF4A60AB87E7C10FBB3AFDD390EF188740EF2427B8090618C01CC07C",
+        "gitBlobContentSHA256": "6B77BA3BDF4A60AB87E7C10FBB3AFDD390EF188740EF2427B8090618C01CC07C"
+      },
+      {
+        "path": "tests/AntiDbt.Phase56.Perf/.gitignore",
+        "workingTreeSHA256": "2CA99DACDF8870024DCE15908B589AB4AF26E80F7E1235A6D0F274DC2891EFE0",
+        "gitBlobContentSHA256": "2CA99DACDF8870024DCE15908B589AB4AF26E80F7E1235A6D0F274DC2891EFE0"
+      },
+      {
+        "path": "tests/AntiDbt.Phase56.Perf/AntiDbt.Phase56.Perf.csproj",
+        "workingTreeSHA256": "BE308F5F7010E390EDD907E0C16B5B09FE9B6C9C55D4F63F4A6610B815ECC205",
+        "gitBlobContentSHA256": "BE308F5F7010E390EDD907E0C16B5B09FE9B6C9C55D4F63F4A6610B815ECC205"
+      },
+      {
+        "path": "tests/AntiDbt.Phase56.Perf/Program.cs",
+        "workingTreeSHA256": "4ED7AF6C3CF9A16F99B51A874E7E31A1CFB6B87EFC621D5B0095460B26E9AFC1",
+        "gitBlobContentSHA256": "4ED7AF6C3CF9A16F99B51A874E7E31A1CFB6B87EFC621D5B0095460B26E9AFC1"
+      },
+      {
+        "path": "tests/AntiDbt.Phase56.Perf/Run-PerfAudit.ps1",
+        "workingTreeSHA256": "B2359026B35EAF80D8DEF0A1856CE19672A8D0192518D7E483FAD256C40B13EF",
+        "gitBlobContentSHA256": "B2359026B35EAF80D8DEF0A1856CE19672A8D0192518D7E483FAD256C40B13EF"
+      }
+    ],
+    "sourceFingerprintChecks": {
+      "finalCompatibilityCurrentCore": 21,
+      "finalCompatibilityHarness": 3,
+      "compatibilityChecksums": 17,
+      "finalCompatibilityChecksums": 17,
+      "performanceCurrentSourcesMatched": 21,
+      "intentionalHistoricalPerformanceDifferences": [
+        {
+          "path": "src/AntiDbt.Core/TranslationScheduler.cs",
+          "recorded": "5324A98454BBDC876B4B1398E3808CF8E6ADBD4672E88E0A024AEE2FEF3B2B7C",
+          "current": "9E052A6EDAB71432EA8554A032EAB19B36050B6423106CE884C260C442CD6466"
+        }
+      ]
+    },
+    "verifiedCompatibilityChecksums": [
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-1.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-1.log",
+        "sha256": "6ED06ED69C7948FD096D73AB747356080D4C3AF840B39C590060E1461600BFFA"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-2.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-2.log",
+        "sha256": "E0428F6CAD239572FD5D40CE5D5DD74B4BF5155A5DCEF912AA1AB4E2D0CD90B3"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-3.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-3.log",
+        "sha256": "E556E9BA57CE8823AC6A22A2DFA216CDB2AB2FECB51367C25DAD4CB9407737BB"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/baseline-build.log",
+        "sha256": "0D04727018D324162F211BFC129A46FFF7FDE0BFEDB16D5EA13B8685494D8733"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/comparison.json",
+        "sha256": "F07522F9E518D628FDAA380E5B1FE834F3958C351281ACEA6DFE3C6CD748F5BF"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/comparison.log",
+        "sha256": "763BF6C9B34BCD45B60DFB064118481A13DF28B3E7FE834986C72FEFCC747F72"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-1.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-1.log",
+        "sha256": "93CF83F6FF068A1B3844F6F496530D82C5AE63B788451C4C92A503CFE7E885E8"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-2.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-2.log",
+        "sha256": "6D9DC2F4E660827DD31AF049A4E26EBF8A691E7FCE5C91C8B1BE347075448816"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-3.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-3.log",
+        "sha256": "F38B3998466FDF4AF6446F9C8B0F317AB1A57665162409400A94C5188BAFFBE2"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/current-build.log",
+        "sha256": "3DC757139DF2C8E73E5CDDBEB4AB046235013231936B4F671B8090AF57D3668B"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility/metadata.json",
+        "sha256": "FCEB7765EDF53896C55201365ACF3DC8E45FFEC197E94A122A4CC93AFE63DE7C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-1.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-1.log",
+        "sha256": "42E5BEDCC75F0F1DCF026D5EF668AF9F81CEA47241E7BC79646B6AD277F03D52"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-2.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-2.log",
+        "sha256": "FE0AA1CC2B3F8BEF5A1BFF06BC7560C53134A96BBA5653172574AEE9AC5CBAE4"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-3.json",
+        "sha256": "02087631B58D925ABC4E4F06CEBC671DF1A9E3A9AF8D99BF1ED3C8A7550EC118"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-3.log",
+        "sha256": "92F633B99A6767AC5908A64FE769D1133467B5982673F8FCEA0091BD5E203C04"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/baseline-build.log",
+        "sha256": "537EF3C6F2D2005051D1063309594B786451178AE4D84702100AC8C21E016B6D"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/comparison.json",
+        "sha256": "F07522F9E518D628FDAA380E5B1FE834F3958C351281ACEA6DFE3C6CD748F5BF"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/comparison.log",
+        "sha256": "763BF6C9B34BCD45B60DFB064118481A13DF28B3E7FE834986C72FEFCC747F72"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-1.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-1.log",
+        "sha256": "63C19771BA391FDB739FBEC34F6716A41DCEB87E2EF0276F662DAEB781188C3B"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-2.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-2.log",
+        "sha256": "7B0BE9C2D5AB557705FBD2F8C6766E48D84501A582734D10EB419DA392815F88"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-3.json",
+        "sha256": "A6E75F7757F77A8CAD23701131BC23CB36B5A2CF420AA4E71AD4D5AD0156732C"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-3.log",
+        "sha256": "CE44A293C83478B21F18E0569276ACA49D9F5BA08FE157772D7A1B83EDDBDA43"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/current-build.log",
+        "sha256": "E88A344105CB25681FEF42F690966394C02FDDC945D465E9773CF21621C93E17"
+      },
+      {
+        "path": "docs/research/phase5.6/evidence/compatibility-final/metadata.json",
+        "sha256": "5C352012A14B06E759D0E6C833C4C280609C56B6190E9E377707E681DEEB1614"
+      }
+    ],
+    "outputFingerprints": [
+      {
+        "path": "artifacts/phase56-closeout/automation/CloudSpeech.NativeSmoke.log",
+        "sha256": "C932A403E833850E2FB6583CF8ECCE2EEAD80AB27D7F592580A741C282731E75"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/CloudSpeech.Tests.log",
+        "sha256": "600E03C58D61EB5A962237EA96A14C999F96734133C770CC52211650E8291ACF"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Core.Tests.log",
+        "sha256": "BA4FFFA9C5DF341273A8153596B61489D72C5B468051C71DCD88C68E03741F22"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/caption-trace.json",
+        "sha256": "EF13A573C693B45FCC2D3F48BA28ECAB9C6672FD2A9B5D4E89854A2955C9D1FB"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-compact-long.png",
+        "sha256": "6F5839DFACEBEA16F3ED802FDA4705C2EF81BD3CAACEB3ABD990FB28F7821A2C"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-compact.png",
+        "sha256": "F1AA4D58B02167295E83C4EB73246BD23B4FD4F148CA32B346894B3FA4D3EE41"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-expanded.png",
+        "sha256": "691A95A121043E13A5E233975BCD37DC2ADDF05072A608CA4CF06BCB8914D11E"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-opacity-20pct.png",
+        "sha256": "032D79051DCBAA1E6D8880718598F57B9B3D5385D725B3DE76D4EFCABF6CD003"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-opacity-50pct.png",
+        "sha256": "9770DF0B0D739CB19385068AAD5C35193FA42CA9FEC4BCE550BDB551038B12D4"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-opacity-80pct.png",
+        "sha256": "2CAC898193043CABA79BBDCEED2734D645DAD0406AFDEB198C8C7D821A8E3FF8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-settings.png",
+        "sha256": "6DD9618DEAFD39A7BC00E623F6FE747444386174B34E8383A789576082E2D505"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-smoke.json",
+        "sha256": "0C23AAD6B4A6378B9FBC8FC0BF13D129EE667EA7493529C1E6CFCF7D7F008533"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-source-pending.png",
+        "sha256": "649D2A7D02CAAA768EA52DBC1BAF7BC9F53A71E2B55095E7A349382CF93B0FCC"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-stretched-tall.png",
+        "sha256": "71CA7CD0EC744CE7EE2E490C5FDB9CFFEB2AB212ECE18B4BEC3B0D1E0143A326"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/desktop-stretched-wide.png",
+        "sha256": "275205E2F67F1C7AAE87E6E3798A3778DF83E695C1D17E6933770452C199DD7A"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-normal-100pct-simulated.png",
+        "sha256": "4CD68225321586FADB8A794A62D0E80E1A24B09BEC837DDAAC290866F4C45C16"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-normal-125pct-simulated.png",
+        "sha256": "6D45B6ED0C43E831F9637E246D2D86D0573EC0989EDB1D2E57AA33A670B21DC8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-normal-150pct-simulated.png",
+        "sha256": "6A05DF10A60A3F62A051A7B9A65CF760E26C06B3C6FCDAEC31AFA70CC3DE6663"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-normal-200pct-simulated.png",
+        "sha256": "263A089E6A91B47230C14B25DEBCB568BFD1359C591BE928F64A3E4AB6A8F578"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-small-100pct-simulated.png",
+        "sha256": "670E63199BEE52087B328560990AD3D36A2F1F6F7F9A654DD95588035AF660E8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-small-125pct-simulated.png",
+        "sha256": "ED3DAE5E8A501E3C76FA9C2E56F744D5EE2ADE809BB4DB06ABAF73818A07B7CB"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-small-150pct-simulated.png",
+        "sha256": "D09C9FC4C68783D899871F8890C408E8F2BDB525F557823087276BE5E4797861"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Dark-small-200pct-simulated.png",
+        "sha256": "EA2F2C4C5E60338F100B6E24DAB0C340218FC697F41EBC30CE537E0BB46F79DF"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-normal-100pct-simulated.png",
+        "sha256": "3F569E193686479F04CB00CA9A9D35C8187ED5986B267F05DA1F871B36DAA2F8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-normal-125pct-simulated.png",
+        "sha256": "41E21D19D13C14D27A85466B2E74E282C5CEA8C38BE4EE4511643175BBE383D7"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-normal-150pct-simulated.png",
+        "sha256": "8748B157C4F6DC73CBEBAE8DA10F84AB6AC35FC468B3DD7570DB7024BEA84B8D"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-normal-200pct-simulated.png",
+        "sha256": "B1A464C052D4BDAD785D43DDB5A2114AFB58FC5021814ACEFD50B27134C50CCC"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-small-100pct-simulated.png",
+        "sha256": "C8AAC2FF67C0F30907DE4F3199F01EC627A832C178894E358A8A802C0A51372C"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-small-125pct-simulated.png",
+        "sha256": "41CD5719FED388593CF3925A7C61F01471C3CBA50E3EF1066DCF6CB4A3C7B355"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-small-150pct-simulated.png",
+        "sha256": "8E9136E476EDA2CE5ECCDEFE3B0127A10C32B6D9FCADDD6356EFDC8F2AB870CC"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/main-Light-small-200pct-simulated.png",
+        "sha256": "9F6A31A67EAE2CF1236184380418DA8AF2F794BBAB6853430C4986AAF3D361F9"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-compact-min.png",
+        "sha256": "5753ACD47DF0692449C31625949E6C35FA7562813B8D681A2CFF70786C0DCDE8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-compact-normal.png",
+        "sha256": "3B5F71FA2D3B8048B97836684998ECEA4E6BF3C41F59DCEF17ECE9C786569C40"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-expanded-normal.png",
+        "sha256": "1D741AE94780C6CE69E2B11EAE77E9E6B2F811A417CB5C3B7F70D6DFBE949910"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-tall-expanded.png",
+        "sha256": "4DF59E98CF0C76297AE49A2FE21C0D763890BCE8AC029D4345FDC8ADBC532C2C"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-wide-constrained.png",
+        "sha256": "FFFBFCDD58AEC9237467D41C62C2C0F828B2393136AA7F04828821B23AE29872"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/matrix-wide.png",
+        "sha256": "388518E57FC270B9E9537A7091074EFDA1BE0411786903D7FAF8E325832F0027"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/sentence-render-frames.json",
+        "sha256": "47042F4501713017D33012871C453D4DEFB21C6B20954B6EF203201AB186491F"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/sentence-visibility.json",
+        "sha256": "631E948C4ECF51FD1F54B7B130DBC16F56C052B65D884A73EB5F68717376B57A"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-normal-100pct-simulated.png",
+        "sha256": "80566F4CF263007EDF15694DBD6829D23D0CFDB1469CEAC20525562109021678"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-normal-125pct-simulated.png",
+        "sha256": "17EF71DBA040E3E3BAE3D327C8E9640628FD042FA5A7194EC83D369F056711B9"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-normal-150pct-simulated.png",
+        "sha256": "EEFE69EFB5557BA768D6E2F5FA3E5C287112C56D283243632791FD6246D7193A"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-normal-200pct-simulated.png",
+        "sha256": "238213A2634D7FAA65C72954E6B00F5A6D95B1839913AD4673912EB394BF0DE3"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-small-100pct-simulated.png",
+        "sha256": "4D27C642B85E6B2751DEF3BE4FEA3E7B4DCF55E760F1F41DB942D79D8AF4913C"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-small-125pct-simulated.png",
+        "sha256": "D9F0DC0700E62E4071C439A423051180261FF3557778C0ECFC42469AE6764FED"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-small-150pct-simulated.png",
+        "sha256": "D6DF3963DABA963DD81584E0BE2C7A8CDFC3FAAEC8CEC2BEF3E044BFFDF8D094"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Dark-small-200pct-simulated.png",
+        "sha256": "CBD76DF56B73A46867FCCDD47BF3958B0BA567DA352A50888A5073D44BB7FA67"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-normal-100pct-simulated.png",
+        "sha256": "6859495D315E16C738D9D3DD612BEC5AC6E7D52FA92DD408A5283CFEBAEE1C1F"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-normal-125pct-simulated.png",
+        "sha256": "88B784CB6F9B4A51100BF59FD5A463A3338CCC1C5DF0658A5BB36455C3D19FA8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-normal-150pct-simulated.png",
+        "sha256": "1EA779823922EBF77F2256DE124932C11D6C0797DEEB8888C29395E5F1D07945"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-normal-200pct-simulated.png",
+        "sha256": "88A1B8741F233FA5CD87EE0F5A42936BF74DF42272BEFA808735970A6328710E"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-small-100pct-simulated.png",
+        "sha256": "94CFB550A78923DD0AF4D4893F08452E0A829BB4D9598BF2013B023701D59DBC"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-small-125pct-simulated.png",
+        "sha256": "E5A795DFFFF9B4627A510A7D4F8CEA228B9B8D6CE06FFB0AC73E8C57C3EC3C5F"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-small-150pct-simulated.png",
+        "sha256": "83652FD0DA5541F344770B06B345D54FF4AD9A1712E4ACDCCDD7154CBFCFE069"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-Light-small-200pct-simulated.png",
+        "sha256": "23B6A67D0B16DB4087BBEA8FEFAF7DACFC370ADF7AE6D92F1507200F1ED1116F"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/settings-provider-dark.png",
+        "sha256": "6E6B9E6017A3BC8852DAA4D5F8D385ED8F27641158DE2AB2749DFAF42A4BF438"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/sticky-wpf-frames.json",
+        "sha256": "82C62C16363B93D9A5211DF6421313701F4FF9A415A2DA4308F8DC8C59F26896"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/desktop-smoke/window-matrix.json",
+        "sha256": "BD919001B9F745D1DBD0D7201C16AD7710DFDB58F58F18251126B5876D72BDA8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Desktop.Smoke.log",
+        "sha256": "B7C346B7237D898FDB0131E5FAB6EF7185822CE10CCC6AB2502F2B7BA94D79D8"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Diagnostics.log",
+        "sha256": "50487E894C7CE35C666B99F2231FBF74DA9671856CC701157A2AB775DB5D0A4E"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Domestic.Offline.log",
+        "sha256": "76D2111664250D52F494DA64A1B464EADD6B80C6F328672F12D6940990C0ABF5"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Domestic.Tests.log",
+        "sha256": "79AC7561CF9E9323AC304FBF7EF2162F2FF5DA6A9DB2FE2262DF4003D8A0546B"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/IndependentAcceptance.log",
+        "sha256": "0F7A8D1090F45E67442604CC8259C2D951609F32435B060271FC6AFA030E2043"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Language.Tests.log",
+        "sha256": "B3C0AD1BCDB438ED10A07AB503496E4E898C753F6476990FBC6F6DE015B1D7BC"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Providers.Multi.Localhost.log",
+        "sha256": "1CC01D093D95E63BA1A93F30538DB5CC3F392ACE9ED71257B061A6749E8D86A3"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Providers.Multi.Tests.log",
+        "sha256": "D746EF86DDB4187B7CB8EE62D1BD5ADFED1B38333B79A1893A4466C2E7530724"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Providers.Tests.log",
+        "sha256": "E7FB857C63BCB41BEDAB421FDE33DC4DD6CEFC05A1FBF040CE098C8B1165A818"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Quality.Tests.log",
+        "sha256": "13907D54E56B26ECC4E65A205AB78957B4A015F8F4C5E4CE160467701EB8E942"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Solution.Build.log",
+        "sha256": "B172D434ED729912102A566798E65261A34FAF263DE178DF8644D6CFBF0A611F"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/summary.json",
+        "sha256": "EC18F5FEBCBF6FAFFE3ECED45221ED3EEC7560A52FE8F5B4FDC65D1775C9BBAB"
+      },
+      {
+        "path": "artifacts/phase56-closeout/automation/Windows.Tests.log",
+        "sha256": "21FE779953F304DCDAD4C4AB96007B716A05CEA2A388CC43843C14162D5743BF"
+      },
+      {
+        "path": "artifacts/phase56-closeout/concurrency.json",
+        "sha256": "0539DE2518EEFAE8A02A2728E4A0E8A04AEE1265C40C8E7AA21034EABB2F0BE5"
+      }
+    ]
+  },
+  "lineEndingPolicy": "Existing core.autocrlf=true. workingTreeSHA256 hashes measured raw bytes; gitBlobContentSHA256 and normalizedContentSHA256 hash LF-normalized text, preserving PNG bytes. No source or evidence line-ending rewrite. Cross-platform raw historical checksums may differ after Git checkout; use normalized fingerprints to distinguish newline conversion from content drift.",
+  "stagedWhitespaceCheck": {
+    "defaultCommand": "git diff --cached --check",
+    "exitCode": 2,
+    "warningCount": 32,
+    "onlyWarnings": "Original raw evidence log files contain a blank line at EOF; retained without trimming.",
+    "otherRulesCommand": "git -c core.whitespace=-blank-at-eof diff --cached --check",
+    "otherRulesExitCode": 0,
+    "repositoryConfigurationChanged": false
+  },
+  "review": {
+    "physicalLeaseAndReservationFixesPreserved": true,
+    "fourRegressionsRegisteredOnceInDefaultCoreRunner": true,
+    "unexpectedPendingFiles": [],
+    "generatedCommitCandidates": [],
+    "duplicateRegressionRegistrations": [],
+    "productionDebugHooks": [],
+    "historicalSnapshotsIntentionallyRetained": true
+  },
+  "decision": "CONDITIONAL PASS; not unconditional merge authorization",
+  "remainingRisks": [
+    "Five Manual Verification Required items remain unchecked.",
+    "Concurrency contract and availability/cache behavior differences require explicit acceptance.",
+    "Per-instance physical limits are 2 total and configured revisions; cross-instance process limit remains 16.",
+    "Uncooperative providers can retain physical capacity indefinitely; remote server request lifetime is not established."
+  ],
+  "prohibitedOperationsPerformed": []
+}

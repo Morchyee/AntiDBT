@@ -1,0 +1,212 @@
+[
+  {
+    "iteration": 1,
+    "scenario": "cache-and-session-context",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "cancel-pending-active-and-queued",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "cancel-pending-cache-lifetime",
+    "equal": false
+  },
+  {
+    "iteration": 1,
+    "scenario": "cancel-segment-and-session-switch",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "clear-recreate-same-identity",
+    "equal": false
+  },
+  {
+    "iteration": 1,
+    "scenario": "context-order-long-and-disabled-revision",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "error-authentication",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "error-empty",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "error-generic",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "error-rate-limit",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "error-timeout",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "final-preempts-interim",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "legacy-segmentation-stream",
+    "equal": true
+  },
+  {
+    "iteration": 1,
+    "scenario": "two-slots-final-priority",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "cache-and-session-context",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "cancel-pending-active-and-queued",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "cancel-pending-cache-lifetime",
+    "equal": false
+  },
+  {
+    "iteration": 2,
+    "scenario": "cancel-segment-and-session-switch",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "clear-recreate-same-identity",
+    "equal": false
+  },
+  {
+    "iteration": 2,
+    "scenario": "context-order-long-and-disabled-revision",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "error-authentication",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "error-empty",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "error-generic",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "error-rate-limit",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "error-timeout",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "final-preempts-interim",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "legacy-segmentation-stream",
+    "equal": true
+  },
+  {
+    "iteration": 2,
+    "scenario": "two-slots-final-priority",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "cache-and-session-context",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "cancel-pending-active-and-queued",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "cancel-pending-cache-lifetime",
+    "equal": false
+  },
+  {
+    "iteration": 3,
+    "scenario": "cancel-segment-and-session-switch",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "clear-recreate-same-identity",
+    "equal": false
+  },
+  {
+    "iteration": 3,
+    "scenario": "context-order-long-and-disabled-revision",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "error-authentication",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "error-empty",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "error-generic",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "error-rate-limit",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "error-timeout",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "final-preempts-interim",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "legacy-segmentation-stream",
+    "equal": true
+  },
+  {
+    "iteration": 3,
+    "scenario": "two-slots-final-priority",
+    "equal": true
+  }
+]

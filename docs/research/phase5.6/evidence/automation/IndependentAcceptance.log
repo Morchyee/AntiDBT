@@ -1,0 +1,67 @@
+{
+  "total": 12,
+  "failed": 0,
+  "results": [
+    {
+      "name": "ring-reference-100000-operations",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "ring-invalid-operations-preserve-state",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "pcm-rates-widths-fragment-alignment",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "pcm-large-output-rejected-before-writing",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "store-order-old-edits-ties-session-retain",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "scheduler-clear-recreate-same-revision-source-version",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "memory-hard-character-budget-single-oversized-pair",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "memory-source-update-during-translation-notification",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "context-snapshot-is-actually-immutable",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "context-off-restores-legacy-unbounded-input",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "revision-quota-counts-all-finals",
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "wpf-control-template-rebuild-invalidates-cache",
+      "passed": true,
+      "error": null
+    }
+  ]
+}
+

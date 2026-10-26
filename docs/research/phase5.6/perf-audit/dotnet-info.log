@@ -1,0 +1,47 @@
+.NET SDK:
+ Version:           10.0.402
+ Commit:            a8dd0577c5
+ Workload version:  10.0.400-manifests.da132f47
+ MSBuild version:   18.9.15+a8dd0577c
+
+Φ┐ÉΦíîµù╢τÄ»σóâ:
+ OS Name:     Windows
+ OS Version:  10.0.26300
+ OS Platform: Windows
+ RID:         win-x64
+ Base Path:   C:\Program Files\dotnet\sdk\10.0.402\
+
+σ╖▓σ«ëΦúà .NET σ╖ÑΣ╜£Φ┤ƒΦ╜╜:
+µ▓íµ£ëΦªüµÿ╛τñ║τÜäσ╖▓σ«ëΦúàσ╖ÑΣ╜£Φ┤ƒΦ╜╜πÇé
+σ╖▓Θàìτ╜«Σ╕║σ£¿σ«ëΦúàµû░µ╕àσìòµù╢Σ╜┐τö¿ workload setsπÇé
+µ£¬σ«ëΦúàΣ╗╗Σ╜ò workload setsπÇéΦ┐ÉΦíî ΓÇ£dotnet workload restoreΓÇ¥ Σ╗Ñσ«ëΦúàσ╖ÑΣ╜£Φ┤ƒΦ╜╜Θ¢åπÇé
+
+Host:
+  Version:      10.0.13
+  Architecture: x64
+  Commit:       4099f83977
+
+.NET SDKs installed:
+  10.0.402 [C:\Program Files\dotnet\sdk]
+
+.NET runtimes installed:
+  Microsoft.AspNetCore.App 10.0.13 [C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App]
+  Microsoft.NETCore.App 8.0.30 [C:\Program Files\dotnet\shared\Microsoft.NETCore.App]
+  Microsoft.NETCore.App 10.0.13 [C:\Program Files\dotnet\shared\Microsoft.NETCore.App]
+  Microsoft.WindowsDesktop.App 8.0.30 [C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App]
+  Microsoft.WindowsDesktop.App 10.0.13 [C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App]
+
+Other architectures found:
+  None
+
+Environment variables:
+  Not set
+
+global.json file:
+  E:\AntiDBT-OC\global.json
+
+Learn more:
+  https://aka.ms/dotnet/info
+
+Download .NET:
+  https://aka.ms/dotnet/download

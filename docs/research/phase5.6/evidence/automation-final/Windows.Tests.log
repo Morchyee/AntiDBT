@@ -1,0 +1,24 @@
+PASS rate-and-callback-invariance
+PASS downmix-clipping-pcm-widths
+PASS ring-overflow-tail-and-alignment
+PASS bounded-channel-drops-oldest
+PASS dpapi-roundtrip-no-plaintext-and-recovery
+PASS wave-tail-timing-disposal-cancellation
+PASS review-lifecycle-start-after-dispose
+PASS review-wave-unsupported-reader-release
+PASS review-ring-overflow-clock
+PASS review-delayed-capture-stop-and-cancel
+PASS review-capture-error-and-concurrent-disposal
+PASS review-settings-cleanup-gate-release
+PASS review-44100-and-signed-pcm-vectors
+PASS review-settings-version-and-ciphertext
+PASS review-concurrent-start-dispose
+PASS phase3-all-profile-secrets-encrypted-and-delete-isolated
+PASS phase3-v1-migration-retains-credentials-and-display
+PASS phase3-tampered-credential-host-binding-refused
+PASS phase3-selected-profile-tamper-never-substitutes-other-key
+PASS phase4-language-theme-consent-and-all-MT-secret-roundtrip
+PASS phase4-source-upgrade-and-provider-switch-retain-invalid-choice
+PASS phase5.6-t3-glossary-and-context-budget-roundtrip
+PASS phase5.6-t6-pcmring-block-copy-and-converter-throughput
+

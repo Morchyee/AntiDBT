@@ -3,7 +3,9 @@
 **审查工程师**：独立代码审查工程师 / Windows 并发与性能审计员  
 **审查日期**：2026-10-26  
 **审查基准代码**：`experiment/phase5.6-independent-fixes` (包含 T1~T6 核心提交序列 `155cf38` ~ `76ebbee` 以及修复提交 `efc9cac`、`ee849ed`)  
-**状态结论**：**条件性批准 (CONDITIONAL ACCEPT) —— 必须携带独立修复提交后方可合入发布版本**
+**状态结论**：**历史验收结论已被最终合并门禁复核取代，不能作为当前合并/发布授权。**
+
+> 最终复核见 [FINAL-MERGE-GATE.md](FINAL-MERGE-GATE.md)。`ee849ed` 修复了同一 Job 的逻辑双减，但未约束忽略取消的 Provider 实际在途并发；最终同一脚本发现额外的物理配额穿透及登记前取消竞态。下文历史 571 项测试和发布建议不代表本轮独立复核结论。性能与关闭开关兼容性部分已按双版本实验修正。
 
 ---
 
@@ -27,14 +29,14 @@
   在前期审计中，发现调度器在锁外快照校验后到 `store.ApplyTranslation` 入锁写入之间存在微秒级竞态窗口。修复方案通过扩展 `SubtitleStore.ApplyContextualRevision`，将 `ValidateRevisionEligibility` 校验谓词无缝下沉至 `SubtitleStore._sync` 锁内执行，使资格审查与状态写入被完全收敛在单一临界区内，竞态窗口压缩至 0 纳秒。
 - **DisplayGroup 原子合并与独立译文退役**：
   `TryPrepareTranslationDisplayGroup` 颁发单调自增的 `attemptId` 并打标 `PendingDisplayGroupAttempt`。`AssignTranslationDisplayGroup` 要求全体成员必须连续、未受篡改、版本未漂移且未全量就绪。当后续所有成员的单句精确翻译均到达后，`UpdateTranslation` 触发原子退役，将 DisplayGroup 抹除并平滑交接给单句译文，保持 UI 帧级一致、无闪烁。
-- **★ 本次独立审计新发现的重大并发漏洞 (F-IND-09) 与根治**：
+- **F-IND-09：逻辑双减修复；不等于实际 Provider 并发安全**：
   - **缺陷定位**：`src/AntiDbt.Core/TranslationScheduler.cs:1069`
   - **严重级别**：**High (并发配额穿透)**
   - **根因分析**：在 `CancelSegment` 中，原逻辑检测到取消目标包含回修任务时，执行了 `activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1)`；而与此同时，正在执行的异步任务 `ProcessContextualRevisionAsync` / `ProcessDisplayGroupRevisionAsync` 在捕获 `OperationCanceledException` 退出时，其 `finally` 块中**再次无条件执行了递减操作**。
   - **时序攻击后果**：当配置 `MaxConcurrentContextualRevisions = 2` 时，若 Revision 1 与 Revision 2 正在并发执行，此时调用 `CancelSegment` 取消 Revision 1，`activeConcurrentRevisions` 首先被减为 1；随后 Revision 1 的后台任务 unwinding 进入 `finally`，将其再次减为 0！此时 Revision 2 仍在运行，但调度器误认为活跃回修数为 0，导致后续并发调度门禁失效，允许 Revision 3 与 Revision 4 同时涌入，导致实际并发回修数达到 3（突破配置上限 2）。
-  - **验证证据**：编写确定性时序测试 `T5/CancelSegment_DoesNotDoubleDecrementRevisionSlot`，在未修复前精准复现断言失败：
-    `DOUBLE DECREMENT DETECTED: ActiveConcurrentRevisions is 0 but rev2 is still running!`。
-  - **修复实现 (Commit `ee849ed`)**：在内部 `Job` 中引入 CAS 释放原语 `TryReleaseRevisionSlot()`（基于 `Interlocked.Exchange`）。无论是由 `CancelSegment`、`Schedule` 抢占、`CancelPendingLocked` 还是任务自身 `finally` 触发，该任务持有的 revision slot 保证在全生命周期内**严格且仅被递减释放一次**。修复后测试 100% 绿灯。
+  - **最终复核证据**：旧测试含 `Task.Delay(100)`，不能以此单独声称确定性。最终门禁改用同一同步门禁脚本，`efc9cac` 100/100 触发逻辑双减，`ee849ed` 100/100 通过该计数断言。
+  - **修复范围 (Commit `ee849ed`)**：`TryReleaseRevisionSlot()` 用 `Interlocked.Exchange` 原子读改写，保证同一 Job 的释放标记仅第一次返回 true；它不是 CompareExchange/CAS，也不保证每个尚未登记的配额都已有 Job 所有者。
+  - **撤销“实际并发已根治”推论**：当取消只结束 `WaitAsync(token)`、Provider Task 仍被门禁阻塞时，`ee849ed` 每实例实际请求可达 4（调度槽上限 2），实际回修可达 2（配置 1）；两个场景各 100/100 重现。另有登记前 CancelPending 清零竞态。最小修复、原始结果与边界以最终门禁报告为准。
 
 ---
 
@@ -102,38 +104,63 @@
 
 ### 6. 新增功能关闭时的向下兼容性与行为回滚
 
-审计逐项验证了全部特性开关关闭（`EnableContextAwareTranslation = false`, `EnableContextualRevision = false`, `EnableSessionMemory = false`, `EnableSemanticBoundaries = false`）时的系统行为：
+2026-10-26 独立复核使用同一隔离 C# harness，分别编译并实际运行 `v0.5.5`（`7b88afaa954182ad716919ac8872baa813e7bbb3`）与当前工作树（HEAD `f2e5caa9509ee07c79d4b8e9cab76e14e18391d5`；实际源文件 SHA256 见 `evidence/compatibility/metadata.json`）。关闭 `EnableContextAwareTranslation`、`EnableContextualRevision`、`EnableSessionMemory`、`EnableSemanticBoundaries`，并显式关闭 `EnableAdaptiveEnergy`；历史版本不存在的新增开关不注入。术语表保持默认空表。
 
-| 特性开关 | 关闭状态实测表现 | 是否恢复 v0.5.5 旧行为 |
-| :--- | :--- | :---: |
-| `EnableContextAwareTranslation` | 调度器显式进入 `SelectLegacyContext` 分支，传递原样未截断、无 1200 字符限制的前文，`lookahead` 置为 null，跳过语义停顿等待 | **是** (F-IND-06 修复保障) |
-| `EnableContextualRevision` | `TryTriggerContextualRevision` 入口直接提前返回，绝不发起任何回修请求与 DisplayGroup 组合 | **是** |
-| `EnableSessionMemory` | 调度前后完全跳过 `memory.InvalidateSegment` 与 `memory.RecordBilingual`，内存维持 0 记录 | **是** |
-| `EnableSemanticBoundaries` | `StreamingSentenceManager` 跳过 `PhraseBoundaryEvaluator`，完全恢复空格分词与硬超时标点分割逻辑 | **是** |
+复现：`pwsh -NoProfile -File docs/research/phase5.6/evidence/compatibility-harness/Run-Compatibility.ps1 -BaselineRoot E:/AntiDBT-OC-compat-v055 -Repetitions 3`。历史源码由 `git worktree add --detach E:/AntiDBT-OC-compat-v055 v0.5.5` 提取，不切换当前分支。脚本只构建隔离实验，不代表全仓验证。
 
-结论：**当特性开关全部关闭时，核心业务逻辑 100% 恢复 v0.5.5 稳定行为，满足零回归与平滑回滚要求。**
+| 范围 | 双版本观测 | 结论边界 |
+| :--- | :--- | :--- |
+| 文本顺序、上下文与关闭回修 | 1306 字符前文完整保留；相同时间戳按 ID 排序；排除未来句与 Interim；未截断前文；2 次普通请求且 lookahead 均为空、无 DisplayGroup；350ms debounce 配置下 `wait-for-lookahead` 事件为 0；当前会话记忆保持空 | 该输入脚本等价，不外推任意文本/全部配置 |
+| 调度与取消 | 两个在途槽位，排队 Final 优先，调用次序 `s0,s1,s3,s2`；Final 抢占 Interim 后旧响应不覆盖；`CancelSegment`、`CancelPending` 的在途与排队任务取消、保留历史会话切换相符 | 已验证有限事件交错，不证明所有竞态 |
+| 错误处理 | 通用异常、空响应、鉴权错误、限流、1 秒真实超时的请求数、字幕错误和 Error 事件相符 | 可控 Provider smoke，不是真实远端 API 兼容性 |
+| 旧分句分支 | 11 次流式 Observe 的 silence、punctuation、stable-boundary、native-endpoint、input-finished、文本/时间/批次输出相符（随机 SegmentId 仅按出现顺序归一化） | 未覆盖全部语言、硬时长分割或真实音频；AdaptiveEnergy 只关闭，未进行音频链路对比 |
+| 清空后同身份重建 | 基线 Provider 调用 1 次，`new.` 被旧译文 `OLD` 写入；当前调用 2 次，正确落盘 `NEW` | **明确差异：安全修复，不应恢复旧缺陷** |
+| CancelPending 后缓存生命周期 | 基线重复请求命中取消前缓存（1 次 Provider 调用）；当前清缓存（2 次），最终字幕相同 | **明确差异：请求数量/潜在计费不同，须显式接受，不能宣称零行为差异** |
+
+两版各 14 个场景 × 3 轮，均为 `failures=0`；每轮 12 个场景归一化观测相同、2 个场景存在上述差异。证据为 `evidence/compatibility/{baseline,current}-{1,2,3}.json`、构建/运行日志、`comparison.json` 和 `SHA256SUMS.txt`。3 轮各版本 JSON 文件字节哈希分别稳定为基线 `02087631b58d925abc4e4f06cebc671df1a9e3a9af8d99bf1ed3c8a7550ec118`、当前 `a6e75f7757f77a8cad23701131bc23cb36b5a2cf420aa4e71ad4d5ad0156732c`。
+
+结论：**撤销原“全部关闭即完整恢复旧行为/零回归”的绝对断言。仅上述脚本覆盖范围获得证据；两项差异已保留，不以测试成功掩盖行为不等价。** 开关关闭时没有回修任务被创建，故不把“回修在途取消”视作已验证；启用功能的回修取消应由并发专项覆盖。真实 WPF UI、DPI、窗口、字幕可视表现及真人操作全部仍为 **Manual Verification Required**。
 
 ---
 
 ## 二、性能优化多轮实测与统计口径
 
-所有性能测试均在相同硬件、相同运行环境（.NET 10.0.13, Windows 10 x64, 28 Cores）、相同测试数据集（输入随机种子固定为 5606，输入 PCM SHA256 为 `64F13190...`）下开展，并执行 3 轮预热 + 9 轮独立测量，消除 JIT 与 GC 偶发毛刺。
+本节已撤回原无前后双版本原始统计支撑的“提升约 200%”、旧耗时/分配数值及截断哈希。下列数据来自本次真实源码对照实验，而非旧报告或手写近似基线。
 
-### 1. 核心优化项性能数据对比
+### 1. 源码、环境与复现
 
-| 优化项目 | 优化前机制 | 优化后机制 | P50 耗时 | 算术均值 | 线程分配内存 | 统计性能提升 |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **PcmRing 连续高频读写**<br>(10,000 次操作 / 3.84KB 包) | 逐字节循环<br>+ 2次取模/字节 | `Span.CopyTo`<br>双段块拷贝 | **11.82 ms** | 11.45 ms | 39.28 MB (测试输入分配) | **CPU 指令开销消除取模与跳转** |
-| **StreamingPcmConverter**<br>(2,000 次 48k双声道转换) | 每次分配 `MemoryStream`<br>+ `ToArray()` | 单定长数组预分配<br>+ 原地填充 | **395.29 ms** | 390.80 ms | 10.40 MB | **完全消除内部流扩容与二次内存分配** |
-| **SubtitleStore 长会话更新**<br>(2000 底量 + 1000 次原地更新) | 每条更新无条件<br>$O(N \log N)$ 快速排序 | 邻居单调性检查<br>$O(1)$ 快速就地覆盖 | **93.32 ms** | 92.68 ms | 1.82 MB | **单条更新仅 0.09 ms (提升约 200%)** |
+- 优化前：T6 直接前驱 `d1f38a60956ae41ece920272d2d7b6725d19e98a`。优化提交：`76ebbeed7fdaf364c4a7c336e9679a12ad6f4d59`。优化后：HEAD `f2e5caa9509ee07c79d4b8e9cab76e14e18391d5` 对应工作树的逐文件字节快照；各文件 SHA256 见 `perf-audit/source-manifest.json`。后版也包含 `efc9cac` 的输出大小保护，故结果是“优化前至当前”的比较，不能把每个差值精确归因于单次改动。
+- 隔离工具：`tests/AntiDbt.Phase56.Perf/`，未加入 solution。由 Git 导出前版完整 Core 源文件及 `AudioSources.cs`，后版复制真实工作树同名文件，编译为双程序集并用 `extern alias` 调用；不改写被测实现。
+- 命令：`pwsh -NoProfile -File tests/AntiDbt.Phase56.Perf/Run-PerfAudit.ps1`。本次隔离 Release 构建 **0 警告、0 错误**，运行成功。
+- 同一进程、Windows `10.0.26300` x64、.NET `10.0.13`、SDK `10.0.402`、28 个逻辑处理器、Workstation GC。两版均关闭 TieredCompilation/PGO，每项每版 **3 轮预热 + 15 轮测量**，逐轮交替先后顺序；准备数据和状态、强制 GC、结果核验均不计时。未固定 CPU/隔离系统负载，不能声称消除了调度、温度和 GC 影响。
+- 时间单位均为 ms；P50/P95 用 nearest-rank，stddev 为总体标准差。15 轮时 P95 实际取最大观测值。分配为同步调用线程 `GC.GetAllocatedBytesForCurrentThread` 与全进程 `GC.GetTotalAllocatedBytes(true)` 的托管分配增量均值（字节），不等于常驻内存/原生分配；包含被测结果数组、诊断事件和驱动委托，不含准备输入。
 
-### 2. 音频重采样确定性哈希核验
+### 2. 真实双版本统计
 
-对 18 种音频参数组合进行了全局 SHA256 指纹校验，所有重采样输出字节完全一致：
-- 8,000 Hz (16/24/32-bit): `E3C26A0C...` / `768E3C0C...` / `4959FFC5...`
-- 16,000 Hz (16/24/32-bit): `E0E46E64...` / `FE3F8C7D...` / `9EC3A289...`
-- 44,100 Hz (16/24/32-bit): `879DFABF...` / `69C61F38...` / `8FC9D06E...`
-- 48,000 Hz (16/24/32-bit): `1FE92391...` / `5177AD57...` / `EFD4C738...`
+共同音频包为种子 5606 生成的 3,840 字节，SHA256：`FC62CF954AC1F14F5A56524363442776FB6F967DCF52D0D7F03BA0B12C883761`。Ring 容量 640,000、预填 638,080 字节，每轮 10,000 次写+读：正常场景每次读 3,840 字节，覆盖场景读 1,920 字节。转换每轮 2,000 包，48 kHz / 16-bit / stereo。Store 每轮预建 2,000 行（计时外），计时内 1,000 次调用：已有行 revision 1→2、时序追加，或逆时序插入（时间 1,999→1,000 秒）；MaxHistory=10,000，未订阅 Changed。
+
+| 场景 | 版本 | P50 | P95 | mean | stddev | 线程分配 B | 全进程分配 B |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ring 读写 | 前 | 234.1368 | 271.4074 | 236.7955 | 16.7623 | 38,640,128 | 38,641,472 |
+| Ring 读写 | 后 | 10.2830 | 11.3159 | 10.0253 | 0.9832 | 38,640,128 | 38,641,584 |
+| Ring 持续覆盖 | 前 | 312.7659 | 365.5587 | 308.9761 | 41.1767 | 19,440,128 | 19,440,912 |
+| Ring 持续覆盖 | 后 | 7.5900 | 21.6002 | 8.1657 | 3.8114 | 19,440,128 | 19,441,340.8 |
+| PCM converter | 前 | 54.4793 | 73.2626 | 54.9816 | 8.7246 | 12,912,064 | 12,913,296 |
+| PCM converter | 后 | 47.1127 | 59.7851 | 45.3963 | 6.6635 | 10,400,064 | 10,401,184 |
+| Store 已有行更新 | 前 | 195.7454 | 297.2359 | 199.5128 | 34.9185 | 544,000 | 545,232 |
+| Store 已有行更新 | 后 | 7.1681 | 10.9361 | 7.5564 | 1.7795 | 544,000 | 545,120 |
+| Store 时序追加 | 前 | 271.4938 | 317.3053 | 273.6678 | 24.9115 | 496,792 | 498,136 |
+| Store 时序追加 | 后 | 34.7047 | 38.9406 | 33.9735 | 3.9987 | 496,792 | 497,912 |
+| Store 逆序插入 | 前 | 316.7896 | 385.5901 | 317.0534 | 28.2017 | 496,792 | 498,360 |
+| Store 逆序插入 | 后 | 314.5687 | 333.9518 | 308.8669 | 19.8901 | 496,792 | 498,360 |
+
+结论限于上述工作负载：Ring 块拷贝和 Store 有序快速路径有显著观测差异；Store 逆序插入仍进入全量排序，不能推广相同收益。邻居比较是 O(1)，但整个 ApplySource 仍有 FindIndex 等线性工作，不能称整个更新为 O(1)。Converter 本次分配下降，但当前源码仍分配拼接输入、输出上界数组及裁剪输出（`output[..outPos]`），原“完全消除二次内存分配”不成立。没有作置信区间/显著性检验，不把这些数字当成生产延迟、UI 性能或端到端 ASR 改善。
+
+### 3. 一致性与证据范围
+
+运行前 **31 组前后比较通过**：4 种 Ring 容量各 1,000 次随机写/读（含覆盖与环绕）、24 种 PCM 参数组合（8/16/44.1/48 kHz × 16/24/32-bit × mono/stereo）的碎片输入前后逐字节比较及后版整包/碎片一致性、3 种 Store 场景最终行序/文本/revision/时间比较。完整输入/输出哈希见 `perf-audit/parity.json`；不声称覆盖 float、全部声道数、异常/超大输入或所有 Store 状态。
+
+本次原始证据保存在 `docs/research/phase5.6/perf-audit/`：`source-manifest.json`、`dotnet-info.log`、`build.log`、`environment.json`、`parity.json`、`run.log`、`raw-samples.json`、`raw-samples.csv`、`summary.json`。保留所有 180 条测量样本，无剔除异常点；本节不替代全仓测试或真实音频质量验收。
 
 ---
 
@@ -217,7 +244,7 @@
 - **`efc9cac`**：`fix(phase5.6): resolve 8 independent acceptance audit issues and eliminate TOCTOU race`  
   *审计结论*：彻底修复 F-IND-01 至 F-IND-08，消除了检查-提交 TOCTOU 竞态窗口，引入独立验收工程 `AntiDbt.IndependentAcceptance`，**强力批准合并**。
 - **`ee849ed`**：`fix(phase5.6): eliminate activeConcurrentRevisions double decrement on revision cancellation`  
-  *审计结论*：彻底修复 F-IND-09，通过 `TryReleaseRevisionSlot` 原语保证单次递减，消除回修并发计数漂移，补充回归测试，**强力批准合并**。
+  *最终复核修正*：仅证实逻辑双减修复；实际 Provider 并发与未登记配额仍有问题，禁止仅凭该提交及历史测试总数批准合并。参见 `FINAL-MERGE-GATE.md`。
 
 ---
 

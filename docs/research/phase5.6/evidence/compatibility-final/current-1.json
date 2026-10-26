@@ -1,0 +1,818 @@
+{
+  "scenarios": {
+    "cache-and-session-context": {
+      "calls": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "Text": "repeat.",
+          "context": [],
+          "Lookahead": null
+        }
+      ],
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "repeat.",
+          "TranslationText": "cached",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "cached",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "cached",
+          "grouped": false
+        },
+        {
+          "SessionId": 2,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "repeat.",
+          "TranslationText": "cached",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "cached",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "cached",
+          "grouped": false
+        }
+      ]
+    },
+    "cancel-pending-active-and-queued": {
+      "calls": [
+        "a",
+        "b"
+      ],
+      "cancellations": 2,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "a",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "b",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 1,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "c",
+          "Revision": 1,
+          "SourceText": "queued.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "cancel-pending-cache-lifetime": {
+      "calls": 2,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "repeat.",
+          "TranslationText": "translated",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "translated",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "translated",
+          "grouped": false
+        },
+        {
+          "SessionId": 2,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "repeat.",
+          "TranslationText": "translated",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "translated",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "translated",
+          "grouped": false
+        }
+      ]
+    },
+    "cancel-segment-and-session-switch": {
+      "calls": [
+        {
+          "SessionId": 1,
+          "SegmentId": "reuse",
+          "Revision": 1,
+          "Text": "old.",
+          "context": [],
+          "Lookahead": null
+        },
+        {
+          "SessionId": 2,
+          "SegmentId": "reuse",
+          "Revision": 1,
+          "Text": "new.",
+          "context": [],
+          "Lookahead": null
+        }
+      ],
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "reuse",
+          "Revision": 1,
+          "SourceText": "old.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 2,
+          "SegmentId": "reuse",
+          "Revision": 1,
+          "SourceText": "new.",
+          "TranslationText": "NEW",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "NEW",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "NEW",
+          "grouped": false
+        }
+      ]
+    },
+    "clear-recreate-same-identity": {
+      "calls": 2,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "reuse",
+          "Revision": 1,
+          "SourceText": "new.",
+          "TranslationText": "NEW",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "NEW",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "NEW",
+          "grouped": false
+        }
+      ]
+    },
+    "context-order-long-and-disabled-revision": {
+      "calls": [
+        {
+          "SessionId": 1,
+          "SegmentId": "target",
+          "Revision": 1,
+          "Text": "we are",
+          "context": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail.",
+            "same time A.",
+            "same time B."
+          ],
+          "Lookahead": null
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "next",
+          "Revision": 1,
+          "Text": "ready.",
+          "context": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail.",
+            "same time A.",
+            "same time B.",
+            "we are"
+          ],
+          "Lookahead": null
+        }
+      ],
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "long",
+          "Revision": 1,
+          "SourceText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "a",
+          "Revision": 1,
+          "SourceText": "same time A.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "b",
+          "Revision": 1,
+          "SourceText": "same time B.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "partial",
+          "Revision": 1,
+          "SourceText": "not final",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": false,
+          "start": 3,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "target",
+          "Revision": 1,
+          "SourceText": "we are",
+          "TranslationText": "T:we are",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T:we are",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 4,
+          "DisplayTranslation": "T:we are",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "next",
+          "Revision": 1,
+          "SourceText": "ready.",
+          "TranslationText": "T:ready.",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T:ready.",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 5,
+          "DisplayTranslation": "T:ready.",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "later",
+          "Revision": 1,
+          "SourceText": "future.",
+          "TranslationText": "",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 20,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ],
+      "memoryEmptyOrAbsent": true,
+      "waitEvents": 0
+    },
+    "error-authentication": {
+      "calls": 1,
+      "errors": [
+        "controlled authentication",
+        "\u7FFB\u8BD1\u670D\u52A1\u914D\u7F6E\u5F02\u5E38 (Authentication)\uFF0C\u8BF7\u68C0\u67E5\u914D\u7F6E"
+      ],
+      "terminal": "Authentication",
+      "cooldown": false,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": "controlled authentication",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u914D\u7F6E\u5F02\u5E38 (Authentication)\uFF0C\u8BF7\u68C0\u67E5\u914D\u7F6E",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "error-empty": {
+      "calls": 2,
+      "errors": [
+        "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u5BC6\u94A5\u3001\u6743\u9650\u3001\u914D\u989D\u548C\u7F51\u7EDC",
+        "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u5BC6\u94A5\u3001\u6743\u9650\u3001\u914D\u989D\u548C\u7F51\u7EDC"
+      ],
+      "terminal": null,
+      "cooldown": false,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "error-generic": {
+      "calls": 2,
+      "errors": [
+        "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u5BC6\u94A5\u3001\u6743\u9650\u3001\u914D\u989D\u548C\u7F51\u7EDC",
+        "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u5BC6\u94A5\u3001\u6743\u9650\u3001\u914D\u989D\u548C\u7F51\u7EDC"
+      ],
+      "terminal": null,
+      "cooldown": false,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u8C03\u7528\u5931\u8D25",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "error-rate-limit": {
+      "calls": 1,
+      "errors": [
+        "controlled rate limit",
+        "\u7FFB\u8BD1\u670D\u52A1\u9650\u6D41\u51B7\u5374\u4E2D\uFF08\u5269\u4F59 300 \u79D2\uFF09"
+      ],
+      "terminal": null,
+      "cooldown": true,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": "controlled rate limit",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u670D\u52A1\u9650\u6D41\u51B7\u5374\u4E2D\uFF08\u5269\u4F59 300 \u79D2\uFF09",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "error-timeout": {
+      "calls": 2,
+      "errors": [
+        "\u7FFB\u8BD1\u8BF7\u6C42\u8D85\u65F6\uFF0C\u8BF7\u68C0\u67E5\u670D\u52A1\u6216\u91CD\u8BD5",
+        "\u7FFB\u8BD1\u8BF7\u6C42\u8D85\u65F6\uFF0C\u8BF7\u68C0\u67E5\u670D\u52A1\u6216\u91CD\u8BD5"
+      ],
+      "terminal": null,
+      "cooldown": false,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "one",
+          "Revision": 1,
+          "SourceText": "one.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u8BF7\u6C42\u8D85\u65F6",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "two",
+          "Revision": 1,
+          "SourceText": "two.",
+          "TranslationText": "",
+          "TranslationError": "\u7FFB\u8BD1\u8BF7\u6C42\u8D85\u65F6",
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "",
+          "TranslationRevision": 0,
+          "IsFinal": true,
+          "start": 2,
+          "DisplayTranslation": "",
+          "grouped": false
+        }
+      ]
+    },
+    "final-preempts-interim": {
+      "calls": [
+        {
+          "SessionId": 1,
+          "SegmentId": "same",
+          "Revision": 1,
+          "Text": "partial",
+          "context": [],
+          "Lookahead": null
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "same",
+          "Revision": 2,
+          "Text": "complete.",
+          "context": [],
+          "Lookahead": null
+        }
+      ],
+      "cancellationObserved": true,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "same",
+          "Revision": 2,
+          "SourceText": "complete.",
+          "TranslationText": "FINAL",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "FINAL",
+          "TranslationRevision": 2,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "FINAL",
+          "grouped": false
+        }
+      ]
+    },
+    "legacy-segmentation-stream": [
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": [
+          {
+            "id": 0,
+            "Revision": 1,
+            "Text": "we are",
+            "IsFinal": false,
+            "start": 0,
+            "end": 0.2,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": []
+      },
+      {
+        "Boundary": "silence",
+        "ResetRecognizer": true,
+        "results": [
+          {
+            "id": 0,
+            "Revision": 2,
+            "Text": "we are",
+            "IsFinal": true,
+            "start": 0,
+            "end": 1.1,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": [
+          {
+            "id": 1,
+            "Revision": 1,
+            "Text": "hello world.",
+            "IsFinal": false,
+            "start": 1.1,
+            "end": 1.3,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": []
+      },
+      {
+        "Boundary": "punctuation",
+        "ResetRecognizer": true,
+        "results": [
+          {
+            "id": 1,
+            "Revision": 2,
+            "Text": "hello world.",
+            "IsFinal": true,
+            "start": 1.1,
+            "end": 2.2,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": [
+          {
+            "id": 2,
+            "Revision": 1,
+            "Text": "alpha beta gamma delta",
+            "IsFinal": false,
+            "start": 2.2,
+            "end": 4,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": "stable-boundary",
+        "ResetRecognizer": true,
+        "results": [
+          {
+            "id": 2,
+            "Revision": 2,
+            "Text": "alpha beta gamma",
+            "IsFinal": true,
+            "start": 2.2,
+            "end": 7.5,
+            "BatchSize": 2
+          },
+          {
+            "id": 3,
+            "Revision": 1,
+            "Text": "delta",
+            "IsFinal": false,
+            "start": 7.5,
+            "end": 7.5,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": null,
+        "ResetRecognizer": false,
+        "results": [
+          {
+            "id": 3,
+            "Revision": 2,
+            "Text": "deltaepsilon zeta",
+            "IsFinal": false,
+            "start": 7.5,
+            "end": 12,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": "native-endpoint",
+        "ResetRecognizer": true,
+        "results": [
+          {
+            "id": 3,
+            "Revision": 3,
+            "Text": "delta\u7D42\u308F\u308A\u3002",
+            "IsFinal": true,
+            "start": 7.5,
+            "end": 13,
+            "BatchSize": 1
+          }
+        ]
+      },
+      {
+        "Boundary": "input-finished",
+        "ResetRecognizer": true,
+        "results": [
+          {
+            "id": 4,
+            "Revision": 1,
+            "Text": "last",
+            "IsFinal": true,
+            "start": 13,
+            "end": 13.5,
+            "BatchSize": 1
+          }
+        ]
+      }
+    ],
+    "two-slots-final-priority": {
+      "calls": [
+        "s0",
+        "s1",
+        "s3",
+        "s2"
+      ],
+      "maximum": 2,
+      "rows": [
+        {
+          "SessionId": 1,
+          "SegmentId": "s0",
+          "Revision": 1,
+          "SourceText": "first.",
+          "TranslationText": "T0",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T0",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 0,
+          "DisplayTranslation": "T0",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "s1",
+          "Revision": 1,
+          "SourceText": "second.",
+          "TranslationText": "T1",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T1",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 1,
+          "DisplayTranslation": "T1",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "s2",
+          "Revision": 1,
+          "SourceText": "interim",
+          "TranslationText": "T2",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T2",
+          "TranslationRevision": 1,
+          "IsFinal": false,
+          "start": 2,
+          "DisplayTranslation": "T2",
+          "grouped": false
+        },
+        {
+          "SessionId": 1,
+          "SegmentId": "s3",
+          "Revision": 1,
+          "SourceText": "final.",
+          "TranslationText": "T3",
+          "TranslationError": null,
+          "ProvisionalTranslationText": "",
+          "LastVisibleTranslation": "T3",
+          "TranslationRevision": 1,
+          "IsFinal": true,
+          "start": 3,
+          "DisplayTranslation": "T3",
+          "grouped": false
+        }
+      ]
+    }
+  },
+  "failures": []
+}

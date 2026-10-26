@@ -1,0 +1,47 @@
+
+iteration scenario                                 equal
+--------- --------                                 -----
+        1 cache-and-session-context                 True
+        1 cancel-pending-active-and-queued          True
+        1 cancel-pending-cache-lifetime            False
+        1 cancel-segment-and-session-switch         True
+        1 clear-recreate-same-identity             False
+        1 context-order-long-and-disabled-revision  True
+        1 error-authentication                      True
+        1 error-empty                               True
+        1 error-generic                             True
+        1 error-rate-limit                          True
+        1 error-timeout                             True
+        1 final-preempts-interim                    True
+        1 legacy-segmentation-stream                True
+        1 two-slots-final-priority                  True
+        2 cache-and-session-context                 True
+        2 cancel-pending-active-and-queued          True
+        2 cancel-pending-cache-lifetime            False
+        2 cancel-segment-and-session-switch         True
+        2 clear-recreate-same-identity             False
+        2 context-order-long-and-disabled-revision  True
+        2 error-authentication                      True
+        2 error-empty                               True
+        2 error-generic                             True
+        2 error-rate-limit                          True
+        2 error-timeout                             True
+        2 final-preempts-interim                    True
+        2 legacy-segmentation-stream                True
+        2 two-slots-final-priority                  True
+        3 cache-and-session-context                 True
+        3 cancel-pending-active-and-queued          True
+        3 cancel-pending-cache-lifetime            False
+        3 cancel-segment-and-session-switch         True
+        3 clear-recreate-same-identity             False
+        3 context-order-long-and-disabled-revision  True
+        3 error-authentication                      True
+        3 error-empty                               True
+        3 error-generic                             True
+        3 error-rate-limit                          True
+        3 error-timeout                             True
+        3 final-preempts-interim                    True
+        3 legacy-segmentation-stream                True
+        3 two-slots-final-priority                  True
+
+

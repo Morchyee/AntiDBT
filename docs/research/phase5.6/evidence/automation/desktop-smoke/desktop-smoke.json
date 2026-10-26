@@ -1,0 +1,709 @@
+{
+  "at": "2026-10-26T07:37:53.3174363+01:00",
+  "results": [
+    {
+      "name": "unified layout: no per-textbox MaxHeight caps",
+      "pass": true
+    },
+    {
+      "name": "unified layout: textboxes disable internal vertical scrollbars",
+      "pass": true
+    },
+    {
+      "name": "unified layout: textboxes enable text wrapping",
+      "pass": true
+    },
+    {
+      "name": "unified layout: single vertical scroll container exists",
+      "pass": true
+    },
+    {
+      "name": "unified layout: horizontal scrollbar is disabled",
+      "pass": true
+    },
+    {
+      "name": "unified layout: no horizontal scrollable width",
+      "pass": true
+    },
+    {
+      "name": "unified layout: sampled actual render frames during subtitle update",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: width respects MinWidth (\u003E= 520)",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: height respects MinHeight (\u003E= 88)",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: normal width re-wraps text without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: wide layout expands subtitle area",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: wide layout has no horizontal scrollable width",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: normal width re-wraps text without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: wide layout expands subtitle area",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: wide layout has no horizontal scrollable width",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: expanded mode increases history capacity",
+      "pass": true
+    },
+    {
+      "name": "window resize matrix: tall layout stretches history height",
+      "pass": true
+    },
+    {
+      "name": "scroll test: history populated with multiple items",
+      "pass": true
+    },
+    {
+      "name": "scroll test: manual scroll up suspends follow",
+      "pass": true
+    },
+    {
+      "name": "scroll test: translation update preserves manual reading position",
+      "pass": true
+    },
+    {
+      "name": "scroll test: restoring follow scrolls back to bottom",
+      "pass": true
+    },
+    {
+      "name": "source visible before translation",
+      "pass": true
+    },
+    {
+      "name": "pending translation placeholder removed",
+      "pass": true
+    },
+    {
+      "name": "translation visible",
+      "pass": true
+    },
+    {
+      "name": "prefix extension replaces source and retains draft without placeholder",
+      "pass": true
+    },
+    {
+      "name": "incompatible revision retains visible translation",
+      "pass": true
+    },
+    {
+      "name": "sticky translation sampled actual WPF frames",
+      "pass": true
+    },
+    {
+      "name": "sticky translation has no blank WPF frames across compact and expanded",
+      "pass": true
+    },
+    {
+      "name": "revision retains same paragraph instance",
+      "pass": true
+    },
+    {
+      "name": "sticky translation atomically replaced in same paragraph",
+      "pass": true
+    },
+    {
+      "name": "compact long sentence follows its last two lines",
+      "pass": true
+    },
+    {
+      "name": "continuous speech merged into single paragraph without forced newline",
+      "pass": true
+    },
+    {
+      "name": "expanded history bound",
+      "pass": true
+    },
+    {
+      "name": "resize mode is clean CanResize without grip",
+      "pass": true
+    },
+    {
+      "name": "scrollbar style registered in window resources",
+      "pass": true
+    },
+    {
+      "name": "manual upscroll suspends follow",
+      "pass": true
+    },
+    {
+      "name": "new subtitle preserves manual history position",
+      "pass": true
+    },
+    {
+      "name": "returning to bottom resumes follow",
+      "pass": true
+    },
+    {
+      "name": "compact mode scroller active",
+      "pass": true
+    },
+    {
+      "name": "compact mode upscroll suspends follow",
+      "pass": true
+    },
+    {
+      "name": "compact mode returning to bottom resumes follow",
+      "pass": true
+    },
+    {
+      "name": "history stretches to fill available window height without empty void",
+      "pass": true
+    },
+    {
+      "name": "bottom button overlays at bottom-right",
+      "pass": true
+    },
+    {
+      "name": "window adapts to wide layout",
+      "pass": true
+    },
+    {
+      "name": "settings window renders",
+      "pass": true
+    },
+    {
+      "name": "opacity slider present",
+      "pass": true
+    },
+    {
+      "name": "default opacity is 80%",
+      "pass": true
+    },
+    {
+      "name": "live opacity 50% reflects in surface alpha",
+      "pass": true
+    },
+    {
+      "name": "live opacity 20% reflects in surface alpha",
+      "pass": true
+    },
+    {
+      "name": "opacity 0% maintains minimum alpha 1 to prevent click-through",
+      "pass": true
+    },
+    {
+      "name": "provider selectors independent and credentials isolated",
+      "pass": true
+    },
+    {
+      "name": "Groq Whisper final-only billing capability",
+      "pass": true
+    },
+    {
+      "name": "ASR profile restores edited key",
+      "pass": true
+    },
+    {
+      "name": "cleared ASR secrets stay cleared without changing MT",
+      "pass": true
+    },
+    {
+      "name": "service account JSON uses password control",
+      "pass": true
+    },
+    {
+      "name": "service account secret restores independently",
+      "pass": true
+    },
+    {
+      "name": "service account secret deletion",
+      "pass": true
+    },
+    {
+      "name": "SDK streaming capability displayed",
+      "pass": true
+    },
+    {
+      "name": "translation model profile restores",
+      "pass": true
+    },
+    {
+      "name": "same authority path edit retains credential",
+      "pass": true
+    },
+    {
+      "name": "custom authority edit clears old credential",
+      "pass": true
+    },
+    {
+      "name": "custom authority edit preserves other provider credential",
+      "pass": true
+    },
+    {
+      "name": "saved result preserves destination and cleared credential",
+      "pass": true
+    },
+    {
+      "name": "saved settings includes background opacity",
+      "pass": true
+    },
+    {
+      "name": "saved profile reopening retains credential deletion",
+      "pass": true
+    },
+    {
+      "name": "reopened settings retains background opacity",
+      "pass": true
+    },
+    {
+      "name": "closing settings cancels model request lifetime",
+      "pass": true
+    },
+    {
+      "name": "settings target-language switch clears old translations and fallback",
+      "pass": true
+    },
+    {
+      "name": "demo pipeline updates source",
+      "pass": true
+    },
+    {
+      "name": "singleline routed wheel advances outer page once",
+      "pass": true
+    },
+    {
+      "name": "wheel preserves text selection and keyboard focus",
+      "pass": true
+    },
+    {
+      "name": "precision delta uses pixel offset without full wheel jump",
+      "pass": true
+    },
+    {
+      "name": "small precision deltas accumulate without loss",
+      "pass": true
+    },
+    {
+      "name": "password routed wheel advances outer page without changing focus",
+      "pass": true
+    },
+    {
+      "name": "multiline consumes wheel inside own scroll range",
+      "pass": true
+    },
+    {
+      "name": "multiline bottom boundary hands off to outer page",
+      "pass": true
+    },
+    {
+      "name": "multiline top boundary hands off upward without reverse",
+      "pass": true
+    },
+    {
+      "name": "scroll clamps at zero",
+      "pass": true
+    },
+    {
+      "name": "open ComboBox popup retains own scroll and outer position",
+      "pass": true
+    },
+    {
+      "name": "wheel never focuses disabled input",
+      "pass": true
+    },
+    {
+      "name": "relay receives previously handled preview routes",
+      "pass": true
+    },
+    {
+      "name": "language switch rebuilds actual pipeline with canonical ASR language",
+      "pass": true
+    },
+    {
+      "name": "actual swap updates runtime ASR and MT settings and restarts",
+      "pass": true
+    },
+    {
+      "name": "old generation source rejected after actual language switch",
+      "pass": true
+    },
+    {
+      "name": "old generation translation rejected after actual language switch",
+      "pass": true
+    },
+    {
+      "name": "uncooperative old translation cannot reappear or replace new captions",
+      "pass": true
+    },
+    {
+      "name": "new translator receives actual swapped request parameters",
+      "pass": true
+    },
+    {
+      "name": "language change preserves independent profiles and credentials",
+      "pass": true
+    },
+    {
+      "name": "search filters Chinese language labels",
+      "pass": true
+    },
+    {
+      "name": "recent language ordering shown in picker",
+      "pass": true
+    },
+    {
+      "name": "search filters canonical identifier",
+      "pass": true
+    },
+    {
+      "name": "auto source swap retained with explicit reason and no target auto",
+      "pass": true
+    },
+    {
+      "name": "invalid language stops old pipeline and retains actual reason",
+      "pass": true
+    },
+    {
+      "name": "unsupported source option disabled while retained visible",
+      "pass": true
+    },
+    {
+      "name": "undeclared LLM provisional selection retained and runtime blocked",
+      "pass": true
+    },
+    {
+      "name": "same language does not demand missing MT key",
+      "pass": true
+    },
+    {
+      "name": "settings has all eight navigation categories",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u5E38\u89C4",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u8BED\u97F3\u8BC6\u522B",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u7FFB\u8BD1\u670D\u52A1",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u97F3\u9891",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u5916\u89C2",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u7F51\u7EDC\u4E0E\u4EE3\u7406",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u9AD8\u7EA7",
+      "pass": true
+    },
+    {
+      "name": "navigation renders \u5173\u4E8E",
+      "pass": true
+    },
+    {
+      "name": "secret is shown only through explicit reveal",
+      "pass": true
+    },
+    {
+      "name": "hide clears plaintext view and preserves encrypted-save source",
+      "pass": true
+    },
+    {
+      "name": "model edit invalidates prior language declaration",
+      "pass": true
+    },
+    {
+      "name": "same host path edit invalidates declaration but retains key",
+      "pass": true
+    },
+    {
+      "name": "provider switch clears revealed plaintext",
+      "pass": true
+    },
+    {
+      "name": "delete clears hidden and revealed credential",
+      "pass": true
+    },
+    {
+      "name": "save persists global languages recent profile language and theme",
+      "pass": true
+    },
+    {
+      "name": "reopen retains language and theme selections",
+      "pass": true
+    },
+    {
+      "name": "Dark small theme resources and layout",
+      "pass": true
+    },
+    {
+      "name": "Dark normal theme resources and layout",
+      "pass": true
+    },
+    {
+      "name": "Light small theme resources and layout",
+      "pass": true
+    },
+    {
+      "name": "Light normal theme resources and layout",
+      "pass": true
+    },
+    {
+      "name": "desktop pipeline started for ordinary stop test",
+      "pass": true
+    },
+    {
+      "name": "desktop ordinary stop returns to stopped status",
+      "pass": true
+    },
+    {
+      "name": "desktop ordinary stop preserved tail ASR and translation in store",
+      "pass": true
+    },
+    {
+      "name": "desktop ordinary stop renders tail in visible UI",
+      "pass": true
+    },
+    {
+      "name": "pipeline started before language switch",
+      "pass": true
+    },
+    {
+      "name": "language switch does not accept delayed tail from old pipeline",
+      "pass": true
+    },
+    {
+      "name": "repeated stop is idempotent",
+      "pass": true
+    },
+    {
+      "name": "failing disposal marks pipeline cleanup failed",
+      "pass": true
+    },
+    {
+      "name": "cleanup failure prevents conflicting start",
+      "pass": true
+    },
+    {
+      "name": "uncooperative ASR stop marks pipeline cleanup failed",
+      "pass": true
+    },
+    {
+      "name": "uncooperative ASR prevents conflicting start",
+      "pass": true
+    },
+    {
+      "name": "releasing uncooperative ASR gate recovers pipeline ready state",
+      "pass": true
+    },
+    {
+      "name": "uncooperative ASR session disposed exactly once",
+      "pass": true
+    },
+    {
+      "name": "100 start stop cycles complete cleanly without unhandled exceptions",
+      "pass": true
+    },
+    {
+      "name": "desktop UI preserves space between Korean words",
+      "pass": true
+    },
+    {
+      "name": "ghost translation visible before correction",
+      "pass": true
+    },
+    {
+      "name": "desktop UI removes ghost translation when source is corrected to empty",
+      "pass": true
+    },
+    {
+      "name": "translation failure renders error text and retry state in desktop UI",
+      "pass": true
+    },
+    {
+      "name": "retry clears error and displays successful translation in desktop UI",
+      "pass": true
+    },
+    {
+      "name": "A5: public https allowed for remote MT",
+      "pass": true
+    },
+    {
+      "name": "A5: public wss allowed for VolcengineAsr2",
+      "pass": true
+    },
+    {
+      "name": "A5: https rejected for VolcengineAsr2 (demands wss)",
+      "pass": true
+    },
+    {
+      "name": "A5: userinfo in endpoint rejected",
+      "pass": true
+    },
+    {
+      "name": "A5: query in endpoint rejected",
+      "pass": true
+    },
+    {
+      "name": "A5: loopback http rejected for non-OpenAiCompatible provider",
+      "pass": true
+    },
+    {
+      "name": "A5: loopback http rejected when allowLocalHttp is false",
+      "pass": true
+    },
+    {
+      "name": "A5: loopback http allowed for OpenAiCompatible with allowLocalHttp",
+      "pass": true
+    },
+    {
+      "name": "A5: non-loopback http rejected even with allowLocalHttp",
+      "pass": true
+    },
+    {
+      "name": "A5: pipeline running before settings test",
+      "pass": true
+    },
+    {
+      "name": "A5: subtitles visible before settings interaction",
+      "pass": true
+    },
+    {
+      "name": "A5: cancel settings preserves running pipeline",
+      "pass": true
+    },
+    {
+      "name": "A5: cancel settings preserves subtitle history",
+      "pass": true
+    },
+    {
+      "name": "A5: cosmetic settings save preserves running pipeline without restart",
+      "pass": true
+    },
+    {
+      "name": "A5: cosmetic settings save preserves subtitle history",
+      "pass": true
+    },
+    {
+      "name": "A5: cosmetic settings applied",
+      "pass": true
+    },
+    {
+      "name": "A5: pipeline settings save reconfigures and restarts pipeline",
+      "pass": true
+    },
+    {
+      "name": "A5: pipeline reconfigure retains previous subtitles on screen",
+      "pass": true
+    },
+    {
+      "name": "A5: listening state has green dot and stop button",
+      "pass": true
+    },
+    {
+      "name": "A5: MT failure during listening reflects Amber \u7FFB\u8BD1\u5F02\u5E38 state",
+      "pass": true
+    },
+    {
+      "name": "A5: MT failure maintains stop button semantics",
+      "pass": true
+    },
+    {
+      "name": "A5: MT failure status tooltip explains error",
+      "pass": true
+    },
+    {
+      "name": "A5: silence in listening diagnoses connected but no audio signal",
+      "pass": true
+    },
+    {
+      "name": "A5: audible signal clears no audio diagnosis",
+      "pass": true
+    },
+    {
+      "name": "A5: scroll bottom respects follow=false guard",
+      "pass": true
+    },
+    {
+      "name": "UI language defaults to zh-Hans",
+      "pass": true
+    },
+    {
+      "name": "UI language live switches to English",
+      "pass": true
+    },
+    {
+      "name": "UI language live switches to Japanese",
+      "pass": true
+    },
+    {
+      "name": "UI language live restores to Simplified Chinese",
+      "pass": true
+    },
+    {
+      "name": "SettingsWindow supports English localized navigation",
+      "pass": true
+    },
+    {
+      "name": "SettingsWindow supports Japanese localized navigation",
+      "pass": true
+    },
+    {
+      "name": "pipeline listening for audio level test",
+      "pass": true
+    },
+    {
+      "name": "silence reports no audio signal tip",
+      "pass": true
+    },
+    {
+      "name": "sub-audible level (\u003C 0.005) retains no audio signal tip",
+      "pass": true
+    },
+    {
+      "name": "audible RMS (\u003E 0.005) clears no audio signal tip",
+      "pass": true
+    },
+    {
+      "name": "settings open and cancel preserves running pipeline",
+      "pass": true
+    },
+    {
+      "name": "HasPipelineConfigChanged detects backup MT credential edit",
+      "pass": true
+    },
+    {
+      "name": "pipeline running with fallback settings",
+      "pass": true
+    },
+    {
+      "name": "fallback provider credential edit triggers pipeline reconfiguration while running",
+      "pass": true
+    },
+    {
+      "name": "store MaxHistory synchronizes with applied AppSettings",
+      "pass": true
+    }
+  ]
+}

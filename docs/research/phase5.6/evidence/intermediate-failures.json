@@ -1,0 +1,17 @@
+{
+  "focusedCoreBeforeSplitFixtureMigration": {
+    "command": "dotnet run --project tests/AntiDbt.Core.Tests -c Release",
+    "total": 175,
+    "failures": 1,
+    "failedCase": "PipelinePublishesSplitBatchBeforeSchedulingMembers",
+    "error": "A task was canceled.",
+    "cause": "The fixture held obsolete P2 plus U and waited for V to dispatch before returning P2, requiring three physical requests under a two-request bound.",
+    "migration": "Return obsolete P2 on first split-final dispatch, preserving late-result rejection and both U/V completion orders.",
+    "nextObservedFocusedRun": { "total": 176, "failures": 0 }
+  },
+  "commandWrapperError": "One nested pwsh -Command wrapper expanded $LASTEXITCODE in its parent shell, producing a '-ne is not recognized' error between commands. The underlying final regression still printed 400/400 passing and the compatibility script then completed 14 scenarios x 3 rounds on each version with zero failures; its metadata fingerprints the final scheduler. Reproduction instructions use separate commands or -File, not that wrapper.",
+  "discardedHarnessPrototypes": [
+    "Initial CounterLateFinally ordering yielded 94 double-release failures and 6 setup ordering failures in 100 efc9cac iterations. A task-completion barrier was added; final identical harness then produced 100/100 double-release failures.",
+    "An initial reservation gate entered Schedule before its separate final-window monitor, not TryTriggerContextualRevision. The experiment was stopped after it exceeded 60 seconds. It is not counted as a reproduction. The final harness enters the actual private trigger directly, gates real monitors, and produced 100/100 invariant failures before the reservation fix."
+  ]
+}

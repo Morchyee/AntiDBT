@@ -1,0 +1,44 @@
+[
+  {
+    "test": "min-bounds",
+    "actualWidth": 520,
+    "actualHeight": 157.2
+  },
+  {
+    "test": "normal-compact",
+    "maxWidth": 1024,
+    "actualWidth": 680,
+    "actualHeight": 157.2
+  },
+  {
+    "test": "wide-layout",
+    "maxWidth": 1024,
+    "actualWidth": 1024,
+    "actualHeight": 157.2,
+    "historyWidth": 986
+  },
+  {
+    "test": "normal-compact",
+    "maxWidth": 2400,
+    "actualWidth": 680,
+    "actualHeight": 157.2
+  },
+  {
+    "test": "wide-layout",
+    "maxWidth": 2400,
+    "actualWidth": 1200,
+    "actualHeight": 157.2,
+    "historyWidth": 1162
+  },
+  {
+    "test": "expanded-mode",
+    "actualWidth": 1200,
+    "actualHeight": 162
+  },
+  {
+    "test": "tall-layout",
+    "actualWidth": 1200,
+    "actualHeight": 650.2857142857142,
+    "historyHeight": 588.2857142857142
+  }
+]

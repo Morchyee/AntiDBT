@@ -1,0 +1,2 @@
+{"kind":"synthetic Core processing; not cloud, capture or WPF frame latency","events":40000,"rows":2000,"elapsedMilliseconds":1026.9031,"p50Milliseconds":0.0142,"p95Milliseconds":0.0585,"maxMilliseconds":6.7951,"retainedManagedBytesDelta":1669992,"pass":true}
+

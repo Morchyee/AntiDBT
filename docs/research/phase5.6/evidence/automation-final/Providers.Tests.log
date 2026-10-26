@@ -1,0 +1,51 @@
+PASS default settings and LiveInterpret gate
+PASS MT real HTTP headers and documented body
+PASS MT safe error /error
+PASS MT safe error /status
+PASS MT safe error /redirect
+PASS MT legacy authentication and explicit source
+PASS MT cancellation
+PASS ASR literal packets fragmented gzip dedup revision final
+PASS ASR reject truncated
+PASS ASR reject flags
+PASS ASR reject gzip
+PASS ASR reject shape
+PASS ASR reject bomb
+PASS ASR reject business
+PASS ASR reject protocol
+PASS ASR reject auth-type15
+PASS ASR reject config-type15
+PASS ASR cancellation
+PASS ASR final drain bounded
+PASS endpoint and missing credential validation
+PASS MT rate limit extracts Retry-After
+PASS MT rejects blank translation
+PASS LLM prompt injects structured glossary and context
+PASS LLM prompt falls back to configured glossary for direct calls
+PASS fallback receives identical glossary and context
+PASS DeepL passes glossary_id when configured and degrades gracefully when missing
+PASS Azure and Google Basic degrade context and glossary without protocol corruption
+PASS ASR maps auth type 15 error
+PASS ASR maps config type 15 error
+PASS ASR official type 15 layout decodes error code and classifies Configuration
+PASS Groq Whisper dropped jobs accurately counted under backpressure
+PASS review shifted start and timestamp-only revision
+PASS review split and merge tombstones remove obsolete store rows
+PASS review unchanged provisional prefix survives suffix split
+PASS review cumulative finalized prefix dedup
+PASS review extended nibble header
+PASS review actual default ASR Store to MT automatic source
+PASS review MT official language code aliases
+PASS review disposal idempotent
+PASS Hybrid sentence atomic handoff preserves queued future PCM and late cloud identity
+PASS SherpaOnnx rejects nonexistent model directory
+PASS SherpaOnnx rejects missing tokens file
+PASS SherpaOnnx rejects missing onnx weights
+PASS SherpaOnnx real model streams real audio with partial and final results
+PASS HybridStreamingAsr correlates local partials and cloud final to exact same segment
+PASS HybridStreamingAsr falls back to local text when cloud fails
+PASS HybridStreamingAsr transitions to next segment without crosstalk
+PASS HybridStreamingAsr rejects Whisper silence artifacts and preserves local text
+PASS HybridStreamingAsr emits directly when no cloud provider configured
+PASS SherpaOnnx resolves model path with subdirectories
+

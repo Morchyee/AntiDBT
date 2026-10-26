@@ -1,0 +1,304 @@
+{
+  "scope": "offline plus official request model and public SDK ACS3 signer over owned HTTP localhost; synthetic credentials; no cloud",
+  "total": 74,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "Baidu fixed independent UTF8 signature",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form en-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form zh-\u003Een",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form ja-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form zh-\u003Eja",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form de-\u003Een",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form fr-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form en-\u003Ees",
+      "pass": true
+    },
+    {
+      "name": "Baidu encoded form auto-\u003Ezh-Hant",
+      "pass": true
+    },
+    {
+      "name": "Baidu unsupported xx-unknown",
+      "pass": true
+    },
+    {
+      "name": "Baidu unsupported zh-MO",
+      "pass": true
+    },
+    {
+      "name": "Baidu credential/host preflight",
+      "pass": true
+    },
+    {
+      "name": "Baidu credential/host preflight",
+      "pass": true
+    },
+    {
+      "name": "Baidu credential/host preflight",
+      "pass": true
+    },
+    {
+      "name": "Baidu target auto",
+      "pass": true
+    },
+    {
+      "name": "Baidu entitlement",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 52001",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 52002",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 52003",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 54001",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 54004",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 58001",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 54003",
+      "pass": true
+    },
+    {
+      "name": "Baidu business 54005",
+      "pass": true
+    },
+    {
+      "name": "Baidu HTTP 401",
+      "pass": true
+    },
+    {
+      "name": "Baidu HTTP 403",
+      "pass": true
+    },
+    {
+      "name": "Baidu HTTP 429",
+      "pass": true
+    },
+    {
+      "name": "Baidu HTTP 500",
+      "pass": true
+    },
+    {
+      "name": "Baidu invalid response",
+      "pass": true
+    },
+    {
+      "name": "Baidu invalid response",
+      "pass": true
+    },
+    {
+      "name": "Baidu invalid response",
+      "pass": true
+    },
+    {
+      "name": "Baidu invalid response",
+      "pass": true
+    },
+    {
+      "name": "Baidu cooldown cancellation",
+      "pass": true
+    },
+    {
+      "name": "Baidu finite timeout",
+      "pass": true
+    },
+    {
+      "name": "Aliyun unsupported xx-unknown",
+      "pass": true
+    },
+    {
+      "name": "Aliyun unsupported zh-MO",
+      "pass": true
+    },
+    {
+      "name": "Aliyun credential/region/endpoint preflight",
+      "pass": true
+    },
+    {
+      "name": "Aliyun credential/region/endpoint preflight",
+      "pass": true
+    },
+    {
+      "name": "Aliyun credential/region/endpoint preflight",
+      "pass": true
+    },
+    {
+      "name": "Aliyun credential/region/endpoint preflight",
+      "pass": true
+    },
+    {
+      "name": "Aliyun credential/region/endpoint preflight",
+      "pass": true
+    },
+    {
+      "name": "Aliyun target auto",
+      "pass": true
+    },
+    {
+      "name": "Baidu actual localhost form/signature",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost en-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost zh-\u003Een",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost ja-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost zh-\u003Eja",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost de-\u003Een",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost fr-\u003Ezh",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost en-\u003Ees",
+      "pass": true
+    },
+    {
+      "name": "Aliyun official signer owned HTTP localhost auto-\u003Ezh-Hant",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 10001",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 10004",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 10005",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 10012",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 10013",
+      "pass": true
+    },
+    {
+      "name": "Aliyun business 99999",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 401",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 403",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 429",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 500",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 404",
+      "pass": true
+    },
+    {
+      "name": "Aliyun owned HTTP 400",
+      "pass": true
+    },
+    {
+      "name": "Aliyun empty",
+      "pass": true
+    },
+    {
+      "name": "Aliyun bounded transport and physical cancellation",
+      "pass": true
+    },
+    {
+      "name": "Aliyun caller timeout",
+      "pass": true
+    },
+    {
+      "name": "Aliyun mandatory redirect rejection 302",
+      "pass": true
+    },
+    {
+      "name": "Aliyun mandatory redirect rejection 307",
+      "pass": true
+    },
+    {
+      "name": "Aliyun mandatory redirect rejection 308",
+      "pass": true
+    },
+    {
+      "name": "Aliyun malformed success {}",
+      "pass": true
+    },
+    {
+      "name": "Aliyun malformed success []",
+      "pass": true
+    },
+    {
+      "name": "Aliyun malformed success {\u0022Code\u0022:null}",
+      "pass": true
+    },
+    {
+      "name": "Aliyun malformed success {\u0022Code\u0022:200,\u0022Data\u0022:null}",
+      "pass": true
+    },
+    {
+      "name": "Aliyun bounded response",
+      "pass": true
+    }
+  ]
+}
+

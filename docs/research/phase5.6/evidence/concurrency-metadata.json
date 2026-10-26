@@ -1,0 +1,28 @@
+{
+  "startingHead": "f2e5caa9509ee07c79d4b8e9cab76e14e18391d5",
+  "auditBranch": "audit/phase5.6-final-merge-gate",
+  "sdk": "10.0.402",
+  "runtime": "10.0.13",
+  "configuration": "Release",
+  "repeatsPerScenarioPerVersion": 100,
+  "sourceSHA256": {
+    "src/AntiDbt.Core/TranslationScheduler.cs": "9E052A6EDAB71432EA8554A032EAB19B36050B6423106CE884C260C442CD6466",
+    "tests/AntiDbt.Core.Tests/MergeGateConcurrencyTests.cs": "379669A0CF6774A6E5EB6697A4F43532A47DC6FEF10D0B0EF8548745893BC8F7",
+    "tests/AntiDbt.MergeGate.Audit/Program.cs": "46E81D004B0E601CF44936DC8A94E64F829D0DD68129384B2E245C75D951BE0C"
+  },
+  "commands": [
+    "git worktree add --detach E:/AntiDBT-audit-efc9cac efc9cac",
+    "git worktree add --detach E:/AntiDBT-audit-ee849ed ee849ed",
+    "dotnet run --project tests/AntiDbt.MergeGate.Audit -c Release -p:AuditCoreRoot=E:/AntiDBT-audit-efc9cac/src/AntiDbt.Core -- 100 E:/AntiDBT-OC/docs/research/phase5.6/merge-gate-efc9cac.json",
+    "dotnet run --project tests/AntiDbt.MergeGate.Audit -c Release -p:AuditCoreRoot=E:/AntiDBT-audit-ee849ed/src/AntiDbt.Core -- 100 E:/AntiDBT-OC/docs/research/phase5.6/merge-gate-ee849ed.json",
+    "dotnet run --project tests/AntiDbt.MergeGate.Audit -c Release -- 100 E:/AntiDBT-OC/docs/research/phase5.6/merge-gate-fixed.json"
+  ],
+  "synchronization": [
+    "FIFO single-thread SynchronizationContext drives scheduler continuations to a posted barrier",
+    "TaskCompletionSource and Channel gates hold raw Provider tasks without honoring CancellationToken",
+    "The exact captured old scheduler Task set is awaited before checking late finally effects",
+    "The registration experiment invokes the real private TryTriggerContextualRevision, gates actual store/scheduler monitors and observes worker monitor wait states; no injected production hook"
+  ],
+  "scope": "The new physical leases bound one TranslationScheduler instance, including its canceled jobs across BeginSession. Existing process-wide gate remains 16 across distinct scheduler instances. A Provider task lifetime is not proof of remote-server lifetime after SDK task cancellation.",
+  "commitsCreated": false
+}

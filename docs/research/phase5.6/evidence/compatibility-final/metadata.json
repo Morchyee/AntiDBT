@@ -1,0 +1,178 @@
+{
+  "currentHead": "f2e5caa9509ee07c79d4b8e9cab76e14e18391d5",
+  "baselineTag": "v0.5.5",
+  "baselineHead": "7b88afaa954182ad716919ac8872baa813e7bbb3",
+  "sdk": "10.0.402",
+  "repetitions": 3,
+  "flags": [
+    "EnableContextAwareTranslation=false",
+    "EnableContextualRevision=false (when present)",
+    "EnableSessionMemory=false (when present)",
+    "EnableSemanticBoundaries=false (when present)",
+    "EnableAdaptiveEnergy=false (when present)"
+  ],
+  "sources": {
+    "current": [
+      {
+        "sha256": "e6c3d01ffd4dab9512f66656110a13cca2ed605a199749fff1d4658f4bb02ea4",
+        "name": "AdaptiveEnergyDetector.cs"
+      },
+      {
+        "sha256": "330ea7a7511381378b8ca2847f5ec8f863f4178fabcb1fb3c35776ec6188f493",
+        "name": "BoundedAudioQueue.cs"
+      },
+      {
+        "sha256": "9bc214a032a850b93bc3a26d0a813b05dd8499e3ff0576d2c380dfc5f93d7ebd",
+        "name": "CaptionDiagnostics.cs"
+      },
+      {
+        "sha256": "567c89212c4fe04874b58207baa4dac18d1ce557dac9524a3a5b5fe5a681d565",
+        "name": "CaptionPipeline.cs"
+      },
+      {
+        "sha256": "212a2d887b019cfa3a44bbb5e25cb80be1aa98f9bfb847f43857f8beea9c562f",
+        "name": "Contracts.cs"
+      },
+      {
+        "sha256": "2986e3338e93028c3fca362390b4e8c9c94228e2d61bb8f10a69f4c4e2d4356f",
+        "name": "LanguageRegistry.cs"
+      },
+      {
+        "sha256": "e3519c7e65f97fdb6ac86be4b7e06e3fc4e6f0bcbe28741dc52b03a31a73f925",
+        "name": "LatencyMonitor.cs"
+      },
+      {
+        "sha256": "37514df6224799a66de1e5ce88436aa1e6c853b1991408635ef637667b874238",
+        "name": "PhraseBoundaryEvaluator.cs"
+      },
+      {
+        "sha256": "df4cdfee0d0379d3203b20ab8ceb23416c265d13f07e7618331fbc130aa7057d",
+        "name": "PipelineTelemetry.cs"
+      },
+      {
+        "sha256": "774ebf039e95c302a87845f0e663739d17a0c71e71443d1c953a50f5c2ef651d",
+        "name": "ProviderErrors.cs"
+      },
+      {
+        "sha256": "26284c28f8d96a617d4a7a8ec2b8b1d9f3f634c5e1a61a5b989af1b93b07b8fa",
+        "name": "SessionMemory.cs"
+      },
+      {
+        "sha256": "76efb8eeef9229a0d9fafc72339a0bd07839d4f67616cebbe98ee62b7276c2d1",
+        "name": "StreamingSentenceManager.cs"
+      },
+      {
+        "sha256": "9162f91eca5ad6361c915afddbc70203c27f9c397bce00f8e429381da91d8ccc",
+        "name": "SubtitleExporter.cs"
+      },
+      {
+        "sha256": "5455ff7ba65c87e537f8568549348c871eb55c23d1210ec3780d062f68d4f75d",
+        "name": "SubtitleProjection.cs"
+      },
+      {
+        "sha256": "4f86a437cd04252ad5502cf24da692b76691667b6673ee1ebd6b033c0cc34568",
+        "name": "SubtitleStore.cs"
+      },
+      {
+        "sha256": "c1a6b849fab6dd2ae5f1ee8f585474275e45769be02c9705e35ea002025e5939",
+        "name": "Terminology.cs"
+      },
+      {
+        "sha256": "e3333a9efb926f0e78fa7460c7833dd4dd7b38ccbc24b684fb7a599a89a7d4f8",
+        "name": "TextNormalizer.cs"
+      },
+      {
+        "sha256": "164e699b6cc6904dc4ca1715155975116a4270001a9868834fb9b964dabb62f2",
+        "name": "TranscriptOrder.cs"
+      },
+      {
+        "sha256": "0f36af864400922d2445f50f2c27c70603692d85ec93bb13b502e62b0fda5a1b",
+        "name": "TranslationContext.cs"
+      },
+      {
+        "sha256": "36bf2cbbb40498cae10ce993c0b257a0a9bd7b6dc9f13eae26d21db3a8c0be1c",
+        "name": "TranslationRequestGate.cs"
+      },
+      {
+        "sha256": "9e052a6edab71432ea8554a032eab19b36050b6423106ce884c260c442cd6466",
+        "name": "TranslationScheduler.cs"
+      }
+    ],
+    "baseline": [
+      {
+        "sha256": "330ea7a7511381378b8ca2847f5ec8f863f4178fabcb1fb3c35776ec6188f493",
+        "name": "BoundedAudioQueue.cs"
+      },
+      {
+        "sha256": "9bc214a032a850b93bc3a26d0a813b05dd8499e3ff0576d2c380dfc5f93d7ebd",
+        "name": "CaptionDiagnostics.cs"
+      },
+      {
+        "sha256": "567c89212c4fe04874b58207baa4dac18d1ce557dac9524a3a5b5fe5a681d565",
+        "name": "CaptionPipeline.cs"
+      },
+      {
+        "sha256": "7eb6b1009e7be25db621d7acdc9e7ef7e61143ce3acc84dd8281f2f6a803f0f2",
+        "name": "Contracts.cs"
+      },
+      {
+        "sha256": "2986e3338e93028c3fca362390b4e8c9c94228e2d61bb8f10a69f4c4e2d4356f",
+        "name": "LanguageRegistry.cs"
+      },
+      {
+        "sha256": "e3519c7e65f97fdb6ac86be4b7e06e3fc4e6f0bcbe28741dc52b03a31a73f925",
+        "name": "LatencyMonitor.cs"
+      },
+      {
+        "sha256": "df4cdfee0d0379d3203b20ab8ceb23416c265d13f07e7618331fbc130aa7057d",
+        "name": "PipelineTelemetry.cs"
+      },
+      {
+        "sha256": "774ebf039e95c302a87845f0e663739d17a0c71e71443d1c953a50f5c2ef651d",
+        "name": "ProviderErrors.cs"
+      },
+      {
+        "sha256": "53df28e8042403972de40ffc68b7959bb1f406b58eebd543cfa6c9a96488be20",
+        "name": "StreamingSentenceManager.cs"
+      },
+      {
+        "sha256": "9162f91eca5ad6361c915afddbc70203c27f9c397bce00f8e429381da91d8ccc",
+        "name": "SubtitleExporter.cs"
+      },
+      {
+        "sha256": "5455ff7ba65c87e537f8568549348c871eb55c23d1210ec3780d062f68d4f75d",
+        "name": "SubtitleProjection.cs"
+      },
+      {
+        "sha256": "eb0b63df42d73bb40469871673e73892001a66dd2a90ac3193423aec520ad618",
+        "name": "SubtitleStore.cs"
+      },
+      {
+        "sha256": "e3333a9efb926f0e78fa7460c7833dd4dd7b38ccbc24b684fb7a599a89a7d4f8",
+        "name": "TextNormalizer.cs"
+      },
+      {
+        "sha256": "164e699b6cc6904dc4ca1715155975116a4270001a9868834fb9b964dabb62f2",
+        "name": "TranscriptOrder.cs"
+      },
+      {
+        "sha256": "d44375518b200b465792a55653eb978d3f2089f16cbd9cd91c0e63c625f66e4f",
+        "name": "TranslationScheduler.cs"
+      }
+    ]
+  },
+  "harness": [
+    {
+      "sha256": "208847de1e46d741a450bc4eab088e33bd43892b39b873ab8218f480507045ab",
+      "name": "CompatibilityHarness.csproj"
+    },
+    {
+      "sha256": "8e856ef79c9bee1b78937e95ff7fe425ba17c47f9b2574a5ce67fe38d23624f6",
+      "name": "Program.cs"
+    },
+    {
+      "sha256": "18ebdc47cb7241f45365260abd2f780207ff83c5d7e2c9e27884a8a981ffa97a",
+      "name": "Run-Compatibility.ps1"
+    }
+  ]
+}

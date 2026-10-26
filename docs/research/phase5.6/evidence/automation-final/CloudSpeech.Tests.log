@@ -1,0 +1,39 @@
+PASS Azure missing authentication
+PASS Azure PCM preservation
+PASS Azure partial final identity revisions
+PASS Azure EOF drain
+PASS Azure canceled audio write
+PASS Azure idempotent disposal
+PASS Azure disposed write rejected
+PASS Azure sanitized error
+PASS Google missing authentication
+PASS Google PCM preservation
+PASS Google partial final identity revisions
+PASS Google EOF drain
+PASS Google canceled audio write
+PASS Google idempotent disposal
+PASS Google disposed write rejected
+PASS Google sanitized error
+PASS Google JSON rejected before SDK
+PASS Google JSON rejected before SDK
+PASS Google JSON rejected before SDK
+PASS Google config first PCM/interim
+PASS Google 15000 byte chunks
+PASS Google shortened real timer stream limit
+PASS Google receive multiple interim portions
+PASS Google receive final then interim portions and empty alternative
+PASS Canceled pending write terminates and prevents concurrent send
+PASS Failed connection releases acquired transport immediately
+PASS EOF drains a final arriving after close and rejects sends
+PASS Google receive SDK error Unauthenticated
+PASS Google receive SDK error ResourceExhausted
+PASS Google receive SDK error DeadlineExceeded
+PASS Google receive SDK error InvalidArgument
+PASS Google receive SDK error Unavailable
+PASS Azure acquired resources unwind despite disposer exception
+PASS Azure SDK fields and cancellation categories
+PASS Azure acquisition failure unwinds each preceding stage
+PASS Google silent blocked receive canceled by overall stream limit
+Regressions: 14 passed, 0 failed
+36/36 passed (offline gateway fixtures; no cloud or real gRPC server)
+

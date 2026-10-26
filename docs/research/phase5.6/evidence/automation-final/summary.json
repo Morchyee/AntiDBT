@@ -1,0 +1,220 @@
+[
+  {
+    "name": "Solution.Build",
+    "arguments": [
+      "build",
+      "AntiDbt.sln",
+      "-c",
+      "Release",
+      "-m:1",
+      "-p:UseSharedCompilation=false"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 14.4812695,
+    "passed": true
+  },
+  {
+    "name": "CloudSpeech.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.CloudSpeech.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 3.3976615,
+    "passed": true
+  },
+  {
+    "name": "Core.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Core.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 27.1726171,
+    "passed": true
+  },
+  {
+    "name": "Diagnostics",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Diagnostics",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 3.5202651,
+    "passed": true
+  },
+  {
+    "name": "Domestic.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Domestic.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 9.0345279,
+    "passed": true
+  },
+  {
+    "name": "IndependentAcceptance",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.IndependentAcceptance",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 15.7503583,
+    "passed": true
+  },
+  {
+    "name": "Language.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Language.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 6.4793455,
+    "passed": true
+  },
+  {
+    "name": "Providers.Multi.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Providers.Multi.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 8.4510405,
+    "passed": true
+  },
+  {
+    "name": "Providers.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Providers.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 6.5871825,
+    "passed": true
+  },
+  {
+    "name": "Quality.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Quality.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 1.961799,
+    "passed": true
+  },
+  {
+    "name": "Windows.Tests",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Windows.Tests",
+      "-c",
+      "Release"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 1.8582312,
+    "passed": true
+  },
+  {
+    "name": "CloudSpeech.NativeSmoke",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.CloudSpeech.Tests",
+      "-c",
+      "Release",
+      "--no-build",
+      "--",
+      "--native-smoke"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 0.60547,
+    "passed": true
+  },
+  {
+    "name": "Providers.Multi.Localhost",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Providers.Multi.Tests",
+      "-c",
+      "Release",
+      "--no-build",
+      "--",
+      "--localhost"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 7.5805158,
+    "passed": true
+  },
+  {
+    "name": "Domestic.Offline",
+    "arguments": [
+      "run",
+      "--project",
+      "tests/AntiDbt.Domestic.Tests",
+      "-c",
+      "Release",
+      "--no-build",
+      "--",
+      "--offline"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 2.1202826,
+    "passed": true
+  },
+  {
+    "name": "Desktop.Smoke",
+    "arguments": [
+      "src/AntiDbt.Desktop/bin/Release/net10.0-windows/antiDBT.dll",
+      "--smoke-test",
+      "E:\\AntiDBT-OC\\docs\\research\\phase5.6\\evidence\\automation-final\\desktop-smoke"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "seconds": 25.8311111,
+    "passed": true
+  }
+]

@@ -1,0 +1,19 @@
+Parity: 31 exact baseline/current result comparisons passed.
+Measured ring-read-write: 15 rounds per version (3 warmups excluded).
+Measured ring-overwrite: 15 rounds per version (3 warmups excluded).
+Measured converter-48k16-stereo: 15 rounds per version (3 warmups excluded).
+Measured store-existing-update: 15 rounds per version (3 warmups excluded).
+Measured store-ordered-append: 15 rounds per version (3 warmups excluded).
+Measured store-out-of-order-append: 15 rounds per version (3 warmups excluded).
+ring-read-write baseline: P50=234.1368 P95=271.4074 mean=236.7955 stddev=16.7623 ms; thread allocation=38640128 B
+ring-read-write current: P50=10.2830 P95=11.3159 mean=10.0253 stddev=0.9832 ms; thread allocation=38640128 B
+ring-overwrite baseline: P50=312.7659 P95=365.5587 mean=308.9761 stddev=41.1767 ms; thread allocation=19440128 B
+ring-overwrite current: P50=7.5900 P95=21.6002 mean=8.1657 stddev=3.8114 ms; thread allocation=19440128 B
+converter-48k16-stereo baseline: P50=54.4793 P95=73.2626 mean=54.9816 stddev=8.7246 ms; thread allocation=12912064 B
+converter-48k16-stereo current: P50=47.1127 P95=59.7851 mean=45.3963 stddev=6.6635 ms; thread allocation=10400064 B
+store-existing-update baseline: P50=195.7454 P95=297.2359 mean=199.5128 stddev=34.9185 ms; thread allocation=544000 B
+store-existing-update current: P50=7.1681 P95=10.9361 mean=7.5564 stddev=1.7795 ms; thread allocation=544000 B
+store-ordered-append baseline: P50=271.4938 P95=317.3053 mean=273.6678 stddev=24.9115 ms; thread allocation=496792 B
+store-ordered-append current: P50=34.7047 P95=38.9406 mean=33.9735 stddev=3.9987 ms; thread allocation=496792 B
+store-out-of-order-append baseline: P50=316.7896 P95=385.5901 mean=317.0534 stddev=28.2017 ms; thread allocation=496792 B
+store-out-of-order-append current: P50=314.5687 P95=333.9518 mean=308.8669 stddev=19.8901 ms; thread allocation=496792 B

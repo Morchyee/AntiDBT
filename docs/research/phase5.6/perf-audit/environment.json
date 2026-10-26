@@ -1,0 +1,19 @@
+{
+  "utc": "2026-10-26T06:25:02.1265924+00:00",
+  "framework": ".NET 10.0.13",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "logicalProcessors": 28,
+  "gcServer": false,
+  "gcLatencyMode": "Interactive",
+  "stopwatchFrequency": 10000000,
+  "tieredCompilation": "0",
+  "tieredPgo": "0",
+  "warmup": 3,
+  "rounds": 15,
+  "packetSha256": "FC62CF954AC1F14F5A56524363442776FB6F967DCF52D0D7F03BA0B12C883761",
+  "allocationScope": "managed calling-thread delta and process-wide managed allocated-byte delta; not working set/native allocations; setup and input creation excluded",
+  "timingScope": "synchronous hot-path operations only; setup, GC and result validation excluded",
+  "percentile": "nearest rank: sorted[ceil(p * N)-1]; population standard deviation",
+  "isolation": "same process, alternating baseline/current order each round; no CPU affinity or external-load isolation"
+}
