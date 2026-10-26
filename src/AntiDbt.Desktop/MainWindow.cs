@@ -27,7 +27,10 @@ public sealed class MainWindow : Window
     double historyFont;
     bool historyShowSource;
     CaptionPipeline? pipeline;
-    bool busy, closing, allowClose, expanded, follow = true, renderQueued, userResized, pipelineCleanupFailed;
+    SettingsWindow? settingsWindow;
+    readonly SemaphoreSlim actionGate = new(1, 1);
+    bool settingsSavePending;
+    bool closing, allowClose, expanded, follow = true, renderQueued, userResized, pipelineCleanupFailed;
     long lastAudibleTicks;
     PipelineState currentPipelineState = PipelineState.Stopped;
     long lastDroppedChunks;
@@ -241,8 +244,8 @@ public sealed class MainWindow : Window
         }
         Tool(start, async () => await ToggleCaptureAsync());
         Tool(expand, () => SetExpanded(!expanded));
-        Tool(sourceBtn, async () => { settings = settings with { ShowSource = !settings.ShowSource }; Render(); await SaveSettingsAsync(); });
-        Tool(fontBtn, async () => { settings = settings with { FontSize = settings.FontSize == "small" ? "medium" : settings.FontSize == "medium" ? "large" : "small" }; Render(); await SaveSettingsAsync(); });
+        Tool(sourceBtn, async () => await RunActionAsync(async () => { settings = settings with { ShowSource = !settings.ShowSource }; Render(); await SaveSettingsAsync(); }));
+        Tool(fontBtn, async () => await RunActionAsync(async () => { settings = settings with { FontSize = settings.FontSize == "small" ? "medium" : settings.FontSize == "medium" ? "large" : "small" }; Render(); await SaveSettingsAsync(); }));
         Tool(settingsBtn, async () => await OpenSettingsAsync());
 
         // Language Popup Card
@@ -458,13 +461,13 @@ public sealed class MainWindow : Window
         catch { SetStatus("设置读取失败，请打开设置重新配置", PipelineState.Error); }
     }
 
-    async Task<bool> SaveSettingsAsync()
+    async Task<bool> SaveSettingsAsync(AppSettings? value = null)
     {
         if (!persistSettings)
             return true;
         try
         {
-            await settingsStore.SaveAsync(settings);
+            await settingsStore.SaveAsync(value ?? settings);
             return true;
         }
         catch
@@ -476,9 +479,8 @@ public sealed class MainWindow : Window
 
     async Task RunActionAsync(Func<Task> action)
     {
-        if (busy || closing)
+        if (closing || !actionGate.Wait(0))
             return;
-        busy = true;
         start.IsEnabled = false;
         try
         {
@@ -492,87 +494,204 @@ public sealed class MainWindow : Window
         }
         finally
         {
-            busy = false;
-            start.IsEnabled = true;
+            start.IsEnabled = !closing;
+            actionGate.Release();
         }
     }
 
-    Task OpenSettingsAsync() => RunActionAsync(OpenSettingsCoreAsync);
+    Task OpenSettingsAsync() => OpenSettingsCoreAsync();
 
-    async Task OpenSettingsCoreAsync()
+    Task OpenSettingsCoreAsync()
     {
-        var dialog = new SettingsWindow(settings) { Owner = this };
-        if (dialog.ShowDialog() == true)
+        if (closing)
+            return Task.CompletedTask;
+        if (settingsWindow is { } existing)
         {
-            await ApplySettingsResultAsync(dialog.Result);
+            if (existing.WindowState == WindowState.Minimized)
+                existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return Task.CompletedTask;
         }
-        else
+
+        var openingSettings = settings;
+        SettingsWindow? window = null;
+        window = new SettingsWindow(openingSettings, ApplyLiveOpacity,
+            value => SaveSettingsFromWindowAsync(window!, openingSettings, value));
+        settingsWindow = window;
+        window.Closed += (_, _) =>
         {
-            ApplyTheme();
+            if (!ReferenceEquals(settingsWindow, window))
+                return;
+            settingsWindow = null;
+            if (!window.Saved)
+                ApplyTheme();
+        };
+        window.Show();
+        return Task.CompletedTask;
+    }
+
+    async Task SaveSettingsFromWindowAsync(SettingsWindow window, AppSettings openingSettings, AppSettings value)
+    {
+        if (closing || !ReferenceEquals(settingsWindow, window) || settingsSavePending)
+            throw new OperationCanceledException();
+        settingsSavePending = true;
+        try
+        {
+            await actionGate.WaitAsync();
+            try
+            {
+                if (closing || !ReferenceEquals(settingsWindow, window))
+                    throw new OperationCanceledException();
+                start.IsEnabled = false;
+                await ApplySettingsResultAsync(MergeSettingsDraft(openingSettings, value, settings), window);
+            }
+            finally
+            {
+                start.IsEnabled = !closing;
+                actionGate.Release();
+            }
+        }
+        finally
+        {
+            settingsSavePending = false;
         }
     }
 
-    internal async Task ApplySettingsResultAsync(AppSettings newSettings)
+    internal async Task ApplySettingsResultAsync(AppSettings newSettings, SettingsWindow? origin = null)
     {
-        store.MaxHistory = newSettings.MaxHistory > 0 ? newSettings.MaxHistory : 2000;
+        if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
+            throw new OperationCanceledException();
         var wasRunning = pipeline is not null && !pipeline.Completion.IsCompleted;
         var pipelineChanged = HasPipelineConfigChanged(settings, newSettings);
         var languageChanged = settings.SourceLanguage != newSettings.SourceLanguage ||
             settings.Asr.Language != newSettings.Asr.Language || settings.TargetLanguage != newSettings.TargetLanguage;
-        if (pipelineChanged)
+        if (pipelineChanged && wasRunning)
+            await StopCaptureCoreAsync(StopReason.Reconfigure);
+        if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
         {
-            if (wasRunning)
-            {
-                await StopCaptureCoreAsync(StopReason.Reconfigure);
-                if (languageChanged) store.BeginSession();
-                settings = newSettings;
-                UiText.CurrentLanguage = settings.UiLanguage;
-                ApplyTheme();
-                ApplyUiLanguage();
-                RefreshLanguages();
-                Topmost = settings.Topmost;
-                Render();
-                if (!await SaveSettingsAsync())
-                {
-                    SetStatus("设置保存失败，请检查写入权限", PipelineState.Error);
-                    return;
-                }
-                if (ProviderLanguages.ValidateSettings(settings) is { } validation)
-                {
-                    SetStatus(validation, PipelineState.Error);
-                    return;
-                }
+            if (!closing && pipelineChanged && wasRunning)
                 await StartConfiguredPipelineAsync();
-                SetStatus("设置已保存并生效", PipelineState.Listening);
-            }
-            else
-            {
-                if (languageChanged) store.BeginSession();
-                settings = newSettings;
-                UiText.CurrentLanguage = settings.UiLanguage;
-                ApplyTheme();
-                ApplyUiLanguage();
-                RefreshLanguages();
-                Topmost = settings.Topmost;
-                Render();
-                if (await SaveSettingsAsync())
-                    SetStatus("设置已保存 · 点击开始");
-            }
+            throw new OperationCanceledException();
         }
-        else
+        if (origin is not null && !origin.BeginCommit())
+            throw new OperationCanceledException();
+        bool persisted = false;
+        try
         {
+            if (!await SaveSettingsAsync(newSettings))
+                throw new IOException();
+            persisted = true;
             settings = newSettings;
+            if (closing)
+                throw new OperationCanceledException();
+            store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
+            if (pipelineChanged && languageChanged)
+                store.BeginSession();
             UiText.CurrentLanguage = settings.UiLanguage;
             ApplyTheme();
             ApplyUiLanguage();
             RefreshLanguages();
             Topmost = settings.Topmost;
             Render();
-            if (!await SaveSettingsAsync())
+
+            if (!pipelineChanged)
+                return;
+            if (!wasRunning)
             {
-                SetStatus("设置保存失败，请检查写入权限", PipelineState.Error);
+                SetStatus("设置已保存 · 点击开始");
+                return;
             }
+            if (ProviderLanguages.ValidateSettings(settings) is { } validation)
+            {
+                SetStatus(validation, PipelineState.Error);
+                return;
+            }
+            await StartConfiguredPipelineAsync();
+            if (!closing)
+                SetStatus("设置已保存并生效", PipelineState.Listening);
         }
+        catch
+        {
+            if (!persisted && !closing && pipelineChanged && wasRunning)
+                await StartConfiguredPipelineAsync();
+            throw;
+        }
+        finally { origin?.EndCommit(); }
+    }
+
+    static AppSettings MergeSettingsDraft(AppSettings opening, AppSettings draft, AppSettings latest)
+    {
+        var sourceChanged = draft.SourceLanguage != opening.SourceLanguage;
+        var targetChanged = draft.TargetLanguage != opening.TargetLanguage;
+        var sourceId = sourceChanged ? draft.SourceLanguage : latest.SourceLanguage;
+        var asr = AsrDraftEqual(opening.Asr, draft.Asr) ? latest.Asr : draft.Asr;
+        if (asr.Language != sourceId)
+            asr = asr with { Language = sourceId };
+        var translation = TranslationConfigsEqual(opening.Translation, draft.Translation) ? latest.Translation : draft.Translation;
+
+        Dictionary<string, AsrConfiguration>? asrProfiles = null;
+        foreach (var (id, profile) in draft.AsrProfiles)
+        {
+            var original = opening.AsrProfiles.GetValueOrDefault(id) ?? (opening.Asr.Provider == id ? opening.Asr : null);
+            if (AsrDraftEqual(original, profile))
+                continue;
+            asrProfiles ??= new(latest.AsrProfiles);
+            asrProfiles[id] = profile;
+        }
+        if (!Equals((asrProfiles ?? latest.AsrProfiles).GetValueOrDefault(asr.Provider), asr))
+        {
+            asrProfiles ??= new(latest.AsrProfiles);
+            asrProfiles[asr.Provider] = asr;
+        }
+
+        Dictionary<string, TranslationConfiguration>? translationProfiles = null;
+        foreach (var (id, profile) in draft.TranslationProfiles)
+        {
+            var original = opening.TranslationProfiles.GetValueOrDefault(id) ??
+                (opening.Translation.Provider == id ? opening.Translation : null);
+            if (TranslationConfigsEqual(original, profile))
+                continue;
+            translationProfiles ??= new(latest.TranslationProfiles);
+            translationProfiles[id] = profile;
+        }
+        if (!Equals((translationProfiles ?? latest.TranslationProfiles).GetValueOrDefault(translation.Provider), translation))
+        {
+            translationProfiles ??= new(latest.TranslationProfiles);
+            translationProfiles[translation.Provider] = translation;
+        }
+
+        var merged = latest with
+        {
+            UiLanguage = draft.UiLanguage != opening.UiLanguage ? draft.UiLanguage : latest.UiLanguage,
+            Theme = draft.Theme != opening.Theme ? draft.Theme : latest.Theme,
+            FallbackTranslationProviderId = draft.FallbackTranslationProviderId != opening.FallbackTranslationProviderId ? draft.FallbackTranslationProviderId : latest.FallbackTranslationProviderId,
+            FallbackEnabled = draft.FallbackEnabled != opening.FallbackEnabled ? draft.FallbackEnabled : latest.FallbackEnabled,
+            FallbackCostConsent = draft.FallbackCostConsent != opening.FallbackCostConsent ? draft.FallbackCostConsent : latest.FallbackCostConsent,
+            Asr = asr,
+            Translation = translation,
+            AsrProfiles = asrProfiles ?? latest.AsrProfiles,
+            TranslationProfiles = translationProfiles ?? latest.TranslationProfiles,
+            SourceLanguage = sourceId,
+            TargetLanguage = targetChanged ? draft.TargetLanguage : latest.TargetLanguage,
+            FontSize = draft.FontSize != opening.FontSize ? draft.FontSize : latest.FontSize,
+            ShowSource = draft.ShowSource != opening.ShowSource ? draft.ShowSource : latest.ShowSource,
+            Topmost = draft.Topmost != opening.Topmost ? draft.Topmost : latest.Topmost,
+            AudioDeviceId = draft.AudioDeviceId != opening.AudioDeviceId ? draft.AudioDeviceId : latest.AudioDeviceId,
+            BackgroundOpacity = draft.BackgroundOpacity != opening.BackgroundOpacity ? draft.BackgroundOpacity : latest.BackgroundOpacity
+        };
+        return sourceChanged || targetChanged
+            ? LanguageSettings.Select(merged, merged.SourceLanguage, merged.TargetLanguage)
+            : merged;
+    }
+
+    static bool AsrDraftEqual(AsrConfiguration? a, AsrConfiguration? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null) return false;
+        // SourceLanguage owns the active language; a stale draft must not undo a main-window language switch.
+        return a.Provider == b.Provider && a.ApiKey == b.ApiKey &&
+            a.Endpoint == b.Endpoint && a.Model == b.Model &&
+            DictionariesEqual(a.Options, b.Options) && DictionariesEqual(a.Secrets, b.Secrets);
     }
 
     internal static bool HasPipelineConfigChanged(AppSettings a, AppSettings b)
@@ -861,7 +980,7 @@ public sealed class MainWindow : Window
         demo.Click += async (_, _) => await StartDemoAsync();
         menu.Items.Add(demo);
         MenuItem top = new() { Header = UiText.MenuTopmost, IsCheckable = true, IsChecked = Topmost };
-        top.Click += async (_, _) => { Topmost = top.IsChecked; settings = settings with { Topmost = Topmost }; await SaveSettingsAsync(); };
+        top.Click += async (_, _) => await RunActionAsync(async () => { Topmost = top.IsChecked; settings = settings with { Topmost = Topmost }; await SaveSettingsAsync(); });
         menu.Items.Add(top);
         MenuItem clickThrough = new() { Header = UiText.MenuClickThrough, IsCheckable = true, IsChecked = isClickThrough };
         clickThrough.Click += (_, _) => ToggleClickThrough();
@@ -1225,12 +1344,12 @@ public sealed class MainWindow : Window
         if (allowClose || closing)
             return;
         closing = true;
+        settingsWindow?.ForceClose();
         monitor.Stop();
         IsEnabled = false;
         try
         {
-            while (busy)
-                await Task.Delay(20);
+            await actionGate.WaitAsync();
             await StopCaptureCoreAsync(StopReason.Shutdown);
             if (persistSettings)
             {
@@ -1245,6 +1364,7 @@ public sealed class MainWindow : Window
         catch { SetStatus("关闭时音频资源释放异常", PipelineState.Error); }
         finally
         {
+            actionGate.Release();
             if (PresentationSource.FromVisual(this) is HwndSource src)
             {
                 try { UnregisterHotKey(src.Handle, HOTKEY_ID_CLICKTHROUGH); } catch { }
@@ -1372,11 +1492,12 @@ public sealed class MainWindow : Window
     internal string TestStatusText => statusText.Text;
     internal string TestStatusTip => statusBadge.ToolTip as string ?? "";
     internal string TestStartButtonContent => start.Content as string ?? "";
+    internal Task TestOpenSettingsAsync() => OpenSettingsAsync();
+    internal SettingsWindow? TestSettingsWindow => settingsWindow;
     internal void TestOpenSettingsCancel()
     {
-        var dialog = new SettingsWindow(settings) { Owner = this };
-        dialog.Close();
-        ApplyTheme();
+        _ = OpenSettingsAsync();
+        settingsWindow?.Close();
     }
     internal void TestOnAudioLevelChanged(double level)
     {

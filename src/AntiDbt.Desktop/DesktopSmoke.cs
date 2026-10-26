@@ -29,6 +29,10 @@ internal static class DesktopSmoke
             if (directory.Contains("ui-red", StringComparison.OrdinalIgnoreCase)) await Phase4DesktopSmoke.BaselineWheelAsync(directory);
             window.Show();
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            var compactSettings = new SettingsWindow(ProviderCatalog.DefaultSettings());
+            Check("settings initial size stays within 760 by 560", compactSettings.Width <= 760 && compactSettings.Height <= 560);
+            compactSettings.Close();
+            await SettingsWindowUxSmoke.RunAsync(window, directory, Check);
             await SentenceDesktopSmoke.RunAsync(window, directory, Check);
             var store = window.TestStore;
             var generation = store.BeginSession();
@@ -154,7 +158,7 @@ internal static class DesktopSmoke
             window.Width = 680;
             window.SetExpanded(false);
 
-            var settings = new SettingsWindow(ProviderCatalog.DefaultSettings()) { Owner = window };
+            var settings = new SettingsWindow(ProviderCatalog.DefaultSettings(), window.ApplyLiveOpacity);
             settings.Show();
             await Task.Delay(150);
             Check("settings window renders", settings.ActualHeight > 0 && settings.ActualWidth > 0);
