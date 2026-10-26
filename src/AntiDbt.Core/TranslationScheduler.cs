@@ -72,6 +72,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
         public readonly string[] Context;
         public readonly string? LookaheadText;
         public readonly RevisionAttemptTicket? RevisionTicket;
+        private int _revisionSlotReleased;
+        public bool TryReleaseRevisionSlot() => Interlocked.Exchange(ref _revisionSlotReleased, 1) == 0;
 
         public Job(CaptionSegment latest, JobKind kind = JobKind.Regular,
             long targetSourceVersion = 0, string? lookaheadSegmentId = null,
@@ -288,6 +290,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 if (jobs.TryGetValue(key, out var oldJob))
                 {
                     oldJob.Cancellation.Cancel();
+                    if (oldJob.TryReleaseRevisionSlot())
+                        activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
                     jobs.Remove(key);
                 }
                 jobs.Add(key, revisionJob);
@@ -337,6 +341,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 if (jobs.TryGetValue(key, out var oldJob))
                 {
                     oldJob.Cancellation.Cancel();
+                    if (oldJob.TryReleaseRevisionSlot())
+                        activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
                     jobs.Remove(key);
                 }
                 jobs.Add(key, revisionJob);
@@ -437,7 +443,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
         {
             lock (sync)
             {
-                activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+                if (job.TryReleaseRevisionSlot())
+                    activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
                 job.Attempt = null;
                 var key = (job.SessionId, job.SegmentId, JobKind.DisplayGroupRevision);
                 if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
@@ -544,7 +551,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
         {
             lock (sync)
             {
-                activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+                if (job.TryReleaseRevisionSlot())
+                    activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
                 job.Attempt = null;
                 var key = (job.SessionId, job.SegmentId, JobKind.ContextualRevision);
                 if (jobs.TryGetValue(key, out var active) && ReferenceEquals(active, job))
@@ -678,9 +686,17 @@ public sealed class TranslationScheduler : IAsyncDisposable
             }
             // Preemptively cancel any pending revisions for this segment if regular source arrived
             if (jobs.Remove((segment.SessionId, segment.SegmentId, JobKind.ContextualRevision), out var activeRev))
+            {
                 activeRev.Cancellation.Cancel();
+                if (activeRev.TryReleaseRevisionSlot())
+                    activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+            }
             if (jobs.Remove((segment.SessionId, segment.SegmentId, JobKind.DisplayGroupRevision), out var activeGrp))
+            {
                 activeGrp.Cancellation.Cancel();
+                if (activeGrp.TryReleaseRevisionSlot())
+                    activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+            }
 
             if (jobs.Count >= 128)
             {
@@ -1066,7 +1082,10 @@ public sealed class TranslationScheduler : IAsyncDisposable
                 {
                     job.Cancellation.Cancel();
                     if (kind == JobKind.ContextualRevision || kind == JobKind.DisplayGroupRevision)
-                        activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+                    {
+                        if (job.TryReleaseRevisionSlot())
+                            activeConcurrentRevisions = Math.Max(0, activeConcurrentRevisions - 1);
+                    }
                 }
             }
         }
@@ -1081,7 +1100,10 @@ public sealed class TranslationScheduler : IAsyncDisposable
     {
         Interlocked.Increment(ref pipelineEpoch);
         foreach (var job in jobs.Values)
+        {
+            job.TryReleaseRevisionSlot();
             job.Cancellation.Cancel();
+        }
         jobs.Clear();
         _retranslated.Clear();
         _translatedWithLookahead.Clear();
