@@ -8,8 +8,10 @@ using AntiDbt.Core;
 using AntiDbt.Providers;
 using AntiDbt.Windows;
 using static AntiDbt.Desktop.SettingsProviderText;
+using Ui = Wpf.Ui.Controls;
+using Button = Wpf.Ui.Controls.Button;
 namespace AntiDbt.Desktop;
-public sealed class SettingsWindow : Window
+public sealed partial class SettingsWindow : Ui.FluentWindow
 {
     readonly AppSettings original;
     readonly CancellationTokenSource lifetime = new();
@@ -26,11 +28,11 @@ public sealed class SettingsWindow : Window
     readonly Slider opacity = new() { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, SmallChange = 5, LargeChange = 10, Margin = new Thickness(0, 0, 12, 0) };
     readonly TextBlock opacityLabel = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, MinWidth = 45 };
     readonly TextBox debounce = new(), timeout = new(), context = new();
-    readonly CheckBox source = new() { Content = "显示识别原文" }, pin = new() { Content = "窗口置顶" }, fallback = new() { Content = "启用备用翻译（主服务失败时）" }, consent = new() { Content = "我确认备用服务可能产生额外费用" };
-    readonly TextBlock error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-    readonly ListBox navigation = new() { BorderThickness = new Thickness(0), Margin = new Thickness(0, 0, 12, 0) };
+    readonly Ui.ToggleSwitch source = new(), pin = new(), fallback = new(), consent = new();
+    readonly TextBlock error = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+    readonly Ui.NavigationView navigation = new();
     readonly Dictionary<string, StackPanel> pages = new();
-    readonly ScrollViewer scroller = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+    ScrollViewer scroller = new();
     public AppSettings Result { get; private set; }
     internal bool Saved { get; private set; }
     public SettingsWindow(AppSettings settings, Action<double>? previewOpacity = null, Func<AppSettings, Task>? saveSettings = null)
@@ -41,11 +43,10 @@ public sealed class SettingsWindow : Window
         asrProfiles = new(settings.AsrProfiles); mtProfiles = new(settings.TranslationProfiles);
         asrProfiles[settings.Asr.Provider] = settings.Asr; mtProfiles[settings.Translation.Provider] = settings.Translation;
         Title = UiText.CurrentLanguage switch { "en" => "antiDBT · Settings", "ja" => "antiDBT · 設定", _ => "antiDBT · 设置" };
-        Width = 760; Height = 560; MinWidth = 420; MinHeight = 300;
+        Width = 820; Height = 600; MinWidth = 460; MinHeight = 340;
+        ExtendsContentIntoTitleBar = true; WindowBackdropType = Ui.WindowBackdropType.None;
         WindowStartupLocation = WindowStartupLocation.Manual; ResizeMode = ResizeMode.CanResize;
         DesktopTheme.Apply(this, settings.Theme);
-        navigation.SetResourceReference(ItemsControl.ItemTemplateProperty, "SettingsWrappedText");
-        ScrollViewer.SetHorizontalScrollBarVisibility(navigation, ScrollBarVisibility.Disabled);
         ApplyMonitorBounds(true);
         SourceInitialized += (_, _) => ApplyMonitorBounds(true);
         LocationChanged += (_, _) => { if (IsLoaded && !closed) ApplyMonitorBounds(false); };
@@ -57,38 +58,22 @@ public sealed class SettingsWindow : Window
             closed = true; lifetime.Cancel();
             asr?.DisposeDraft(); mt?.DisposeDraft(); asrProfiles.Clear(); mtProfiles.Clear();
         };
-        var root = new DockPanel { Margin = new Thickness(12) }; Content = root;
-        var bottom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) }; DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom); bottom.Children.Add(error);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; bottom.Children.Add(actions);
-        var cancel = new Button { Content = UiText.BtnCancel, IsCancel = true }; cancel.Click += (_, _) => Close(); actions.Children.Add(cancel);
-        saveButton.Content = UiText.BtnSaveSettings; saveButton.IsDefault = true;
-        saveButton.Click += async (_, _) => await SaveAsync(); actions.Children.Add(saveButton);
-        var body = new Grid(); body.ColumnDefinitions.Add(new() { Width = new GridLength(126) }); body.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); root.Children.Add(body);
-        body.Children.Add(navigation); body.Children.Add(scroller); Grid.SetColumn(scroller, 1); ScrollRelay.Attach(scroller);
-        var pageHost = new Grid(); scroller.Content = pageHost;
-        foreach (var canonical in new[] { "常规", "语音识别", "翻译服务", "音频", "外观", "网络与代理", "高级", "关于" })
-        {
-            var page = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 12, 0) };
-            pages[canonical] = page; pageHost.Children.Add(page);
-            var disp = GetNavDisplayName(canonical);
-            navigation.Items.Add(disp);
-        }
-        navigation.SelectionChanged += (_, _) => SelectPage(navigation.SelectedItem as string ?? "常规");
+        InitializeShell();
         asr = new ProviderEditor(this, true, settings.Asr.Provider); mt = new ProviderEditor(this, false, settings.Translation.Provider);
-        pages["语音识别"].Children.Add(DesktopTheme.Card(asr.Panel)); pages["翻译服务"].Children.Add(DesktopTheme.Card(mt.Panel));
-        var languages = Card(pages["常规"], UiText.CardLanguageAndWindow);
-        Field(languages, UiText.FieldSourceLanguage, sourceLanguage); Field(languages, UiText.FieldTargetLanguage, targetLanguage);
+        pages["语音识别"].Children.Add(asr.Panel); pages["翻译服务"].Children.Add(mt.Panel);
+        var languages = Card(pages["常规"], Text("语言", "Languages", "言語"));
+        AddLanguagePair(languages, sourceLanguage, targetLanguage);
         sourceLanguage.Selected += id => { sourceId = id; SyncLanguages(); }; targetLanguage.Selected += id => { targetId = id; SyncLanguages(); };
-        source.Content = UiText.CheckboxShowSource; pin.Content = UiText.CheckboxTopmost;
-        source.IsChecked = settings.ShowSource; pin.IsChecked = settings.Topmost; languages.Children.Add(source); languages.Children.Add(pin);
-        var check = new Button { Content = UiText.BtnCheckConfig, HorizontalAlignment = HorizontalAlignment.Left }; languages.Children.Add(check);
+        source.IsChecked = settings.ShowSource; pin.IsChecked = settings.Topmost;
+        var windowOptions = Card(pages["常规"], Text("字幕窗口", "Caption window", "字幕ウィンドウ"));
+        Field(windowOptions, UiText.CheckboxShowSource, source);
+        Field(windowOptions, UiText.CheckboxTopmost, pin);
+        var check = new Button { Content = UiText.BtnCheckConfig, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 8), Icon = new Ui.SymbolIcon(Ui.SymbolRegular.CheckmarkCircle24) }; pages["常规"].Children.Add(check);
         check.Click += (_, _) => { try { var value = BuildResult(); error.Text = ProviderLanguages.ValidateSettings(value) is null ? UiText.ConfigValidMsg : Text("请检查服务、语言和必填字段。", "Check providers, languages and required fields.", "サービス、言語、必須項目を確認してください。"); } catch (ArgumentException e) { error.Text = e.Message; } };
-        Note(languages, UiText.NoteLanguagePreserve);
         var backupCard = Advanced(pages["翻译服务"], UiText.CardBackupTranslation);
-        fallback.Content = UiText.CheckboxFallbackEnable;
-        consent.Content = UiText.CheckboxFallbackConsent;
         fallback.IsChecked = settings.FallbackEnabled; consent.IsChecked = settings.FallbackCostConsent;
-        backupCard.Children.Add(fallback); backupCard.Children.Add(consent);
+        Field(backupCard, UiText.CheckboxFallbackEnable, fallback);
+        Field(backupCard, UiText.CheckboxFallbackConsent, consent);
         backup.ItemsSource = ProviderDescriptors.Translation.Select(d => new { d.Id, DisplayName = ProviderName(d) }); backup.SelectedValue = settings.FallbackTranslationProviderId;
         Field(backupCard, UiText.FieldBackupProvider, backup);
         Note(backupCard, UiText.NoteBackupFallback);
@@ -103,6 +88,7 @@ public sealed class SettingsWindow : Window
         uiLanguage.SelectedValue = UiText.NormalizeLanguage(settings.UiLanguage);
         if (uiLanguage.SelectedIndex < 0) uiLanguage.SelectedIndex = 0;
         Field(appearance, UiText.FieldUiLanguage, uiLanguage);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(theme, "SettingsTheme");
         foreach (var value in new[] { "System", "Dark", "Light" }) theme.Items.Add(value); theme.SelectedItem = settings.Theme; Field(appearance, UiText.FieldTheme, theme);
         theme.SelectionChanged += (_, _) => DesktopTheme.Apply(this, theme.SelectedItem as string ?? "System");
         foreach (var value in new[] { "small", "medium", "large" }) font.Items.Add(value); font.SelectedItem = settings.FontSize; Field(appearance, UiText.FieldFontSize, font);
@@ -131,9 +117,9 @@ public sealed class SettingsWindow : Window
         var about = Card(pages["关于"], UiText.CardAbout);
         Note(about, UiText.NoteAbout1);
         Note(about, UiText.NoteAbout2);
-        SyncLanguages(); navigation.SelectedIndex = 0;
+        SyncLanguages();
     }
-    static StackPanel Card(Panel page, string title) { var content = new StackPanel(); Heading(content, title); page.Children.Add(DesktopTheme.Card(content, new Thickness(12))); return content; }
+    static StackPanel Card(Panel page, string title) { var content = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; Heading(content, title); page.Children.Add(content); return content; }
     static StackPanel Advanced(Panel parent, string title)
     {
         var content = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -193,12 +179,7 @@ public sealed class SettingsWindow : Window
         "关于" or "About" or "情報" => "关于",
         _ => name
     };
-    void SelectPage(string name)
-    {
-        var canonical = GetCanonicalPageKey(name);
-        foreach (var pair in pages) pair.Value.Visibility = pair.Key == canonical ? Visibility.Visible : Visibility.Collapsed;
-        scroller.ScrollToTop();
-    }
+    void SelectPage(string name) => NavigatePage(GetCanonicalPageKey(name));
     void SyncLanguages()
     {
         asr.Snapshot(); mt.Snapshot();
@@ -301,27 +282,18 @@ public sealed class SettingsWindow : Window
             throw new ArgumentException(Text($"接口地址须使用 {expectedScheme}:// 且不能为本机回环地址；仅兼容服务可明确允许本机 HTTP。", $"Endpoint requires {expectedScheme}:// and must not be loopback; only compatible services can explicitly allow local HTTP.", $"エンドポイントには {expectedScheme}:// が必要です。ローカル HTTP は互換サービスで明示的に許可してください。"));
     }
     static void Heading(Panel p, string text) => p.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
-    static void Field(Panel p, string label, FrameworkElement control) { p.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }); p.Children.Add(control); }
-    static void Note(Panel p, string text) => p.Children.Add(DesktopTheme.Note(text));
+    static void Field(Panel p, string label, FrameworkElement control) => p.Children.Add(new SettingsFieldRow(label, control));
+    static void Note(Panel p, string text)
+    {
+        var note = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 4, 0, 12) };
+        note.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush"); p.Children.Add(note);
+    }
     static void OpenLink(string url) { if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https") try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }
     internal ProviderEditor TestAsr => asr;
     internal ProviderEditor TestTranslation => mt;
     internal CancellationToken TestLifetimeToken => lifetime.Token;
-    internal int TestNavigationCount => navigation.Items.Count;
-    internal void TestPage(string name)
-    {
-        var canonical = GetCanonicalPageKey(name);
-        var disp = GetNavDisplayName(canonical);
-        foreach (var item in navigation.Items)
-        {
-            if (item is string s && (s == name || s == disp || s == canonical))
-            {
-                navigation.SelectedItem = item;
-                return;
-            }
-        }
-        navigation.SelectedItem = name;
-    }
+    internal int TestNavigationCount => navigation.MenuItems.Count + navigation.FooterMenuItems.Count;
+    internal void TestPage(string name) => SelectPage(name);
     internal ScrollViewer TestScroller => scroller;
     internal void TestLanguage(string source, string target) { sourceId = source; targetId = target; SyncLanguages(); }
     internal void TestTheme(string value) => theme.SelectedItem = value;
@@ -376,9 +348,9 @@ public sealed class SettingsWindow : Window
             finally { rendering = false; }
         }
         static string Authority(string value) => Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : "";
-        public void Set(string key, string value) { var c = controls[key]; if (c is PasswordBox p) p.Password = value; else if (c is ComboBox b) b.Text = value; else ((TextBox)c).Text = value; }
+        public void Set(string key, string value) { var c = controls[key]; if (c is PasswordBox p) p.Password = value; else if (c is ComboBox b) b.Text = value; else if (c is Ui.ToggleSwitch toggle) toggle.IsChecked = value == "true"; else ((TextBox)c).Text = value; }
         public string Get(string key) => Get(controls[key]);
-        static string Get(Control c) => c is PasswordBox p ? p.Password : c is ComboBox b ? b.Text : ((TextBox)c).Text;
+        static string Get(Control c) => c is PasswordBox p ? p.Password : c is ComboBox b ? b.Text : c is Ui.ToggleSwitch toggle ? (toggle.IsChecked == true ? "true" : "false") : ((TextBox)c).Text;
         public bool IsSecret(string key) => controls[key] is PasswordBox;
         public void ClearSecrets()
         {
@@ -436,22 +408,25 @@ public sealed class SettingsWindow : Window
             foreach (var f in d.Fields.Where(f => f.Key != "Language").OrderBy(f => f.Secret || f.Key == "ApiKey" ? 0 : f.Key == "Model" ? 1 : f.Key == "Endpoint" ? 2 : 3))
             {
                 var parent = f.Secret || f.Key is "ApiKey" or "Model" or "Endpoint" ? common : advanced;
-                Control c = f.Secret ? new PasswordBox() : f.Choices is not null || f.Key == "Model" && d.Id is "OpenAiCompatible" or "GroqLlm" ? new ComboBox { IsEditable = true, ItemsSource = f.Choices } : new TextBox { AcceptsReturn = f.Key == "prompt", TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = f.Key == "prompt" ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden, MaxHeight = f.Key == "prompt" ? 120 : double.PositiveInfinity };
+                bool boolean = f.Choices is ["false", "true"] or ["true", "false"];
+                Control c = f.Secret ? new PasswordBox() : boolean ? new Ui.ToggleSwitch { OnContent = null, OffContent = null } : f.Choices is not null || f.Key == "Model" && d.Id is "OpenAiCompatible" or "GroqLlm" ? new ComboBox { IsEditable = true, ItemsSource = f.Choices } : new TextBox { AcceptsReturn = f.Key == "prompt", TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = f.Key == "prompt" ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden, MaxHeight = f.Key == "prompt" ? 120 : double.PositiveInfinity };
                 controls[f.Key] = c; Set(f.Key, values.GetValueOrDefault(f.Key, f.DefaultValue));
-                Field(parent, FieldLabel(f, d.Id) + (f.Required ? " *" : ""), c);
+                var input = new StackPanel(); input.Children.Add(c);
+                Field(parent, FieldLabel(f, d.Id) + (f.Required ? " *" : ""), input);
                 if (f.Secret)
                 {
                     var view = new TextBox { IsReadOnly = true, Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-                    visibleSecrets[f.Key] = view; parent.Children.Add(view);
-                    var row = new WrapPanel { Margin = new Thickness(0, -4, 0, 4) }; parent.Children.Add(row);
-                    var show = new Button { Content = Text("显示", "Show", "表示"), ToolTip = Text("隐藏或离开窗口时清除明文视图", "Plaintext view is cleared when hidden or deactivated", "非表示またはウィンドウを離れると平文表示を消去します") };
+                    visibleSecrets[f.Key] = view; input.Children.Add(view);
+                    var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; input.Children.Add(row);
+                    var show = new Button { Content = Text("显示", "Show", "表示"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12, Margin = new Thickness(0, 0, 6, 0), ToolTip = Text("隐藏或离开窗口时清除明文视图", "Plaintext view is cleared when hidden or deactivated", "非表示またはウィンドウを離れると平文表示を消去します") };
                     revealButtons[f.Key] = show; show.Click += (_, _) => ToggleSecret(f.Key); row.Children.Add(show);
-                    var reenter = new Button { Content = Text("重新输入", "Re-enter", "再入力") };
+                    var reenter = new Button { Content = Text("重新输入", "Re-enter", "再入力"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12 };
                     reenter.Click += (_, _) => { if (owner.closed) return; HideSecrets(); Set(f.Key, ""); c.Focus(); }; row.Children.Add(reenter);
                 }
                 if (c is TextBox text) text.TextChanged += (_, _) => Changed();
                 else if (c is PasswordBox password) password.PasswordChanged += (_, _) => Changed();
                 else if (c is ComboBox combo) combo.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => Changed()));
+                else if (c is Ui.ToggleSwitch toggle) { toggle.Checked += (_, _) => Changed(); toggle.Unchecked += (_, _) => Changed(); }
             }
             credentialAuthority = Authority(values.GetValueOrDefault("Endpoint", "")); declarationEndpoint = values.GetValueOrDefault("Endpoint", ""); declarationModel = values.GetValueOrDefault("Model", "");
             if (controls.ContainsKey("modelLanguages"))

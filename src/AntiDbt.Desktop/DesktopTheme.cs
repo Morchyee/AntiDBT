@@ -14,6 +14,11 @@ internal static class DesktopTheme
     }
     internal static void Apply(Window window, string theme, double backgroundOpacity = 0.80)
     {
+        if (window is SettingsWindow settings)
+        {
+            SettingsFluentTheme.Apply(settings, theme);
+            return;
+        }
         var dark = IsDark(theme);
         void Brush(string key, string color) => window.Resources[key] = (SolidColorBrush)new BrushConverter().ConvertFromString(color)!;
         
@@ -153,45 +158,6 @@ internal static class DesktopTheme
 """);
         // Replacing the theme dictionary keeps dynamic resources live without accumulating styles.
         window.Resources.MergedDictionaries.Clear(); window.Resources.MergedDictionaries.Add(resources);
-        if (window is SettingsWindow)
-        {
-            var wrappedText = (DataTemplate)XamlReader.Parse("""
-<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate>
-""");
-            window.Resources["SettingsWrappedText"] = wrappedText;
-            foreach (var type in new[] { typeof(TextBox), typeof(PasswordBox), typeof(ComboBox), typeof(Button) })
-            {
-                var compact = new Style(type, (Style)resources[type]);
-                compact.Setters.Add(new Setter(Control.PaddingProperty, type == typeof(Button) ? new Thickness(9, 4, 9, 4) : new Thickness(6)));
-                compact.Setters.Add(new Setter(Control.MinHeightProperty, 28d));
-                compact.Setters.Add(new Setter(FrameworkElement.MarginProperty, type == typeof(Button) ? new Thickness(2) : new Thickness(0, 3, 0, 8)));
-                if (type == typeof(Button)) compact.Setters.Add(new Setter(ContentControl.ContentTemplateProperty, wrappedText));
-                window.Resources[type] = compact;
-            }
-            var checkBox = new Style(typeof(CheckBox), (Style)resources[typeof(CheckBox)]);
-            checkBox.Setters.Add(new Setter(ContentControl.ContentTemplateProperty, wrappedText));
-            window.Resources[typeof(CheckBox)] = checkBox;
-            window.Resources[typeof(ListBoxItem)] = (Style)XamlReader.Parse("""
-<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ListBoxItem">
-  <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="7,7"/>
-  <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/>
-  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-    <Border x:Name="frame" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4">
-      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
-    </Border>
-    <ControlTemplate.Triggers>
-      <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-      <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-    </ControlTemplate.Triggers>
-  </ControlTemplate></Setter.Value></Setter>
-</Style>
-""");
-            var expander = new Style(typeof(Expander));
-            expander.Setters.Add(new Setter(Control.ForegroundProperty, window.Resources["Ink"]));
-            expander.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-            window.Resources[typeof(Expander)] = expander;
-        }
         window.FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI"); window.FontSize = 13;
         window.SetResourceReference(Control.ForegroundProperty, "Ink");
         if (window is not MainWindow)

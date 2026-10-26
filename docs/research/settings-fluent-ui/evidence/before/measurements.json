@@ -1,0 +1,73 @@
+{
+  "executable": "E:\\AntiDBT-OC\\publish\\settings-window-ux-win-x64\\antiDBT.exe",
+  "timestamp": "2026-10-26T14:51:26.0172920+01:00",
+  "rounds": 5,
+  "methodology": "UIAutomation invoke/select through process-scoped native UI, WaitForInputIdle; includes automation and IPC overhead, not pure dispatcher latency. First open is fresh-process, not cold disk cache. Screenshot settle delay excluded.",
+  "startupToMainMs": 795.3932,
+  "settingsOpenMs": [
+    194.6402,
+    151.8817,
+    102.5482,
+    109.8589,
+    125.275
+  ],
+  "settingsOpenMedianMs": 125.275,
+  "memoryBeforeSettings": {
+    "workingSetBytes": 147992576,
+    "privateBytes": 89382912
+  },
+  "memoryAfterSettings": {
+    "workingSetBytes": 238866432,
+    "privateBytes": 174039040
+  },
+  "navigation": [
+    {
+      "milliseconds": 96.8609,
+      "page": "常规"
+    },
+    {
+      "milliseconds": 81.2551,
+      "page": "语音识别"
+    },
+    {
+      "milliseconds": 106.0854,
+      "page": "翻译服务"
+    },
+    {
+      "milliseconds": 105.9629,
+      "page": "音频"
+    },
+    {
+      "milliseconds": 101.0039,
+      "page": "外观"
+    },
+    {
+      "milliseconds": 120.0804,
+      "page": "网络与代理"
+    },
+    {
+      "milliseconds": 98.5368,
+      "page": "高级"
+    },
+    {
+      "milliseconds": 197.3357,
+      "page": "关于"
+    }
+  ],
+  "windowPhysicalBounds": {
+    "height": 980.0,
+    "y": 268.0,
+    "width": 1330.0,
+    "x": 615.0
+  },
+  "dpi": 168,
+  "lastCapturedTheme": "Light",
+  "dwmDarkAttribute": {
+    "hresult": 0,
+    "value": 0
+  },
+  "packageBytes": 180764982.0,
+  "packageFileCount": 451,
+  "desktopDllBytes": 348160,
+  "images": "PrintWindow PW_RENDERFULLCONTENT including real caption/chrome; automation capture, not human approval"
+}

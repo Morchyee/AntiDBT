@@ -5,6 +5,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
     <ProjectReference Include="../AntiDbt.Core/AntiDbt.Core.csproj" />
     <ProjectReference Include="../AntiDbt.Windows/AntiDbt.Windows.csproj" />
     <ProjectReference Include="../AntiDbt.Providers/AntiDbt.Providers.csproj" />

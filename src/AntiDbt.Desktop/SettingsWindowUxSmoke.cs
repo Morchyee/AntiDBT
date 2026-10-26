@@ -17,9 +17,18 @@ internal static class SettingsWindowUxSmoke
     static async Task Idle(Window window) => await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     static IEnumerable<T> Elements<T>(DependencyObject root) where T : DependencyObject
     {
-        if (root is T match) yield return match;
+        var visited = new HashSet<DependencyObject>();
+        foreach (var node in Walk(root, visited)) if (node is T match) yield return match;
+    }
+    static IEnumerable<DependencyObject> Walk(DependencyObject root, HashSet<DependencyObject> visited)
+    {
+        if (!visited.Add(root)) yield break;
+        yield return root;
         foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-            foreach (var element in Elements<T>(child)) yield return element;
+            foreach (var node in Walk(child, visited)) yield return node;
+        if (root is Visual)
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+                foreach (var node in Walk(VisualTreeHelper.GetChild(root, i), visited)) yield return node;
     }
     static Button SaveButton(SettingsWindow window) => Elements<Button>(window).Single(x => x.IsDefault);
     static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -88,12 +97,11 @@ internal static class SettingsWindowUxSmoke
             window.Show(); await Idle(window);
             try
             {
-                check($"settings {language} compact initial bounds", window.Width <= 760 && window.Height <= 560 && window.ActualWidth > 0 && window.ActualHeight > 0);
+                check($"settings {language} bounded initial window", window.Width <= 820 && window.Height <= 600 && window.ActualWidth > 0 && window.ActualHeight > 0);
                 foreach (var page in new[] { "常规", "语音识别", "翻译服务", "音频", "外观", "网络与代理", "高级", "关于" })
                 {
                     window.TestPage(page); await Idle(window);
-                    var host = (Panel)window.TestScroller.Content;
-                    check($"settings {language} navigation selects only {page}", host.Children.OfType<FrameworkElement>().Count(x => x.Visibility == Visibility.Visible) == 1 && window.TestScroller.ViewportHeight > 0);
+                    check($"settings {language} navigation selects {page}", window.TestSelectedPage == page && window.TestScroller.IsVisible && window.TestScroller.ViewportHeight > 0);
                 }
                 window.TestPage("翻译服务");
                 var editor = window.TestTranslation;
@@ -113,6 +121,7 @@ internal static class SettingsWindowUxSmoke
                     check($"settings ASR {descriptor.Id} retains all supported fields", descriptor.Fields.Where(x => x.Key != "Language").All(x => window.TestAsr.Get(x.Key) is not null));
                 }
                 editor.Select("OpenAiCompatible");
+                await Idle(window);
                 var expanders = Elements<Expander>(window).ToArray();
                 check($"settings {language} advanced configuration initially collapsed", expanders.Length >= 2 && expanders.All(x => !x.IsExpanded));
                 editor.Set("Model", "ux-draft-model"); editor.Set("ApiKey", "synthetic-ux-key"); editor.Set("modelLanguages", "en,ja");
@@ -125,13 +134,13 @@ internal static class SettingsWindowUxSmoke
                 foreach (var expander in expanders) expander.IsExpanded = true;
                 window.Width = 540; window.Height = 360; await Idle(window);
                 var save = SaveButton(window); var point = save.TranslatePoint(new Point(0, 0), window);
-                var navigation = Elements<ListBox>(window).First();
+                var navigation = window.TestNavigation;
                 var navBefore = navigation.TranslatePoint(new Point(0, 0), window);
                 check($"settings {language} resize keeps footer and inner scroll usable", point.Y >= 0 && point.Y + save.ActualHeight <= window.ActualHeight && save.ActualWidth > 0 && window.TestScroller.ScrollableHeight > 0 && window.TestScroller.ViewportWidth > 100);
                 window.TestScroller.ScrollToBottom(); await Idle(window);
                 check($"settings {language} navigation fixed while content scrolls", navigation.TranslatePoint(new Point(0, 0), window) == navBefore && window.TestScroller.VerticalOffset > 0);
                 Capture(window, Path.Combine(directory, $"settings-ux-{language}-small-advanced.png"));
-                window.Width = 760; window.Height = 560; window.TestScroller.ScrollToTop(); await Idle(window);
+                window.Width = 820; window.Height = 600; window.TestScroller.ScrollToTop(); await Idle(window);
                 Capture(window, Path.Combine(directory, $"settings-ux-{language}-advanced.png"));
             }
             finally { window.Close(); }

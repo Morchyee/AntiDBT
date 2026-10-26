@@ -30,9 +30,10 @@ internal static class DesktopSmoke
             window.Show();
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             var compactSettings = new SettingsWindow(ProviderCatalog.DefaultSettings());
-            Check("settings initial size stays within 760 by 560", compactSettings.Width <= 760 && compactSettings.Height <= 560);
+            Check("settings uses native Fluent window chrome", compactSettings.GetType().BaseType?.FullName == "Wpf.Ui.Controls.FluentWindow");
             compactSettings.Close();
             await SettingsWindowUxSmoke.RunAsync(window, directory, Check);
+            await SettingsFluentSmoke.RunAsync(window, directory, Check);
             await SentenceDesktopSmoke.RunAsync(window, directory, Check);
             var store = window.TestStore;
             var generation = store.BeginSession();

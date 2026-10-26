@@ -18,6 +18,40 @@ For packages without a license text in the NuGet root, `licenses/upstream` also 
 
 This independent prototype does not distribute Doubao application binaries, code or assets. Cloud services are separately configured by the user; this software has no bundled service credentials.
 
+## WPF-UI (Fluent Design Controls)
+
+WPF-UI 4.3.0 and WPF-UI.Abstractions 4.3.0, © 2021-2025 Leszek Pomianowski and WPF UI Contributors, MIT (https://github.com/lepoco/wpfui).
+
+```
+MIT License
+
+Copyright (c) 2021-2025 Leszek Pomianowski and WPF UI Contributors. https://lepo.co/
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+WPF-UI also incorporates:
+- VirtualizingWrapPanel 2.0.6, © 2019 S. Bäumlisberger, MIT
+- fluentui-system-icons 1.1.242, © 2020 Microsoft Corporation, MIT
+- dotnet/wpf 8.0, © .NET Foundation and Contributors, MIT
+- microsoft-ui-xaml 3.0, © Microsoft Corporation, MIT
+- segoe-fluent-icons-font 3.0, Microsoft Corporation
 
 ## Bundled Sherpa-ONNX English Zipformer Model
 
