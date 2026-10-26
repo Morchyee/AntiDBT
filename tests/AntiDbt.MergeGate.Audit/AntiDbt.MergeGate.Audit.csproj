@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>AntiDbt.Core.Tests</AssemblyName>
+    <AuditCoreRoot Condition="'$(AuditCoreRoot)' == ''">../../src/AntiDbt.Core</AuditCoreRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(AuditCoreRoot)/AntiDbt.Core.csproj" />
+    <Compile Include="../AntiDbt.Core.Tests/MergeGateConcurrencyTests.cs" Link="MergeGateConcurrencyTests.cs" />
+  </ItemGroup>
+</Project>

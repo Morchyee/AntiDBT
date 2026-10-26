@@ -431,51 +431,8 @@ internal static class T5ConcurrencyTests
             await DrainAsync(scheduler, gate);
         }
     }
-    private static async Task CancelSegment_DoesNotDoubleDecrementRevisionSlot()
-    {
-        var store = new SubtitleStore();
-        var session = store.BeginSession();
-        var gate = new GateTranslator();
-        var config = Config(context: true) with { MaxConcurrentContextualRevisions = 2 };
-        var scheduler = new TranslationScheduler(store, gate, config, "zh");
-        try
-        {
-            scheduler.Schedule(store.ApplySource(session, Source("c1", 1, "we can", true, 0))!);
-            var reg1 = await gate.WaitAsync(r => r.Text == "we can" && r.Lookahead is null, "reg1");
-            reg1.Complete("我们能");
-
-            scheduler.Schedule(store.ApplySource(session, Source("c2", 1, "continue because", true, 1))!);
-            var rev1 = await gate.WaitAsync(r => r.Text == "we can" && r.Lookahead == "continue because", "rev1 in flight");
-
-            var reg2 = await gate.WaitAsync(r => r.Text == "continue because", "reg2");
-            reg2.Complete("继续因为");
-
-            scheduler.Schedule(store.ApplySource(session, Source("c3", 1, "we believe", true, 2))!);
-            var rev2 = await gate.WaitAsync(r => r.Text == "continue because" && r.Lookahead == "we believe", "rev2 in flight");
-            Check(scheduler.ActiveConcurrentRevisions == 2,
-                $"expected 2 active concurrent revisions, got {scheduler.ActiveConcurrentRevisions}");
-
-            // Cancel c1: decrements activeConcurrentRevisions
-            scheduler.CancelSegment(session, "c1");
-
-            // Wait for rev1's task to unwind and execute its finally block
-            await Task.Delay(100);
-
-            // rev2 is STILL running in gate! ActiveConcurrentRevisions MUST be 1.
-            // If double-decremented, activeConcurrentRevisions became 2 - 1 (CancelSegment) - 1 (finally) = 0!
-            Check(scheduler.ActiveConcurrentRevisions == 1,
-                $"DOUBLE DECREMENT DETECTED: ActiveConcurrentRevisions is {scheduler.ActiveConcurrentRevisions} but rev2 is still running!");
-            rev1.Fail(new OperationCanceledException());
-            rev2.Complete("继续因为我们相信");
-            var reg3 = await gate.WaitAsync(r => r.Text == "we believe", "reg3");
-            reg3.Complete("我们相信");
-            await scheduler.FlushAsync(CancellationToken.None);
-        }
-        finally
-        {
-            await DrainAsync(scheduler, gate);
-        }
-    }
+    private static Task CancelSegment_DoesNotDoubleDecrementRevisionSlot()
+        => MergeGateConcurrencyTests.Run(MergeGateConcurrencyTests.CounterLateFinally);
 
 
     /// <summary>

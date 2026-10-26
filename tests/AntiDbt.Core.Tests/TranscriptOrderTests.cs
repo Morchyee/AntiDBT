@@ -820,10 +820,14 @@ internal static class TranscriptOrderTests
                 if (req.SegmentId == "U" && req.Revision == 1)
                 {
                     uFinalTcs.TrySetResult(env);
+                    // P2 is obsolete once a split child is dispatched. Return its
+                    // late result now so the two-slot physical cap can admit V.
+                    fake.Complete(envP2, "迟到P2译");
                 }
                 else if (req.SegmentId == "V" && req.Revision == 2)
                 {
                     vFinalTcs.TrySetResult(env);
+                    fake.Complete(envP2, "迟到P2译");
                 }
                 else if (req.SegmentId == "V" && req.Revision == 1)
                 {
@@ -877,8 +881,6 @@ internal static class TranscriptOrderTests
         await storeBothFinalsTcs.Task.WaitAsync(dispatchCts.Token);
         store.Changed -= CheckStoreFinals;
 
-        // 6. Now release held late P2 translation
-        fake.Complete(envP2, "迟到P2译");
 
         // Drain & finish
         asr.Channel.Writer.TryComplete();

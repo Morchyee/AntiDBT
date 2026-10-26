@@ -501,10 +501,14 @@ internal static class T2ConcurrencyTests
         var store = new SubtitleStore();
         var session = store.BeginSession();
         var gate = new GateTranslator();
+        var schedulers = new List<TranslationScheduler>();
         var scheduler = new TranslationScheduler(store, gate, Config(timeout: 30), "zh");
+        schedulers.Add(scheduler);
         try
         {
             int index = 0;
+            // Per-scheduler physical capacity is two. The process-wide cap must
+            // also survive disposing/reconfiguring eight distinct schedulers.
             for (int pair = 0; pair < 8; pair++)
             {
                 string firstId = $"cap{index}";
@@ -513,11 +517,9 @@ internal static class T2ConcurrencyTests
                 scheduler.Schedule(store.ApplySource(session, Source(secondId, 1, $"cap message {secondId}.", true, index + 1))!);
                 index += 2;
                 await gate.WaitForCountAsync(index);
-
-                scheduler.CancelSegment(session, firstId);
-                scheduler.CancelSegment(session, secondId);
-                await WaitUntilAsync(() => scheduler.ActiveSlotCount == 0 && scheduler.WaitingJobCount == 0,
-                    $"pair {pair} did not release its scheduler state");
+                await scheduler.DisposeAsync();
+                scheduler = new TranslationScheduler(store, gate, Config(timeout: 30), "zh");
+                schedulers.Add(scheduler);
             }
 
             Check(gate.TotalCalls == 16, $"expected 16 abandoned physical requests, got {gate.TotalCalls}");
@@ -540,7 +542,8 @@ internal static class T2ConcurrencyTests
         }
         finally
         {
-            await DrainAsync(scheduler, gate);
+            gate.CompleteAll("cleanup");
+            foreach (var instance in schedulers) await instance.DisposeAsync();
             await WaitUntilAsync(() => TranslationRequestGate.Outstanding == 0,
                 "global request accounting leaked after cleanup", 5000);
         }

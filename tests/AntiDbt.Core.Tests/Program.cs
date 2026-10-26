@@ -83,14 +83,6 @@ await TestAsync("continuous revisions still start incremental translations", asy
     for(int i=1;i<=20;i++){scheduler.Schedule(s.ApplySource(n,Speech("changing"+i,i))!);await Task.Delay(25);}
     Check(p.Calls>=2,"continuous revisions starved translation");await scheduler.FlushAsync(CancellationToken.None);
 });
-await TestAsync("cancelled uncooperative jobs cannot hold new generation slots",async()=>{
-    var s=new SubtitleStore();var n=s.BeginSession();var p=new ControlledTranslator();
-    await using var scheduler=new TranslationScheduler(s,p,new(){DebounceMilliseconds=0},"zh");
-    scheduler.Schedule(s.ApplySource(n,Speech("stuck1",id:"1",final:true))!);scheduler.Schedule(s.ApplySource(n,Speech("stuck2",id:"2",final:true))!);await p.WaitForCountAsync(2);
-    scheduler.CancelPending();n=s.BeginSession();scheduler.Schedule(s.ApplySource(n,Speech("new",id:"3",final:true))!);
-    try{await p.WaitForCountAsync(3);p.Complete(2,"新");}finally{p.Complete(0,"迟到");p.Complete(1,"迟到");}
-    await scheduler.FlushAsync(CancellationToken.None);Check(s.Snapshot().Single().TranslationText=="新","new generation blocked");
-});
 Test("compact includes all fragments of current sentence",()=>{
     var s=new SubtitleStore();var n=s.BeginSession();s.ApplySource(n,Speech("Previous.",id:"1"));s.ApplySource(n,Speech("Current",id:"2"));s.ApplySource(n,Speech("sentence.",id:"3"));
     Check(SubtitleProjection.Compact(s.Snapshot()).Source=="Current sentence.","compact lost prefix or included previous sentence");
@@ -970,6 +962,13 @@ foreach (var item in await T5ConcurrencyTests.RunAllAsync())
     results.Add(new { name = item.Name, passed = item.Passed, error = item.Error });
     if (!item.Passed) failures++;
 }
+
+await TestAsync("merge gate: cancelled requests retain physical capacity across sessions",
+    () => MergeGateConcurrencyTests.Run(MergeGateConcurrencyTests.PhysicalLimitAcrossCancellation));
+await TestAsync("merge gate: cancelled revisions retain configured physical capacity",
+    () => MergeGateConcurrencyTests.Run(MergeGateConcurrencyTests.RevisionPhysicalLimit));
+await TestAsync("merge gate: reservation registration is atomic with CancelPending",
+    () => MergeGateConcurrencyTests.Run(MergeGateConcurrencyTests.ReservationSurvivesCancelPending));
 
 foreach (var item in await Phase555Tests.RunCasesAsync(null, null))
 {
