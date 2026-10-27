@@ -2,14 +2,15 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using AntiDbt.Core;
 using AntiDbt.Providers;
 namespace AntiDbt.Desktop;
 internal sealed class LanguagePicker : UserControl
 {
-    readonly Button trigger = new() { HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), MinWidth = 130 };
-    readonly TextBox search = new() { ToolTip = "按中文名称或语言标识搜索", Margin = new Thickness(0, 0, 0, 6) };
-    readonly ListBox list = new() { MaxHeight = 310, BorderThickness = new Thickness(0) };
+    readonly Button trigger = new() { HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), MinWidth = 130, Padding = new Thickness(10, 4, 10, 4), FontSize = 12 };
+    readonly TextBox search = new() { ToolTip = "按中文名称或语言标识搜索", Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(8, 4, 8, 4), FontSize = 12 };
+    readonly ListBox list = new() { MaxHeight = 310, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
     readonly Popup popup;
     IReadOnlyList<LanguageChoice> choices = Array.Empty<LanguageChoice>();
     IReadOnlyList<string> recent = Array.Empty<string>();
@@ -18,8 +19,16 @@ internal sealed class LanguagePicker : UserControl
     internal event Action<string>? Selected;
     internal LanguagePicker()
     {
+        trigger.SetResourceReference(Button.BackgroundProperty, "LanguageBox");
+        trigger.SetResourceReference(Button.BorderBrushProperty, "ButtonBorder");
+        trigger.SetResourceReference(Button.ForegroundProperty, "Ink");
+        search.SetResourceReference(TextBox.BackgroundProperty, "Input");
+        search.SetResourceReference(TextBox.ForegroundProperty, "Ink");
+        search.SetResourceReference(TextBox.BorderBrushProperty, "ButtonBorder");
+        search.SetResourceReference(TextBox.CaretBrushProperty, "Ink");
         Content = trigger; var panel = new StackPanel(); panel.Children.Add(search); panel.Children.Add(list);
         var card = DesktopTheme.Card(panel, new Thickness(12)); card.Width = 330; card.Margin = new Thickness(0);
+        card.Resources.MergedDictionaries.Add(Resources);
         popup = new Popup { Child = card, PlacementTarget = trigger, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
         trigger.Click += (_, _) => { popup.IsOpen = !popup.IsOpen; if (popup.IsOpen) { search.Text = ""; Refresh(); search.Focus(); } };
         search.TextChanged += (_, _) => Refresh();

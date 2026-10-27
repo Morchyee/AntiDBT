@@ -4,8 +4,7 @@
 分支：`refactor/settings-fluent-ui`  
 基线提交：`58fae24dfe33a8a908e0d0ae56119385becbb2c4`（上一轮 UX 与生命周期修复已本地提交保留）
 
-> 2026-10-27 窗口层级与中性灰修正：当前设置窗口固定使用不透明浅灰 Fluent 主题；保存的 Theme 仅控制字幕窗口。下方旧版性能、发布包与截图记录是历史证据，不代表本次构建。最新验证与人工检查范围见文末增补。
-
+> 2026-10-27 紧急纠正与重做说明：此前任务错误理解修改对象，误将设置窗口写死为单一切换失效的浅灰，导致明暗主题切换失效，而真正需要去蓝色的主翻译窗口（MainWindow）却未被修改。本次紧急修复已完全恢复 SettingsWindow 的 Dark/Light/System 动态主题切换与持久化，并将 MainWindow 整体重做为石墨深灰半透明 Fluent 风格（#252629/#2B2D30/#3D3F43/#383A3E/#55575B/#F0F0F1/#B7B9BE），彻底消除所有蓝色残余。
 ---
 
 ## 1. 重构前主要问题（用户反馈与实机排查）
@@ -274,45 +273,61 @@ Running Diagnostics.Performance [SyntheticPerformance]... -> Diagnostics.Perform
 
 ---
 
-## 13. 2026-10-27 窗口层级与中性灰修正
+## 13. 2026-10-27 紧急修复：纠正修改对象、恢复设置明暗主题、重做 MainWindow 石墨灰
 
-### 根因与修改边界
+### 1. 错误定位与撤销恢复
 
-- 已提交基线 `d252cd5` 的字幕 `MainWindow.InitializeAsync` 使用 `Topmost = persistSettings && settings.Topmost`，应用设置时又使用 `Topmost = settings.Topmost`；旧配置及设置/右键菜单都可以把字幕降为普通窗口。这不是设置窗口 Owner 或 `Show()` 被本次 Fluent 重构误改的证据。
-- 保留工作区已有的置顶归一化及移除取消置顶入口修正，再将 `TopmostProperty` 固化为窗口级约束：`MainWindow` 默认值及 coercion 恒为 true，`SettingsWindow` 恒为 false。删除重复的命令式窗口赋值及失效的取消置顶文案。旧设置 schema 保持不变，在加载、应用与合并草稿边界将字幕偏好归一化为 true。
-- 设置继续无 Owner、`Show()` 非模态、单实例；关闭、保存、取消及主窗口关闭时的生命周期管理保留。不新增定时器、反复 Activate 或抢焦点逻辑。现有明确重开设置时的单次激活保留。
-- 设置仅使用局部 Light 字典及中性灰画刷；Fluent 的 StaticResource 捕获画刷、导航 LeftFluent 分支、ComboBox 弹层/选中/编辑焦点、输入焦点、按钮和 ToggleSwitch 各交互状态均覆盖。高对比度保留系统配色，不污染字幕资源。
-- 实测发现 WPF-UI 4.3.0 主按钮按下时，模板对 Foreground 的 TemplatedParent 绑定可使白字变黑；以局部派生样式的 enabled-primary trigger 修正，保留原模板。禁用的已选 ToggleSwitch 保持灰色轨道与白色滑块区分。
-- 仅修改窗口层级、相关 UI 样式/文案及必要测试、本文档；未改 ASR、翻译算法、分句、字幕缓存、字幕透明度、几何、鼠标穿透、紧凑或显示逻辑。
+- **改错对象根因**：此前上一次任务错误将“替换蓝色 UI / 中性灰色”理解为针对设置窗口，在 `SettingsFluentTheme.cs` 中硬编码了 `#F3F4F6` 静态画刷字典，强制锁死为固定浅灰色，直接导致原有的浅色（Light）、深色（Dark）、跟随系统（System）主题切换彻底失效。而真正保留深蓝底色和浅蓝按钮的主翻译窗口（MainWindow）却未被修改。
+- **恢复设置窗口黑白主题机制**：已完全撤销在 `SettingsFluentTheme.cs` 中的硬编码静态画刷覆盖，恢复基于 WPF-UI 4.3.0 `Theme/Dark.xaml`、`Theme/Light.xaml`、`HCBlack.xaml`、`HCWhite.xaml` 的局部主题字典切换机制。明暗模式随下拉选项或系统设置动态重载，实时更新 DWM 标题栏深浅模式属性（`DWMWA_USE_IMMERSIVE_DARK_MODE`），并在关闭重开、重启程序后正确保存与恢复。
+- **撤销脆弱测试断言**：在 `SettingsFluentSmoke.cs` 中移除了上一轮强绑硬编码浅灰色的 `PaletteStatesAsync`，恢复并强化了对 Dark/Light/Dark/Light 反复切换、DWM 标题栏同步、前景色/背景色极性、资源隔离不污染主窗口的完整自动化回归断言。
 
-### 自动验证
+### 2. MainWindow 整体石墨灰半透明重做
 
-| 项目 | 执行与结果 |
-|---|---|
-| 行为修正前 | 工作区已有部分层级修正时的桌面基线 406/406；不能将它当作原始提交的失败重现 |
-| 属性策略 RED | 新增边界测试在 coercion 实现前失败于 `caption policy rejects accidental demotion`，证据 `artifacts/window-neutral-red/` |
-| Release 构建 | `dotnet build AntiDbt.sln -c Release -m:1 -p:UseSharedCompilation=false` 成功；Desktop 项目另以 `-c Release -r win-x64` 成功，0 警告、0 错误 |
-| 统一离线/Windows 验证 | `pwsh -NoProfile -File scripts/verify-all.ps1 -ArtifactsDir artifacts/window-neutral-final`：12/12 套件通过；桌面 566/566 |
-| Windows x64 Release 桌面 | `dotnet src/AntiDbt.Desktop/bin/Release/net10.0-windows/win-x64/antiDBT.dll --smoke-test E:/AntiDBT-OC/artifacts/window-neutral-release`：退出码 0 |
-| 补充离线测试 | `dotnet run --project tests/AntiDbt.Quality.Tests -c Release`：38/38；IndependentAcceptance：12/12；MergeGate.Audit：4 场景各 100 次，400/400 |
-| 原生设置界面 | `measure-settings-ui.ps1` 对当前 Release 程序执行 UIAutomation 导航并 PrintWindow 捕获，8 页导航及 Dark/Light 字幕偏好下的 8 张原生窗口截图；DWM dark 属性为 0 |
+彻底改造翻译主窗口（MainWindow）全套视觉层级，替换原有 `#171D29` 深蓝底色、`#232C3D` 蓝黑卡片、`#83B5FF` 亮蓝 Accent 及 `#3B4960` 蓝灰描边：
 
-`-r win-x64` 不受 solution build 支持（NETSDK1134），因此使用 solution Release build 加 Desktop 项目 win-x64 build；未为此修改项目配置。中途新增按钮状态测试曾失败，诊断与修复后最终统一套件及 Release 冒烟均通过。
+- **主窗口背景与透明度**：使用中性石墨深灰 `#252629` 配合 `BackgroundOpacity` 实现真正的 WPF 半透明（默认 80%~90%，alpha 204~230）。无白边、无闪烁。
+- **外层边框与圆角**：`CornerRadius = 12`，边框采用中性石墨描边 `#55575B`。
+- **顶部工具栏**：采用专用容器包装，背景采用中性深灰 `#2B2D30`，圆角 `8`，描边 `#3E4044`。
+- **顶部语言选择框**：触发按钮采用 `#383A3E` 底色，文字 `#F0F0F1`，描边 `#55575B`，悬停 `#505257`。下拉弹出面板卡片背景采用 `#2B2D30`，搜索框采用 `#383A3E`，列表项悬停与选中均采用 `#505257` 中性高亮，彻底消除原有 `#BBD7FF` 浅蓝高亮。
+- **操作按钮群**：开始、展开、原文、字号、设置等工具按钮底色采用 `#3D3F43`，文字 `#F0F0F1`，描边 `#55575B`，圆角 `6`；悬停为 `#505257`（描边 `#6A6C72`），按下为 `#333538`（透明度 0.85），焦点外圈采用 `#8E9298` 中性灰，禁用状态半透明，完全去除蓝色。
+- **右上角控制按钮**：关闭按钮“×”居右停靠，悬停采用 Fluent 标题栏红 `#C42B1C`（白色文字），按下 `#A61C10`。状态指示徽章未开始时使用 `#9E9E9E` 灰点加 `#B7B9BE` 次要文字。
+- **字幕显示区域**：原文次要文字采用 `#B7B9BE`，译文主要文字采用加粗 `#F0F0F1`，历史滚动条采用 `#70747A` 滑块中性高亮，无任何蓝色着色。
 
-窗口回归直接检查 WPF 属性、原生 `WS_EX_TOPMOST` 和 `GW_OWNER`，覆盖显示、隐藏重显、最小化还原、设置打开/关闭/重开、保存/取消、并发应用设置及单实例。普通探针窗口使用测试专属 `SetActiveWindow` 进行线程内激活；Windows 前台锁可拒绝后台测试启动的 `Activate()`，因此这里不冒充外部应用前台切换验证。UI 回归使用实际模板、键盘焦点及渲染像素；悬停/按下为合成只读依赖属性状态，不代表人工鼠标检查。
+### 3. 置顶与窗口生命周期
 
-证据：
-- `artifacts/window-neutral-final/verification-summary.json`
-- `artifacts/window-neutral-final/desktop-smoke/desktop-smoke.json`
-- `artifacts/window-neutral-release/`
-- `artifacts/window-neutral-audit.json`
-- `artifacts/window-neutral-native/`：真实窗口边框与标题栏截图；已检查 `Light-外观.png`、`Dark-常规.png`，均为浅灰设置界面
+- **翻译主窗口**：维持 `TopmostProperty` 元数据强制约束（默认值与 CoerceCallback 恒为 `true`）。
+- **设置窗口**：维持 `TopmostProperty` 元数据强制约束（默认值与 CoerceCallback 恒为 `false`）。
+- **层级关系**：设置窗口打开时不赋予 `Owner`，使用非模态 `Show()`，保持单实例，允许正常最小化并被其他普通程序覆盖，不采用循环 Activate 抢夺焦点。
 
-### 必须人工桌面交互确认（未声明通过）
+### 4. 自动化验证与构建数据
 
-1. 字幕正常显示时，依次切换浏览器、IDE、资源管理器并操作；字幕仍在普通窗口上方，不抢键盘焦点。
-2. 打开设置后再次切换这些应用；字幕仍置顶，设置可被普通应用覆盖。关闭设置不改变字幕层级。
-3. 设置关闭重开、最小化/任务栏还原、Alt+Tab 重新激活，检查单实例及输入焦点；分别最小化字幕和设置，确认两者独立。
-4. 真实鼠标悬停、按下、键盘 Tab、输入选中、下拉框展开及关闭后的控件状态没有蓝色残留；检查不同 DPI、系统强调色和高对比度（系统配色例外）。
+| 验证项 | 测试命令 / 方式 | 结果 |
+|---|---|---|
+| **全解决方案 Release 编译** | `dotnet build AntiDbt.sln -c Release -m:1 -p:UseSharedCompilation=false` | **通过** (0 警告, 0 错误) |
+| **Desktop win-x64 构建** | `dotnet build src/AntiDbt.Desktop/AntiDbt.Desktop.csproj -c Release -r win-x64 -p:UseSharedCompilation=false` | **通过** (0 警告, 0 错误) |
+| **统一离线与平台验证套件** | `pwsh -NoProfile -File scripts/verify-all.ps1 -ArtifactsDir artifacts/final-verify-unified` | **12/12 套件通过** |
+| **桌面 WPF 自动化测试** | `Desktop.Smoke` (`desktop-smoke.json`) | **562/562 断言全部通过** |
+| **设置窗口反复切换明暗主题** | `SettingsFluentSmoke` (Dark/Light/Dark/Light DWM 属性 20、前景背景亮度) | **全部通过** |
+| **置顶与非置顶原生层级回归** | `SettingsWindowUxSmoke` (`WS_EX_TOPMOST`、`GW_OWNER`、独立最小化恢复) | **全部通过** |
+| **原生 UIAutomation 真实切换** | `measure-settings-ui.ps1` 驱动设置切换 Dark 与 Light 并 PrintWindow 截图 | **通过** (已产出 Dark/Light 全页截图) |
+| **win-x64 Release 二进制冒烟** | `dotnet src/.../win-x64/antiDBT.dll --smoke-test ...` | **562/562 断言全部通过** |
+| **Quality 合约与评测测试** | `dotnet run --project tests/AntiDbt.Quality.Tests -c Release` | **38/38 通过** |
+| **独立验收测试** | `dotnet run --project tests/AntiDbt.IndependentAcceptance -c Release` | **12/12 通过** |
+| **并发门禁审计** | `dotnet run --project tests/AntiDbt.MergeGate.Audit -c Release -- 100 ...` | **400/400 通过** |
 
-本次仅本地提交；不 push、merge 或更新旧 publish 目录。当前可执行文件位于 `src/AntiDbt.Desktop/bin/Release/net10.0-windows/win-x64/antiDBT.exe`。
+### 5. 截图与视觉产物清单
+
+- **翻译主窗口（MainWindow）**：
+  - `artifacts/desktop-smoke-verify/desktop-compact.png`：紧凑模式下的石墨深灰半透明主窗口截图。
+  - `artifacts/desktop-smoke-verify/desktop-expanded.png`：展开历史记录模式下的石墨深灰半透明主窗口截图。
+- **设置窗口（SettingsWindow）主题切换**：
+  - `artifacts/settings-ui-theme-verify/Dark-常规.png`：设置窗口在深色模式下的标准 Fluent UI 截图。
+  - `artifacts/settings-ui-theme-verify/Dark-翻译服务.png`：深色模式服务配置页。
+  - `artifacts/settings-ui-theme-verify/Light-常规.png`：设置窗口在浅色模式下的标准 Fluent UI 截图。
+  - `artifacts/settings-ui-theme-verify/Light-翻译服务.png`：浅色模式服务配置页。
+
+### 6. 人工桌面交互确认项（未在自动化中代替）
+
+1. 在真实 Windows 桌面上切换浏览器、IDE、资源管理器，确认翻译主窗口持续处于最上层，不会抢夺打字焦点。
+2. 打开设置窗口，切换其他应用程序，确认设置窗口能够正常沉入普通应用下方，而主字幕窗口依然置顶。
+3. 在设置窗口“外观”页面中手动将主题从深色切换至浅色、再切换至跟随系统，确认界面颜色平滑切换，无白色残影。

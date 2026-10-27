@@ -157,7 +157,7 @@ public sealed class MainWindow : Window
         var border = new Border
         {
             CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(14, 8, 14, 10),
+            Padding = new Thickness(12, 8, 12, 10),
             BorderThickness = new Thickness(1)
         };
         border.SetResourceReference(Border.BackgroundProperty, "Surface");
@@ -182,17 +182,48 @@ public sealed class MainWindow : Window
         statusBadge.Children.Add(statusText);
 
         // Top Toolbar
-        var toolbar = new DockPanel { MinHeight = 32, LastChildFill = false };
-        Grid.SetRow(toolbar, 0);
-        grid.Children.Add(toolbar);
+        var toolbar = new DockPanel { MinHeight = 30, LastChildFill = false };
+        var toolbarContainer = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(6, 3, 6, 3),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        toolbarContainer.SetResourceReference(Border.BackgroundProperty, "ToolbarBackground");
+        toolbarContainer.SetResourceReference(Border.BorderBrushProperty, "ToolbarStroke");
+        toolbarContainer.BorderThickness = new Thickness(1);
+        toolbarContainer.Child = toolbar;
+        Grid.SetRow(toolbarContainer, 0);
+        grid.Children.Add(toolbarContainer);
 
         // Right side: Close button & Status Indicator
-        closeBtn.MinWidth = 28;
-        closeBtn.Padding = new Thickness(6, 2, 6, 2);
+        closeBtn.MinWidth = 24;
+        closeBtn.MinHeight = 22;
+        closeBtn.Padding = new Thickness(5, 1, 5, 1);
         closeBtn.Margin = new Thickness(4, 0, 0, 0);
         closeBtn.VerticalAlignment = VerticalAlignment.Center;
-        DockPanel.SetDock(closeBtn, Dock.Right);
+        closeBtn.FontSize = 11;
+        closeBtn.Cursor = Cursors.Hand;
+        var closeCt = new ControlTemplate(typeof(Button));
+        var closeFrame = new FrameworkElementFactory(typeof(Border), "frame");
+        closeFrame.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        closeFrame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+        closeFrame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+        closeFrame.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+        closeFrame.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+        var closeContent = new FrameworkElementFactory(typeof(ContentPresenter));
+        closeContent.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        closeContent.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        closeFrame.AppendChild(closeContent);
+        closeCt.VisualTree = closeFrame;
+        var closeHoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
+        closeHoverTrigger.Setters.Add(new Setter(Button.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))));
+        closeHoverTrigger.Setters.Add(new Setter(Button.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))));
+        closeHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, Brushes.White));
+        closeCt.Triggers.Add(closeHoverTrigger);
+        closeBtn.Template = closeCt;
         closeBtn.Click += (_, _) => Close();
+        DockPanel.SetDock(closeBtn, Dock.Right);
         toolbar.Children.Add(closeBtn);
 
         DockPanel.SetDock(statusBadge, Dock.Right);
@@ -214,8 +245,8 @@ public sealed class MainWindow : Window
         {
             Width = 1,
             Height = 14,
-            Background = Brushes.Gray,
-            Opacity = 0.35,
+            Background = new SolidColorBrush(Color.FromRgb(0x55, 0x57, 0x5B)),
+            Opacity = 0.50,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(4, 0, 4, 0)
         };
@@ -225,9 +256,11 @@ public sealed class MainWindow : Window
         toolbar.Children.Add(div1);
 
         // Language Trigger Button in Toolbar
+        languageTrigger.SetResourceReference(Button.BackgroundProperty, "LanguageBox");
+        languageTrigger.SetResourceReference(Button.ForegroundProperty, "Ink");
+        languageTrigger.SetResourceReference(Button.BorderBrushProperty, "ButtonBorder");
         DockPanel.SetDock(languageTrigger, Dock.Left);
         toolbar.Children.Add(languageTrigger);
-
         var div2 = Divider();
         DockPanel.SetDock(div2, Dock.Left);
         toolbar.Children.Add(div2);
@@ -244,8 +277,9 @@ public sealed class MainWindow : Window
         void Tool(Button b, Action action)
         {
             b.VerticalAlignment = VerticalAlignment.Center;
-            b.Padding = new Thickness(7, 3, 7, 3);
+            b.Padding = new Thickness(7, 2, 7, 2);
             b.Margin = new Thickness(2, 0, 2, 0);
+            b.FontSize = 12;
             actions.Children.Add(b);
             b.Click += (_, _) => action();
         }
@@ -296,6 +330,7 @@ public sealed class MainWindow : Window
 
         var langCard = DesktopTheme.Card(langPanel, new Thickness(14));
         langCard.Margin = new Thickness(0);
+        langCard.Resources.MergedDictionaries.Add(Resources);
         languagePopup.Child = langCard;
 
         languageTrigger.Click += (_, _) =>
@@ -1334,7 +1369,7 @@ public sealed class MainWindow : Window
                 default:
                     statusDot.Background = new SolidColorBrush(Color.FromRgb(158, 158, 158)); // Gray #9E9E9E
                     statusText.Text = UiText.StatusIdle;
-                    statusText.Foreground = Brushes.Gray;
+                    statusText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                     start.Content = UiText.Start;
                     break;
             }

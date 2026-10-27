@@ -5,16 +5,16 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui.Markup;
-using Ui = Wpf.Ui.Controls;
 
 namespace AntiDbt.Desktop;
 
 internal static class SettingsFluentTheme
 {
-    // All overrides belong to this window, including pages and their popups, never the caption.
+    // State belongs to the window, not a static window registry or an application-wide theme manager.
     static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
         "State", typeof(ThemeState), typeof(SettingsFluentTheme), new PropertyMetadata(null));
-    static readonly Color BaseColor = Color.FromRgb(0xF3, 0xF4, 0xF6);
+    static readonly SolidColorBrush DarkInk = FrozenBrush(Color.FromRgb(0xF2, 0xF6, 0xFF));
+    static readonly SolidColorBrush LightInk = FrozenBrush(Color.FromRgb(0x18, 0x23, 0x37));
 
     internal static void Apply(SettingsWindow window, string theme)
     {
@@ -24,19 +24,9 @@ internal static class SettingsFluentTheme
         {
             state = new ThemeState();
             window.SetValue(StateProperty, state);
+            // Keep these instances: a switch replaces only the theme Source, never the controls/templates.
             window.Resources.MergedDictionaries.Add(state.Themes);
             window.Resources.MergedDictionaries.Add(new ControlsDictionary());
-            window.Resources.MergedDictionaries.Add(state.Palette);
-            // 4.3.0's pressed template binds the button's Foreground via TemplatedParent,
-            // which resolves outside the button. A local style trigger keeps primary text
-            // readable without copying the Fluent template or changing secondary buttons.
-            var buttons = new Style(typeof(Ui.Button), (Style)window.FindResource(typeof(Ui.Button)));
-            var primary = new MultiTrigger();
-            primary.Conditions.Add(new Condition(Ui.Button.AppearanceProperty, Ui.ControlAppearance.Primary));
-            primary.Conditions.Add(new Condition(UIElement.IsEnabledProperty, true));
-            primary.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("AccentButtonForeground")));
-            buttons.Triggers.Add(primary);
-            window.Resources[typeof(Ui.Button)] = buttons;
             window.Resources["ControlContentThemeFontSize"] = 13d;
             window.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Yu Gothic UI");
             window.FontSize = 13;
@@ -44,134 +34,62 @@ internal static class SettingsFluentTheme
             window.Closed += OnClosed;
         }
 
-        // The persisted Theme controls the caption only. Settings stays light and opaque unless
-        // the OS requests high contrast. 4.3.0 ships HCBlack/HCWhite, not HighContrast.xaml.
-        state.HighContrast = SystemParameters.HighContrast;
-        bool darkHighContrast = state.HighContrast && IsDarkColor(SystemColors.WindowColor);
-        var themeName = state.HighContrast ? (darkHighContrast ? "HCBlack" : "HCWhite") : "Light";
+        var highContrast = SystemParameters.HighContrast;
+        var dark = highContrast
+            ? IsDarkColor(SystemColors.WindowColor)
+            : DesktopTheme.IsDark(theme);
+        var themeName = highContrast ? (dark ? "HCBlack" : "HCWhite") : (dark ? "Dark" : "Light");
         if (state.ThemeName != themeName)
         {
+            // 4.3.0's HighContrast enum points at a nonexistent HighContrast.xaml; use its shipped HC assets.
             state.Themes.Source = new Uri($"pack://application:,,,/Wpf.Ui;component/Resources/Theme/{themeName}.xaml", UriKind.Absolute);
             state.ThemeName = themeName;
         }
+        state.Dark = dark;
+        state.HighContrast = highContrast;
+        state.CurrentTheme = theme;
+        ApplyAccent(window.Resources, dark, highContrast);
 
-        ApplyPalette(state.Palette, state.HighContrast);
+        // Compatibility resources for shared layout helpers. Stock controls use the Fluent tokens directly.
+        window.Resources["Ink"] = highContrast ? SystemColors.WindowTextBrush : dark ? DarkInk : LightInk;
+        window.Resources["Surface"] = state.Themes["ApplicationBackgroundBrush"];
+        window.Resources["Card"] = state.Themes["CardBackgroundFillColorDefaultBrush"];
+        window.Resources["Stroke"] = state.Themes["CardStrokeColorDefaultBrush"];
+        window.Resources["Muted"] = state.Themes["TextFillColorSecondaryBrush"];
+        window.Resources["Input"] = state.Themes["TextControlBackground"];
+        window.Resources["Hover"] = state.Themes["SubtleFillColorSecondaryBrush"];
+        window.Resources["Accent"] = window.Resources["AccentFillColorDefaultBrush"];
+
+        // The resource is already opaque before Show/SourceInitialized; no transparent initial frame or blur.
         ApplyChrome(window, state);
-        foreach (var (alias, token) in new[]
-        {
-            ("Ink", "TextFillColorPrimaryBrush"), ("Surface", "ApplicationBackgroundBrush"),
-            ("Card", "CardBackgroundFillColorDefaultBrush"), ("Stroke", "CardStrokeColorDefaultBrush"),
-            ("Muted", "TextFillColorSecondaryBrush"), ("Input", "TextControlBackground"),
-            ("Hover", "SubtleFillColorSecondaryBrush"), ("Accent", "AccentFillColorDefaultBrush")
-        }) window.Resources[alias] = window.FindResource(token);
     }
 
-    static void ApplyPalette(ResourceDictionary resources, bool highContrast)
+    static void ApplyAccent(ResourceDictionary resources, bool dark, bool highContrast)
     {
-        resources.Clear();
-        Color surface = highContrast ? SystemColors.WindowColor : BaseColor;
-        Color secondary = highContrast ? SystemColors.ControlColor : Color.FromRgb(0xFA, 0xFA, 0xFB);
-        Color input = highContrast ? SystemColors.WindowColor : secondary;
-        Color selected = highContrast ? SystemColors.HighlightColor : Color.FromRgb(0xE1, 0xE4, 0xE8);
-        Color border = highContrast ? SystemColors.WindowTextColor : Color.FromRgb(0xD6, 0xD9, 0xDE);
-        Color ink = highContrast ? SystemColors.WindowTextColor : Color.FromRgb(0x30, 0x34, 0x3A);
-        Color muted = highContrast ? SystemColors.WindowTextColor : Color.FromRgb(0x66, 0x70, 0x7A);
-        Color disabled = highContrast ? SystemColors.GrayTextColor : Color.FromRgb(0x85, 0x8C, 0x95);
-        Color accent = highContrast ? SystemColors.HighlightColor : Color.FromRgb(0x59, 0x61, 0x6B);
-        Color hover = highContrast ? SystemColors.HighlightColor : Color.FromRgb(0x4F, 0x57, 0x61);
-        Color pressed = highContrast ? SystemColors.HighlightColor : Color.FromRgb(0x46, 0x4D, 0x56);
-        Color onAccent = highContrast ? SystemColors.HighlightTextColor : Colors.White;
-        Color focus = accent;
-
-        resources["ApplicationBackgroundColor"] = surface;
-        SetColors(resources, surface, "SolidBackgroundFillColorBase");
-        SetColors(resources, secondary, "CardBackgroundFillColorDefault", "CardBackgroundFillColorSecondary", "LayerFillColorDefault");
-        SetColors(resources, input, "ControlFillColorDefault", "ControlFillColorInputActive", "AcrylicBackgroundFillColorDefault", "SolidBackgroundFillColorSecondary");
-        SetColors(resources, selected, "SubtleFillColorSecondary", "SubtleFillColorTertiary", "ControlFillColorSecondary", "ControlFillColorTertiary");
-        SetColors(resources, border, "CardStrokeColorDefault", "ControlStrokeColorDefault", "ControlStrokeColorSecondary", "DividerStrokeColorDefault", "SurfaceStrokeColorDefault");
-        SetColors(resources, ink, "TextFillColorPrimary");
-        SetColors(resources, highContrast ? onAccent : ink, "TextOnAccentFillColorSelectedText");
-        SetColors(resources, muted, "TextFillColorSecondary", "TextFillColorTertiary", "TextPlaceholderColor");
-        SetColors(resources, disabled, "TextFillColorDisabled", "AccentTextFillColorDisabled");
-        SetColors(resources, onAccent, "TextOnAccentFillColorPrimary", "TextOnAccentFillColorSecondary");
-        SetColors(resources, accent, "SystemAccentColor", "SystemAccentColorPrimary", "AccentFillColorDefault", "SystemFillColorAttention");
-        SetColors(resources, hover, "SystemAccentColorSecondary", "AccentFillColorSecondary");
-        SetColors(resources, pressed, "SystemAccentColorTertiary", "AccentFillColorTertiary");
-        SetColors(resources, focus, "KeyboardFocusBorderColor", "FocusStrokeColorOuter");
-        SetColors(resources, input, "FocusStrokeColorInner", "ControlFillColorDisabled", "ControlSolidFillColorDefault");
-        SetColors(resources, disabled, "AccentFillColorDisabled", "TextOnAccentFillColorDisabled");
-        // Many stock Fluent brushes capture StaticResource colors when their dictionary loads.
-        // Override those brush tokens too; keep their stock templates, metrics and corner resources.
-        SetBrushes(resources, ink, "WindowForeground", "ButtonForeground", "ButtonForegroundPointerOver", "ButtonForegroundPressed",
-            "TextControlForeground", "ComboBoxForeground", "ComboBoxItemForeground", "CheckBoxForeground", "ToggleSwitchContentForeground",
-            "ToggleButtonForeground", "NavigationViewItemForeground", "NavigationViewItemForegroundPointerOver", "NavigationViewItemForegroundPressed",
-            "NavigationViewItemForegroundLeftFluent", "NavigationViewItemForegroundPointerOverLeftFluent", "ListBoxItemForeground", "ListViewItemForeground",
-            "ContextMenuForeground", "ToolTipForeground", "CardForeground", "CardForegroundPointerOver");
-        SetBrushes(resources, muted, "LabelForeground", "TextControlPlaceholderForeground", "TextControlButtonForeground", "ComboBoxDropDownGlyphForeground",
-            "ToggleSwitchKnobFillOff", "ToggleSwitchKnobFillOffPointerOver", "ToggleSwitchKnobFillOffPressed");
-        SetBrushes(resources, disabled, "ButtonForegroundDisabled", "TextControlForegroundDisabled", "ComboBoxForegroundDisabled",
-            "CheckBoxForegroundUncheckedDisabled", "ToggleSwitchContentForegroundDisabled", "ToggleButtonForegroundDisabled");
-        SetBrushes(resources, input, "ButtonBackground", "TextControlBackground", "TextControlBackgroundFocused", "ComboBoxBackground",
-            "ComboBoxBackgroundFocused", "ToggleButtonBackground", "CheckBoxBackground", "ToggleSwitchFillOff", "SliderOuterThumbBackground");
-        // Stock navigation and combo templates keep the normal foreground on highlighted rows.
-        // In high contrast use the OS control surface plus its highlight-colored selection indicator.
-        SetBrushes(resources, highContrast ? input : selected, "ButtonBackgroundPointerOver", "TextControlBackgroundPointerOver", "ComboBoxBackgroundPointerOver",
-            "ToggleButtonBackgroundPointerOver", "ToggleSwitchFillOffPointerOver", "CheckBoxCheckBackgroundFillUncheckedPointerOver",
-            "NavigationViewItemBackgroundSelected", "NavigationViewItemBackgroundSelectedLeftFluent", "NavigationViewItemBackgroundPointerOver",
-            "NavigationViewItemBackgroundPressed", "ComboBoxItemBackgroundSelected", "ListViewItemBackgroundPointerOver", "MenuBarItemBackgroundSelected");
-        SetBrushes(resources, selected, "ListBoxItemSelectedBackgroundThemeBrush");
-        SetBrushes(resources, secondary, "NavigationViewContentBackground", "CardBackground", "CardFooterBackground",
-            "ExpanderHeaderBackground", "ExpanderContentBackground");
-        SetBrushes(resources, input, "ComboBoxDropDownBackground", "ContextMenuBackground", "FlyoutBackground", "ToolTipBackground", "ScrollBarTrackFillPointerOver");
-        SetBrushes(resources, border, "ControlElevationBorderBrush", "TextControlElevationBorderBrush", "AccentControlElevationBorderBrush",
-            "CircleElevationBorderBrush", "ComboBoxDropDownBorderBrush", "ContextMenuBorderBrush", "FlyoutBorderBrush", "ToolTipBorderBrush",
-            "NavigationViewContentGridBorderBrush", "CheckBoxBorderBrush", "ToggleSwitchStrokeOff", "ToggleSwitchStrokeOffPointerOver",
-            "ToggleSwitchStrokeOffPressed", "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTickBarFill",
-            "ButtonBorderBrushPressed", "ButtonBorderBrushDisabled", "TextControlBorderBrushDisabled", "ComboBoxBorderBrushDisabled",
-            "ToggleButtonBorderBrushDisabled", "ToggleButtonBorderBrushPressed", "CardBorderBrush", "CardBorderBrushPressed",
-            "ExpanderHeaderBorderBrush", "ExpanderHeaderBorderPointerOverBrush", "ExpanderHeaderDisabledBorderBrush");
-        SetBrushes(resources, accent, "AccentButtonBackground", "ToggleButtonBackgroundChecked", "CheckBoxCheckBackgroundFillChecked",
-            "ToggleSwitchFillOn", "ToggleSwitchStrokeOn", "SliderThumbBackground");
-        SetBrushes(resources, hover, "AccentButtonBackgroundPointerOver", "ToggleButtonForegroundCheckedPointerOver",
-            "CheckBoxCheckBackgroundFillCheckedPointerOver", "ToggleSwitchFillOnPointerOver", "ToggleSwitchStrokeOnPointerOver", "SliderThumbBackgroundPointerOver");
-        SetBrushes(resources, pressed, "AccentButtonBackgroundPressed", "ToggleButtonBackgroundCheckedPressed",
-            "CheckBoxCheckBackgroundFillCheckedPressed", "ToggleSwitchFillOnPressed", "ToggleSwitchStrokeOnPressed");
-        SetBrushes(resources, highContrast ? input : border, "ButtonBackgroundPressed", "ToggleButtonBackgroundPressed",
-            "ToggleSwitchFillOffPressed", "CheckBoxCheckBackgroundFillUncheckedPressed");
-        SetBrushes(resources, input, "ButtonBackgroundDisabled", "TextControlBackgroundDisabled", "ComboBoxBackgroundDisabled",
-            "ToggleButtonBackgroundDisabled", "ToggleSwitchFillOffDisabled", "CardBackgroundDisabled");
-        SetBrushes(resources, disabled, "ToggleSwitchFillOnDisabled", "ToggleSwitchStrokeOnDisabled", "ToggleSwitchStrokeOffDisabled",
-            "ToggleSwitchKnobFillOffDisabled", "ToggleButtonBackgroundCheckedDisabled",
-            "ExpanderHeaderDisabledForeground", "CardForegroundDisabled");
-        SetBrushes(resources, ink, "ToggleButtonForegroundPressed", "ExpanderHeaderForeground", "CardForegroundPressed");
-        // WPF-UI 4.3.0 calls this hover BACKGROUND token ForegroundCheckedPointerOver.
-        // Keep it neutral, but keep the checked button's actual foreground white.
-        SetBrushes(resources, onAccent, "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed",
-            "CheckBoxCheckGlyphForeground", "ToggleButtonForegroundChecked", "ToggleButtonForegroundCheckedPressed", "ToggleSwitchKnobFillOn",
-            "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed", "ToggleSwitchKnobFillOnDisabled",
-            "ToggleButtonForegroundCheckedDisabled");
-        SetBrushes(resources, highContrast ? onAccent : ink, "ListBoxItemSelectedForegroundThemeBrush");
-        SetBrushes(resources, ink, "ComboBoxItemForegroundSelected");
-        SetBrushes(resources, focus, "TextControlFocusedBorderBrush", "ComboBoxBorderBrushFocused", "NavigationViewSelectionIndicatorForeground",
-            "ComboBoxItemPillFillBrush", "ListViewItemPillFillBrush", "AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush",
-            "AccentTextFillColorTertiaryBrush", "HyperlinkButtonForeground", "HyperlinkButtonForegroundPointerOver", "HyperlinkButtonForegroundPressed");
-        SetBrushes(resources, selected, "AccentFillColorSelectedTextBackgroundBrush");
-        resources[SystemColors.HighlightBrushKey] = FrozenBrush(highContrast ? SystemColors.HighlightColor : selected);
-        resources[SystemColors.HighlightTextBrushKey] = FrozenBrush(highContrast ? onAccent : ink);
-        resources[SystemColors.InactiveSelectionHighlightBrushKey] = FrozenBrush(selected);
-        resources[SystemColors.InactiveSelectionHighlightTextBrushKey] = FrozenBrush(highContrast ? onAccent : ink);
-    }
-
-    static void SetColors(ResourceDictionary resources, Color color, params string[] keys)
-    {
-        var brush = FrozenBrush(color);
-        foreach (string key in keys) { resources[key] = color; resources[key + "Brush"] = brush; }
-    }
-
-    static void SetBrushes(ResourceDictionary resources, Color color, params string[] keys)
-    {
-        var brush = FrozenBrush(color);
-        foreach (string key in keys) resources[key] = brush;
+        // The stock Accent dictionary has light-only defaults. Supply the corresponding local Fluent blue
+        // shades instead of invoking ApplicationAccentColorManager, which edits Application.Resources.
+        Color primary = highContrast ? SystemColors.HighlightColor : dark ? Color.FromRgb(0x60, 0xCD, 0xFF) : Color.FromRgb(0x00, 0x67, 0xC0);
+        Color secondary = highContrast ? primary : dark ? Color.FromRgb(0x98, 0xDE, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8);
+        Color tertiary = highContrast ? primary : dark ? Color.FromRgb(0xC2, 0xEB, 0xFF) : Color.FromRgb(0x00, 0x57, 0xA8);
+        resources["SystemAccentColorPrimary"] = primary;
+        resources["SystemAccentColorSecondary"] = secondary;
+        resources["SystemAccentColorTertiary"] = tertiary;
+        resources["SystemAccentColorPrimaryBrush"] = FrozenBrush(primary);
+        resources["SystemAccentColorSecondaryBrush"] = FrozenBrush(secondary);
+        resources["SystemAccentColorTertiaryBrush"] = FrozenBrush(tertiary);
+        // Stock AccentButtonBackground and ToggleSwitch brushes reference Color keys, not Brush keys.
+        // These are normally initialized by ApplicationAccentColorManager.UpdateColorResources.
+        Color fillSecondary = Color.FromArgb(229, primary.R, primary.G, primary.B);
+        Color fillTertiary = Color.FromArgb(204, primary.R, primary.G, primary.B);
+        resources["AccentFillColorDefault"] = primary;
+        resources["AccentFillColorSecondary"] = fillSecondary;
+        resources["AccentFillColorTertiary"] = fillTertiary;
+        resources["AccentFillColorDefaultBrush"] = resources["SystemAccentColorPrimaryBrush"];
+        resources["AccentFillColorSecondaryBrush"] = FrozenBrush(fillSecondary);
+        resources["AccentFillColorTertiaryBrush"] = FrozenBrush(fillTertiary);
+        resources["AccentTextFillColorPrimaryBrush"] = resources["SystemAccentColorPrimaryBrush"];
+        resources["AccentTextFillColorSecondaryBrush"] = resources["SystemAccentColorSecondaryBrush"];
+        resources["AccentTextFillColorTertiaryBrush"] = resources["SystemAccentColorTertiaryBrush"];
     }
 
     static void OnSourceInitialized(object? sender, EventArgs e)
@@ -181,12 +99,8 @@ internal static class SettingsFluentTheme
         var state = (ThemeState)window.GetValue(StateProperty);
         state.Source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
         state.Source?.AddHook(OnWindowMessage);
-        // None restores WPF-UI's opaque HWND background; reapply this window's own surface after
-        // FluentWindow.OnSourceInitialized so the caption's independent theme cannot leak in.
         ApplyChrome(window, state);
-        window.Resources["Surface"] = window.FindResource("ApplicationBackgroundBrush");
     }
-
 
     static void OnClosed(object? sender, EventArgs e)
     {
@@ -198,44 +112,49 @@ internal static class SettingsFluentTheme
 
     static IntPtr OnWindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // Refresh only on OS accessibility/theme changes, never a focus or rendering timer.
-        if (message is not (0x001A or 0x031A or 0x031E)) return IntPtr.Zero; // SETTINGCHANGE, THEMECHANGED, DWMCOMPOSITIONCHANGED
+        if (message is not (0x001A or 0x031A)) return IntPtr.Zero; // WM_SETTINGCHANGE, WM_THEMECHANGED
         if (HwndSource.FromHwnd(hwnd)?.RootVisual is not SettingsWindow window) return IntPtr.Zero;
-        var state = (ThemeState)window.GetValue(StateProperty);
-        if (state.RefreshPending || state.Closed) return IntPtr.Zero;
+        var state = (ThemeState?)window.GetValue(StateProperty);
+        if (state is null || state.RefreshPending || state.Closed) return IntPtr.Zero;
         state.RefreshPending = true;
         _ = window.Dispatcher.InvokeAsync(() =>
         {
             state.RefreshPending = false;
-            if (!state.Closed) Apply(window, "Light");
+            if (!state.Closed) Apply(window, state.CurrentTheme);
         }, DispatcherPriority.Background);
         return IntPtr.Zero;
     }
 
     static void ApplyChrome(SettingsWindow window, ThemeState state)
     {
-        var handle = new WindowInteropHelper(window).Handle;
-        window.WindowBackdropType = Ui.WindowBackdropType.None;
-        var background = state.HighContrast ? SystemColors.WindowColor : BaseColor;
-        state.Palette["ApplicationBackgroundColor"] = background;
-        state.Palette["ApplicationBackgroundBrush"] = FrozenBrush(background);
-        state.Palette["WindowBackground"] = state.Palette["ApplicationBackgroundBrush"];
+        // FluentWindow's None-backdrop initialization restores a concrete Background brush and
+        // replaces the dynamic expression. Restore it after source creation and on every switch.
         window.SetResourceReference(Control.BackgroundProperty, "ApplicationBackgroundBrush");
         window.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+        var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero) return;
+        var background = ((SolidColorBrush)window.FindResource("ApplicationBackgroundBrush")).Color;
         if (HwndSource.FromHwnd(handle)?.CompositionTarget is { } target)
             target.BackgroundColor = background;
 
-        int immersiveDark = 0;
+        // Documented DWMWINDOWATTRIBUTE values, readable by DwmGetWindowAttribute in integration tests.
+        // Unsupported attributes return an HRESULT on older Windows; no fallback caption is painted.
+        int immersiveDark = state.Dark && !state.HighContrast ? 1 : 0;
         _ = DwmSetWindowAttribute(handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref immersiveDark, sizeof(int));
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
-            int border = -1; // Native resize border and activation behavior, DWMWA_COLOR_DEFAULT.
+            // Retain the native resize border and OS activation/accent behavior, never DWMWA_COLOR_NONE.
+            int border = -1; // DWMWA_COLOR_DEFAULT
             int caption = state.HighContrast ? -1 : ColorRef(background);
             int text = state.HighContrast ? -1 : ColorRef(((SolidColorBrush)window.FindResource("TextFillColorPrimaryBrush")).Color);
             _ = DwmSetWindowAttribute(handle, 34 /* DWMWA_BORDER_COLOR */, ref border, sizeof(int));
             _ = DwmSetWindowAttribute(handle, 35 /* DWMWA_CAPTION_COLOR */, ref caption, sizeof(int));
             _ = DwmSetWindowAttribute(handle, 36 /* DWMWA_TEXT_COLOR */, ref text, sizeof(int));
+        }
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
+        {
+            int backdrop = 1; // DWMSBT_NONE, not DWMSBT_AUTO
+            _ = DwmSetWindowAttribute(handle, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, ref backdrop, sizeof(int));
         }
     }
 
@@ -254,11 +173,12 @@ internal static class SettingsFluentTheme
     sealed class ThemeState
     {
         internal readonly ThemesDictionary Themes = new();
-        internal readonly ResourceDictionary Palette = new();
-        internal HwndSource? Source;
         internal string ThemeName = "";
+        internal string CurrentTheme = "System";
+        internal bool Dark;
         internal bool HighContrast;
         internal bool RefreshPending;
         internal bool Closed;
+        internal HwndSource? Source;
     }
 }
