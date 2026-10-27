@@ -13,6 +13,13 @@ using Button = Wpf.Ui.Controls.Button;
 namespace AntiDbt.Desktop;
 public sealed partial class SettingsWindow : Ui.FluentWindow
 {
+    static SettingsWindow()
+    {
+        // Settings stays in the ordinary window band, independent of caption preferences.
+        TopmostProperty.OverrideMetadata(typeof(SettingsWindow),
+            new FrameworkPropertyMetadata(false, null, static (_, _) => false));
+    }
+
     readonly AppSettings original;
     readonly CancellationTokenSource lifetime = new();
     readonly Action<double>? previewOpacity;
@@ -28,7 +35,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
     readonly Slider opacity = new() { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, SmallChange = 5, LargeChange = 10, Margin = new Thickness(0, 0, 12, 0) };
     readonly TextBlock opacityLabel = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, MinWidth = 45 };
     readonly TextBox debounce = new(), timeout = new(), context = new();
-    readonly Ui.ToggleSwitch source = new(), pin = new(), fallback = new(), consent = new();
+    readonly Ui.ToggleSwitch source = new(), fallback = new(), consent = new();
     readonly TextBlock error = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
     readonly Ui.NavigationView navigation = new();
     readonly Dictionary<string, StackPanel> pages = new();
@@ -64,10 +71,9 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         var languages = Card(pages["常规"], Text("语言", "Languages", "言語"));
         AddLanguagePair(languages, sourceLanguage, targetLanguage);
         sourceLanguage.Selected += id => { sourceId = id; SyncLanguages(); }; targetLanguage.Selected += id => { targetId = id; SyncLanguages(); };
-        source.IsChecked = settings.ShowSource; pin.IsChecked = settings.Topmost;
+        source.IsChecked = settings.ShowSource;
         var windowOptions = Card(pages["常规"], Text("字幕窗口", "Caption window", "字幕ウィンドウ"));
         Field(windowOptions, UiText.CheckboxShowSource, source);
-        Field(windowOptions, UiText.CheckboxTopmost, pin);
         var check = new Button { Content = UiText.BtnCheckConfig, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 8), Icon = new Ui.SymbolIcon(Ui.SymbolRegular.CheckmarkCircle24) }; pages["常规"].Children.Add(check);
         check.Click += (_, _) => { try { var value = BuildResult(); error.Text = ProviderLanguages.ValidateSettings(value) is null ? UiText.ConfigValidMsg : Text("请检查服务、语言和必填字段。", "Check providers, languages and required fields.", "サービス、言語、必須項目を確認してください。"); } catch (ArgumentException e) { error.Text = e.Message; } };
         var backupCard = Advanced(pages["翻译服务"], UiText.CardBackupTranslation);
@@ -225,7 +231,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         if (!int.TryParse(debounce.Text, out var delay) || delay < 0 || delay > 2000 || !int.TryParse(timeout.Text, out var seconds) || seconds < 1 || seconds > 120 || !int.TryParse(context.Text, out var count) || count < 0 || count > 12) throw new ArgumentException(Text("请填写有效的合并间隔、超时和上下文句数。", "Enter valid debounce, timeout and context values.", "有効な間隔、タイムアウト、文脈文数を入力してください。"));
         var translation = mtProfiles[mt.Id] with { DebounceMilliseconds = delay, TimeoutSeconds = seconds, ContextSentences = count }; mtProfiles[mt.Id] = translation;
         var selectedUiLang = (uiLanguage.SelectedValue as string) ?? "zh-Hans";
-        var value = original with { UiLanguage = selectedUiLang, Asr = asrProfiles[asr.Id], Translation = translation, AsrProfiles = new(asrProfiles), TranslationProfiles = new(mtProfiles), SourceLanguage = sourceId, TargetLanguage = targetId, Theme = theme.SelectedItem as string ?? "System", FallbackEnabled = fallback.IsChecked == true, FallbackCostConsent = consent.IsChecked == true, FallbackTranslationProviderId = backup.SelectedValue as string ?? "", FontSize = font.SelectedItem as string ?? "medium", ShowSource = source.IsChecked == true, Topmost = pin.IsChecked == true, AudioDeviceId = devices.SelectedValue as string ?? "", BackgroundOpacity = opacity.Value / 100.0 };
+        var value = original with { UiLanguage = selectedUiLang, Asr = asrProfiles[asr.Id], Translation = translation, AsrProfiles = new(asrProfiles), TranslationProfiles = new(mtProfiles), SourceLanguage = sourceId, TargetLanguage = targetId, Theme = theme.SelectedItem as string ?? "System", FallbackEnabled = fallback.IsChecked == true, FallbackCostConsent = consent.IsChecked == true, FallbackTranslationProviderId = backup.SelectedValue as string ?? "", FontSize = font.SelectedItem as string ?? "medium", ShowSource = source.IsChecked == true, Topmost = true, AudioDeviceId = devices.SelectedValue as string ?? "", BackgroundOpacity = opacity.Value / 100.0 };
         return LanguageRegistry.Find(sourceId) is not null && LanguageRegistry.Find(targetId) is not null ? LanguageSettings.Select(value, sourceId, targetId) : value;
     }
     internal void TestSave()

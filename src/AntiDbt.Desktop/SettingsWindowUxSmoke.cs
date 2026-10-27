@@ -1,8 +1,10 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -46,58 +48,155 @@ internal static class SettingsWindowUxSmoke
         using var stream = File.Create(path); encoder.Save(stream);
     }
 
+    const int GwlExStyle = -20;
+    const long WsExTopmost = 0x00000008;
+    const uint GwOwner = 4;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", ExactSpelling = true)]
+    static extern IntPtr GetWindowLongPtr64(IntPtr window, int index);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", ExactSpelling = true)]
+    static extern int GetWindowLong32(IntPtr window, int index);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    static extern IntPtr GetWindow(IntPtr window, uint command);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    static extern IntPtr SetActiveWindow(IntPtr window);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    static extern IntPtr GetActiveWindow();
+
+    static void CheckWindowLevel(Window window, bool topmost, string stage, Action<string, bool> check)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        var style = handle == IntPtr.Zero ? 0 : IntPtr.Size == 8
+            ? GetWindowLongPtr64(handle, GwlExStyle).ToInt64()
+            : GetWindowLong32(handle, GwlExStyle);
+        check($"{stage}: WPF topmost remains {topmost}", window.Topmost == topmost);
+        check($"{stage}: native WS_EX_TOPMOST remains {topmost}", handle != IntPtr.Zero && ((style & WsExTopmost) != 0) == topmost);
+        check($"{stage}: WPF and native owner remain absent", window.Owner is null && handle != IntPtr.Zero && GetWindow(handle, GwOwner) == IntPtr.Zero);
+    }
+
+    static async Task ActivateProbeAsync(Window probe, MainWindow caption, SettingsWindow settings, string stage, Action<string, bool> check)
+    {
+        if (!probe.IsVisible) probe.Show();
+        var handle = new WindowInteropHelper(probe).Handle;
+        // Foreground activation is subject to the user's foreground-lock policy. Exercise
+        // thread-local activation deterministically; real application switching stays manual.
+        SetActiveWindow(handle);
+        await Idle(probe);
+        check($"{stage}: ordinary unowned probe becomes thread-active", GetActiveWindow() == handle);
+        CheckWindowLevel(probe, false, $"{stage} probe", check);
+        CheckWindowLevel(caption, true, $"{stage} caption", check);
+        CheckWindowLevel(settings, false, $"{stage} settings", check);
+    }
+
     internal static async Task RunAsync(MainWindow main, string directory, Action<string, bool> check)
     {
         var before = main.TestSettings;
-        var previousTopmost = main.Topmost;
+        check("caption is pinned before settings interaction", main.Topmost && main.TestSettings.Topmost);
+        CheckWindowLevel(main, true, "caption before settings", check);
+        var probe = new Window { Title = "antiDBT window-level smoke probe", Width = 240, Height = 120 };
         try
         {
-            main.TestConfigure(before with { Topmost = true }); main.Topmost = true;
+            await main.TestApplySettingsResultAsync(before with { Topmost = false });
+            check("legacy false preference cannot unpin caption on settings apply", main.Topmost && main.TestSettings.Topmost);
             await main.TestOpenSettingsAsync();
             var first = main.TestSettingsWindow!;
             await Idle(first);
+            CheckWindowLevel(main, true, "caption after settings open", check);
+            CheckWindowLevel(first, false, "settings first show", check);
+            main.SetCurrentValue(Window.TopmostProperty, false);
+            first.SetCurrentValue(Window.TopmostProperty, true);
+            await Idle(first);
+            CheckWindowLevel(main, true, "caption policy rejects accidental demotion", check);
+            CheckWindowLevel(first, false, "settings policy rejects accidental promotion", check);
+            main.SetCurrentValue(Window.TopmostProperty, true);
+            first.SetCurrentValue(Window.TopmostProperty, false);
+            await ActivateProbeAsync(probe, main, first, "ordinary window activation after settings open", check);
             await main.TestOpenSettingsAsync();
             check("settings repeated open reuses single modeless instance", ReferenceEquals(first, main.TestSettingsWindow) && main.IsEnabled && first.IsVisible);
             check("settings pin and owner isolated from pinned caption preference", first.Owner is null && !first.Topmost && main.Topmost && main.TestSettings.Topmost);
+            CheckWindowLevel(main, true, "caption after singleton reopen", check);
+            CheckWindowLevel(first, false, "settings singleton reopen", check);
+            main.Hide(); await Idle(first);
+            CheckWindowLevel(main, true, "caption hidden", check);
+            CheckWindowLevel(first, false, "settings while caption hidden", check);
+            check("hiding caption leaves unowned settings visible", first.IsVisible);
+            main.Show(); await Idle(main);
+            CheckWindowLevel(main, true, "caption shown again", check);
+            first.Hide(); await Idle(main);
+            CheckWindowLevel(main, true, "caption while settings hidden", check);
+            CheckWindowLevel(first, false, "settings hidden", check);
+            first.Show(); await Idle(first);
+            check("settings show after hide preserves tracked singleton", ReferenceEquals(first, main.TestSettingsWindow) && first.IsVisible && main.IsVisible);
+            await ActivateProbeAsync(probe, main, first, "ordinary window activation after hide and show", check);
             first.WindowState = WindowState.Minimized;
+            await Idle(first);
+            check("settings minimizes without minimizing caption", first.WindowState == WindowState.Minimized && main.WindowState == WindowState.Normal && main.IsVisible);
+            CheckWindowLevel(main, true, "caption while settings minimized", check);
+            CheckWindowLevel(first, false, "settings minimized independently", check);
             await main.TestOpenSettingsAsync(); await Idle(first);
             check("explicit reopen restores existing minimized settings", ReferenceEquals(first, main.TestSettingsWindow) && first.WindowState == WindowState.Normal);
+            CheckWindowLevel(main, true, "caption after settings restore", check);
+            CheckWindowLevel(first, false, "settings restored by singleton reopen", check);
+            main.WindowState = WindowState.Minimized; await Idle(first);
+            check("minimizing caption leaves unowned settings independent", first.WindowState == WindowState.Normal && first.IsVisible && first.Owner is null && !first.Topmost);
+            await ActivateProbeAsync(probe, main, first, "ordinary window activation while caption minimized", check);
+            var settingsHandle = new WindowInteropHelper(first).Handle;
+            SetActiveWindow(settingsHandle); await Idle(first);
+            check("settings reactivates independently while caption remains minimized", GetActiveWindow() == settingsHandle && first.WindowState == WindowState.Normal && main.WindowState == WindowState.Minimized);
+            CheckWindowLevel(main, true, "caption minimized during independent settings activation", check);
+            CheckWindowLevel(first, false, "settings independently reactivated", check);
+            main.WindowState = WindowState.Normal; await Idle(main);
+            CheckWindowLevel(main, true, "caption restored", check);
+            CheckWindowLevel(first, false, "settings after caption restore", check);
             first.TestOpacity(25); await Idle(main);
             check("unowned settings explicit opacity preview reaches main", Math.Abs(((SolidColorBrush)main.Resources["Surface"]).Color.A - 64) <= 1);
             first.TestTranslation.Set("ApiKey", "synthetic-unsaved-key");
             var token = first.TestLifetimeToken;
             first.Close(); await Idle(main);
-            check("cancel preserves configuration and rolls back live opacity", main.TestSettings.BackgroundOpacity == before.BackgroundOpacity && main.TestSettings.Translation.ApiKey == before.Translation.ApiKey && Math.Abs(((SolidColorBrush)main.Resources["Surface"]).Color.A - Math.Max(1, Math.Round(before.BackgroundOpacity * 255))) <= 1);
+            check("cancel preserves configuration and rolls back live opacity while caption stays pinned", main.Topmost && main.TestSettings.Topmost && main.TestSettings.BackgroundOpacity == before.BackgroundOpacity && main.TestSettings.Translation.ApiKey == before.Translation.ApiKey && Math.Abs(((SolidColorBrush)main.Resources["Surface"]).Color.A - Math.Max(1, Math.Round(before.BackgroundOpacity * 255))) <= 1);
             check("close releases host reference and cancels settings lifetime", main.TestSettingsWindow is null && token.IsCancellationRequested && !first.Saved);
+            CheckWindowLevel(main, true, "caption after settings cancel", check);
             await main.TestOpenSettingsAsync();
             check("closed settings creates fresh draft on reopen", !ReferenceEquals(first, main.TestSettingsWindow) && main.TestSettingsWindow!.TestTranslation.Get("ApiKey") == before.Translation.ApiKey);
             var reopened = main.TestSettingsWindow!;
+            await Idle(reopened);
+            await ActivateProbeAsync(probe, main, reopened, "ordinary window activation after settings close and reopen", check);
             reopened.TestOpacity(55);
             Click(SaveButton(reopened));
             await UntilAsync(main, () => main.TestSettingsWindow is null);
-            check("host modeless save applies opacity without disabling caption topmost", reopened.Saved && main.TestSettings.BackgroundOpacity == .55 && main.TestSettings.Topmost && main.Topmost);
+            check("host modeless save applies opacity without promoting settings or unpinning caption", reopened.Saved && !reopened.Topmost && reopened.Owner is null && main.TestSettings.BackgroundOpacity == .55 && main.TestSettings.Topmost && main.Topmost);
             await main.TestOpenSettingsAsync();
             check("host reopen loads saved opacity", main.TestSettingsWindow!.TestOpacitySlider.Value == 55);
             var concurrentDraft = main.TestSettingsWindow!;
+            await Idle(concurrentDraft);
+            CheckWindowLevel(main, true, "caption after saved settings reopen", check);
+            CheckWindowLevel(concurrentDraft, false, "settings after saved settings reopen", check);
             await main.TestApplySettingsResultAsync(main.TestSettings with { Topmost = false, FontSize = "large", ShowSource = !main.TestSettings.ShowSource });
             var latestSource = main.TestSettings.ShowSource;
+            check("concurrent legacy false preference leaves caption pinned and settings ordinary", main.TestSettings.Topmost && main.Topmost && !concurrentDraft.Topmost && concurrentDraft.Owner is null);
+            await Idle(concurrentDraft);
+            CheckWindowLevel(main, true, "caption after concurrent preference apply", check);
+            CheckWindowLevel(concurrentDraft, false, "settings after concurrent preference apply", check);
             concurrentDraft.TestOpacity(60);
             Click(SaveButton(concurrentDraft));
             await UntilAsync(main, () => main.TestSettingsWindow is null);
-            check("unrelated settings save preserves concurrent host pin font and source changes", !main.TestSettings.Topmost && !main.Topmost && main.TestSettings.FontSize == "large" && main.TestSettings.ShowSource == latestSource && main.TestSettings.BackgroundOpacity == .60);
+            check("unrelated settings save preserves concurrent font and source changes while caption stays pinned", main.TestSettings.Topmost && main.Topmost && main.TestSettings.FontSize == "large" && main.TestSettings.ShowSource == latestSource && main.TestSettings.BackgroundOpacity == .60);
             await main.TestOpenSettingsAsync();
             Click(Elements<Button>(main.TestSettingsWindow).Single(x => x.IsCancel));
             check("cancel button closes the tracked settings window", main.TestSettingsWindow is null);
+            await Idle(main);
+            CheckWindowLevel(main, true, "caption after settings lifecycle", check);
         }
-        finally { main.TestSettingsWindow?.Close(); main.TestConfigure(before); main.Topmost = previousTopmost; }
+        finally { probe.Close(); main.TestSettingsWindow?.Close(); main.TestConfigure(before); main.WindowState = WindowState.Normal; if (!main.IsVisible) main.Show(); }
 
         foreach (var language in new[] { "zh-Hans", "en", "ja" })
         {
             var window = new SettingsWindow(before with { UiLanguage = language });
             window.Show(); await Idle(window);
+            CheckWindowLevel(window, false, $"settings {language} standalone show", check);
             try
             {
-                check($"settings {language} bounded initial window", window.Width <= 820 && window.Height <= 600 && window.ActualWidth > 0 && window.ActualHeight > 0);
+                check($"settings {language} opens as an independent ordinary window", window.Owner is null && !window.Topmost && window.IsVisible && window.ActualWidth > 0 && window.ActualHeight > 0);
                 foreach (var page in new[] { "常规", "语音识别", "翻译服务", "音频", "外观", "网络与代理", "高级", "关于" })
                 {
                     window.TestPage(page); await Idle(window);
@@ -159,9 +258,15 @@ internal static class SettingsWindowUxSmoke
         check("close works after storage commit completes", !committing.IsVisible && !committing.BeginCommit());
 
         var shutdownMain = new MainWindow(testMode: true);
+        check("new caption is pinned immediately at construction", shutdownMain.Topmost && shutdownMain.TestSettings.Topmost);
         shutdownMain.Show(); await Idle(shutdownMain);
+        check("caption remains pinned after initialization", shutdownMain.Topmost && shutdownMain.TestSettings.Topmost);
+        CheckWindowLevel(shutdownMain, true, "new caption after initialization", check);
         await shutdownMain.TestOpenSettingsAsync();
         var shutdownSettings = shutdownMain.TestSettingsWindow!;
+        await Idle(shutdownSettings);
+        CheckWindowLevel(shutdownMain, true, "shutdown caption with settings open", check);
+        CheckWindowLevel(shutdownSettings, false, "shutdown settings", check);
         var shutdownToken = shutdownSettings.TestLifetimeToken;
         shutdownSettings.BeginCommit();
         await shutdownMain.CloseAsync();

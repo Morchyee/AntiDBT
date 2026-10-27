@@ -85,7 +85,6 @@ public static class UiText
     public static string MenuCopyParagraph => Pick("复制当前段落", "Copy Selected Paragraph", "この段落をコピー");
     public static string MenuCopyAll => Pick("复制全部记录", "Copy All History", "すべての履歴をコピー");
     public static string MenuClearHistory => Pick("清空屏幕记录", "Clear Subtitle History", "画面の履歴を消去");
-    public static string MenuTopmost => Pick("置顶显示", "Always on Top", "常に最前面に表示");
     public static string MenuClickThrough => Pick("鼠标穿透 (Ctrl+Alt+T)", "Click-Through Overlay (Ctrl+Alt+T)", "マウスクリック透過 (Ctrl+Alt+T)");
     public static string MenuExportSubtitles => Pick("导出字幕记录...", "Export Subtitles...", "字幕をエクスポート...");
     public static string ExportSrt => Pick("导出为 SRT 字幕 (*.srt)", "Export as SRT (*.srt)", "SRT 字幕としてエクスポート (*.srt)");
@@ -112,7 +111,6 @@ public static class UiText
     public static string FieldSourceLanguage => Pick("源语言 · 随识别服务能力筛选", "Source Language (filtered by ASR capabilities)", "元言語（ASRの対応言語により絞り込み）");
     public static string FieldTargetLanguage => Pick("目标语言 · 同语言直通无需翻译调用", "Target Language (direct passthrough when identical)", "先言語（同一言語時は翻訳スキップ）");
     public static string CheckboxShowSource => Pick("显示原文", "Show Source Text", "原文を表示");
-    public static string CheckboxTopmost => Pick("窗口置顶", "Always on Top", "最前面に固定");
     public static string BtnCheckConfig => Pick("检查当前配置（不联网）", "Validate Config (Offline)", "設定を検証（オフライン）");
     public static string ConfigValidMsg => Pick("配置完整 · 认证和真实请求尚未验证", "Configuration valid · Credentials not verified online", "設定は正常です · オンライン検証は未実施");
     public static string NoteLanguagePreserve => Pick("切换服务会保留当前语言；不支持的选项保持可见并说明原因，不会自动改为英语。", "Switching providers preserves active languages; unsupported choices remain visible with explanatory notes.", "サービスを切り替えても現在の言語は保持されます。非対応の項目も理由付きで表示されます。");

@@ -93,7 +93,7 @@ internal static class Phase4DesktopSmoke
             {
                 dialog.Width = size == "small" ? 680 : 980; dialog.Height = size == "small" ? 500 : 800; dialog.TestTheme(theme); dialog.TestPage("常规");
                 main.Width = size == "small" ? 500 : 740; main.TestConfigure(value with { Theme = theme }); await Idle(dialog); await Idle(main);
-                check($"{theme} {size} theme resources and layout", ((SolidColorBrush)dialog.Resources["Ink"]).Color == (theme == "Dark" ? Color.FromRgb(242, 246, 255) : Color.FromRgb(24, 35, 55)) && dialog.TestScroller.ViewportWidth > 350);
+                check($"{theme} {size} settings layout remains usable", dialog.TestScroller.ViewportWidth > 350);
                 foreach (var scale in new[] { 1d, 1.25, 1.5, 2d })
                 {
                     Capture(dialog, Path.Combine(directory, $"settings-{theme}-{size}-{scale * 100:0}pct-simulated.png"), scale);
@@ -488,13 +488,13 @@ internal static class Phase4DesktopSmoke
         check("A5: cancel settings preserves running pipeline", main.TestRunning);
         check("A5: cancel settings preserves subtitle history", main.TestVisibleParagraphs.Count == initialCount);
 
-        // 2.2 Cosmetic settings save (Theme, Opacity, Topmost) does not restart pipeline or wipe history
+        // 2.2 Cosmetic settings save with a legacy unpinned preference preserves running capture and history
         var cosmeticSettings = main.TestSettings with { BackgroundOpacity = 0.50, Topmost = false, Theme = "Dark" };
         await main.TestApplySettingsResultAsync(cosmeticSettings);
         await Idle(main);
         check("A5: cosmetic settings save preserves running pipeline without restart", main.TestRunning);
         check("A5: cosmetic settings save preserves subtitle history", main.TestVisibleParagraphs.Count == initialCount);
-        check("A5: cosmetic settings applied", Math.Abs(main.TestSettings.BackgroundOpacity - 0.50) < 0.01 && !main.Topmost);
+        check("A5: cosmetic settings applied while legacy false preference cannot unpin caption", Math.Abs(main.TestSettings.BackgroundOpacity - 0.50) < 0.01 && main.TestSettings.Topmost && main.Topmost);
 
         // 2.3 Pipeline configuration change (e.g. Asr Provider) restarts pipeline cleanly with StopReason.Reconfigure
         var reconfiguredSettings = main.TestSettings with

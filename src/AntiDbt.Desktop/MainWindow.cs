@@ -19,6 +19,13 @@ namespace AntiDbt.Desktop;
 
 public sealed class MainWindow : Window
 {
+    static MainWindow()
+    {
+        // Caption pinning is a window invariant, not a persisted/style preference.
+        TopmostProperty.OverrideMetadata(typeof(MainWindow),
+            new FrameworkPropertyMetadata(true, null, static (_, _) => true));
+    }
+
     readonly SettingsStore settingsStore = new(Path.Combine(AppContext.BaseDirectory, "data"));
     readonly bool persistSettings;
     AppSettings settings = ProviderCatalog.DefaultSettings();
@@ -128,7 +135,7 @@ public sealed class MainWindow : Window
     public MainWindow(bool testMode = false)
     {
         persistSettings = !testMode;
-        settings = LanguageSettings.Upgrade(settings);
+        settings = LanguageSettings.Upgrade(settings) with { Topmost = true };
         UiText.CurrentLanguage = settings.UiLanguage;
         store = new(settings.MaxHistory > 0 ? settings.MaxHistory : 2000);
         Resources["BoolToVis"] = new BooleanToVisibilityConverter();
@@ -444,13 +451,12 @@ public sealed class MainWindow : Window
         try
         {
             var loaded = persistSettings ? await settingsStore.LoadAsync() : new AppSettings();
-            settings = LanguageSettings.Upgrade(string.IsNullOrEmpty(loaded.Asr.Provider) ? ProviderCatalog.DefaultSettings() : loaded);
+            settings = LanguageSettings.Upgrade(string.IsNullOrEmpty(loaded.Asr.Provider) ? ProviderCatalog.DefaultSettings() : loaded) with { Topmost = true };
             store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
             UiText.CurrentLanguage = settings.UiLanguage;
             ApplyTheme();
             ApplyUiLanguage();
             RefreshLanguages();
-            Topmost = persistSettings && settings.Topmost;
             var work = SystemParameters.WorkArea;
             Left = Math.Clamp(settings.WindowLeft ?? work.Left + (work.Width - Width) / 2, work.Left, Math.Max(work.Left, work.Right - Width));
             Top = Math.Clamp(settings.WindowTop ?? work.Bottom - 260, work.Top, Math.Max(work.Top, work.Bottom - 250));
@@ -561,6 +567,7 @@ public sealed class MainWindow : Window
     {
         if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
             throw new OperationCanceledException();
+        newSettings = newSettings with { Topmost = true };
         var wasRunning = pipeline is not null && !pipeline.Completion.IsCompleted;
         var pipelineChanged = HasPipelineConfigChanged(settings, newSettings);
         var languageChanged = settings.SourceLanguage != newSettings.SourceLanguage ||
@@ -591,7 +598,6 @@ public sealed class MainWindow : Window
             ApplyTheme();
             ApplyUiLanguage();
             RefreshLanguages();
-            Topmost = settings.Topmost;
             Render();
 
             if (!pipelineChanged)
@@ -675,7 +681,7 @@ public sealed class MainWindow : Window
             TargetLanguage = targetChanged ? draft.TargetLanguage : latest.TargetLanguage,
             FontSize = draft.FontSize != opening.FontSize ? draft.FontSize : latest.FontSize,
             ShowSource = draft.ShowSource != opening.ShowSource ? draft.ShowSource : latest.ShowSource,
-            Topmost = draft.Topmost != opening.Topmost ? draft.Topmost : latest.Topmost,
+            Topmost = true,
             AudioDeviceId = draft.AudioDeviceId != opening.AudioDeviceId ? draft.AudioDeviceId : latest.AudioDeviceId,
             BackgroundOpacity = draft.BackgroundOpacity != opening.BackgroundOpacity ? draft.BackgroundOpacity : latest.BackgroundOpacity
         };
@@ -979,9 +985,6 @@ public sealed class MainWindow : Window
         MenuItem demo = new() { Header = UiText.MenuDemo };
         demo.Click += async (_, _) => await StartDemoAsync();
         menu.Items.Add(demo);
-        MenuItem top = new() { Header = UiText.MenuTopmost, IsCheckable = true, IsChecked = Topmost };
-        top.Click += async (_, _) => await RunActionAsync(async () => { Topmost = top.IsChecked; settings = settings with { Topmost = Topmost }; await SaveSettingsAsync(); });
-        menu.Items.Add(top);
         MenuItem clickThrough = new() { Header = UiText.MenuClickThrough, IsCheckable = true, IsChecked = isClickThrough };
         clickThrough.Click += (_, _) => ToggleClickThrough();
         menu.Items.Add(clickThrough);
@@ -1469,7 +1472,7 @@ public sealed class MainWindow : Window
     internal void TestSetClickThrough(bool enable) => SetClickThrough(enable);
 
     internal AppSettings TestSettings => settings;
-    internal void TestConfigure(AppSettings value) { settings = LanguageSettings.Upgrade(value); ApplyTheme(); RefreshLanguages(); Render(); }
+    internal void TestConfigure(AppSettings value) { settings = LanguageSettings.Upgrade(value) with { Topmost = true }; ApplyTheme(); RefreshLanguages(); Render(); }
     internal Task TestStartAsync() => RunActionAsync(StartConfiguredPipelineAsync);
     internal Task TestStopCaptureAsync(StopReason reason = StopReason.UserStop) => RunActionAsync(() => StopCaptureCoreAsync(reason));
     internal Task TestToggleCaptureAsync() => ToggleCaptureAsync();

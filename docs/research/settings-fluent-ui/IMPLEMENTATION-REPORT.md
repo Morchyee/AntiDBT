@@ -4,6 +4,8 @@
 分支：`refactor/settings-fluent-ui`  
 基线提交：`58fae24dfe33a8a908e0d0ae56119385becbb2c4`（上一轮 UX 与生命周期修复已本地提交保留）
 
+> 2026-10-27 窗口层级与中性灰修正：当前设置窗口固定使用不透明浅灰 Fluent 主题；保存的 Theme 仅控制字幕窗口。下方旧版性能、发布包与截图记录是历史证据，不代表本次构建。最新验证与人工检查范围见文末增补。
+
 ---
 
 ## 1. 重构前主要问题（用户反馈与实机排查）
@@ -53,8 +55,8 @@
 ### 4.1 窗口与色彩体系
 
 - **基础尺寸**：首选 820 × 600 WPF DIP（在 175% 缩放下物理像素为 1435 × 1050），最小尺寸 460 × 340 DIP，首开居中并自动受当前显示器可用工作区（WorkArea）与任务栏限制。
-- **深色模式**：分层表面（背景 `#202020`，卡片 `#2B2B2B`，主文本 `#F3F3F3`，次文本 `#BDBDBD`，强调色 `#60CDFF`）。
-- **浅色模式**：层次表面（背景 `#F3F3F3`，卡片 `#FBFBFB`，主文本 `#1A1A1A`，次文本 `#5D5D5D`，强调色 `#0067C0`）。
+- **设置窗口固定浅灰**：主背景 `#F3F4F6`、内容卡片 `#FAFAFB`、选中背景 `#E1E4E8`、边框 `#D6D9DE`、主要文字 `#30343A`、次要文字 `#66707A`、主要按钮 `#59616B`、按钮文字 `#FFFFFF`。导航、输入焦点、下拉框、开关及按钮悬停/按下均使用局部中性灰资源；操作系统高对比度模式优先使用系统可访问性配色。
+- **主题隔离**：设置窗口不再跟随字幕的 Dark/Light/System 选项，也不使用 Acrylic 背景；不修改字幕窗口的透明度或主题资源。
 - **标题栏统一**：使用 `ui:TitleBar` 替换 Windows 原生浅色标题栏。通过 `DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE, 20)` 与设置窗口自身背景色保持 100% 一致，彻底消除白边与颜色割裂。保留原生最小化、最大化/还原、关闭按钮与 Windows 11 Snap Layout 对齐网格。
 
 ### 4.2 导航体系（NavigationView）
@@ -78,7 +80,7 @@
   - 右侧：交互控件，最大宽度限制为 340 DIP，避免无意义横向拉伸。
   - 窄屏响应：当行宽低于 370 DIP 时控件自动折行至下方，防止文字被压缩截断。
 - **控件现代化**：
-  - 布尔项（显示原文、窗口置顶、备用翻译启用、费用确认）全部升级为现代 `ui:ToggleSwitch`。
+  - 显示原文、备用翻译启用及费用确认使用 `ui:ToggleSwitch`；字幕置顶为固定窗口策略，不再提供关闭置顶的设置项。
   - 语言选择改用左右双列卡片布局（`源语言` 与 `目标语言`），紧凑清晰。
   - 下拉框使用 Fluent 风格圆角 ComboBox。
   - 密钥输入框采用圆角 PasswordBox，密码字符掩码，提供“显示/隐藏”及“重新输入”紧凑按钮。
@@ -245,8 +247,8 @@ Running Diagnostics.Performance [SyntheticPerformance]... -> Diagnostics.Perform
 自动化测试虽然覆盖了 416 项功能断言，但真实 DWM 视觉与键鼠体验必须由人工复核：
 
 1. **标题栏与主题测试**：
-   - 打开设置，切换至深色模式：观察标题栏、最小化/最大化/关闭按钮是否为一体化深色，有无白边或浅色闪烁。
-   - 切换至浅色模式：观察标题栏是否平滑同步为浅色。
+   - 打开设置，检查标题栏、内容、最小化/最大化/关闭按钮均为浅灰体系；保存的 Dark/Light/System 选项只改变字幕主题。
+   - 用实际鼠标及键盘检查导航、按钮、ToggleSwitch、ComboBox、输入框的选中、悬停、按下、焦点和禁用状态无意外蓝色；高对比度模式允许使用系统强调色。
 2. **Windows 11 Snap Layouts 贴靠**：
    - 将鼠标悬停在标题栏的最大化按钮上，确认系统 Snap 布局网格能正常弹出并能响应点击贴靠。
 3. **窗口拖拽与调整大小**：
@@ -269,3 +271,48 @@ Running Diagnostics.Performance [SyntheticPerformance]... -> Diagnostics.Perform
 1. **WPF UI 4.3.0 高对比度资源**：官方包中的 `ThemesDictionary.Theme = HighContrast` 会错误索取不存在的 `HighContrast.xaml`；本实现通过直接绑定包内合法的 `HCBlack.xaml` / `HCWhite.xaml` 资源予以规避。
 2. **窗口背景透明度与毛玻璃**：为了保证低性能集成显卡与复杂桌面环境下的稳定性和清晰度，窗口背景采用 Fluent 标准的不透明层级画刷，未强行开启可能导致闪烁的 Acrylic/Mica 背景模糊。
 3. **Git 交付状态**：当前所有代码与证据均保留在本地 `refactor/settings-fluent-ui` 分支，未执行自动 push、merge、正式发布或打标签操作。
+
+---
+
+## 13. 2026-10-27 窗口层级与中性灰修正
+
+### 根因与修改边界
+
+- 已提交基线 `d252cd5` 的字幕 `MainWindow.InitializeAsync` 使用 `Topmost = persistSettings && settings.Topmost`，应用设置时又使用 `Topmost = settings.Topmost`；旧配置及设置/右键菜单都可以把字幕降为普通窗口。这不是设置窗口 Owner 或 `Show()` 被本次 Fluent 重构误改的证据。
+- 保留工作区已有的置顶归一化及移除取消置顶入口修正，再将 `TopmostProperty` 固化为窗口级约束：`MainWindow` 默认值及 coercion 恒为 true，`SettingsWindow` 恒为 false。删除重复的命令式窗口赋值及失效的取消置顶文案。旧设置 schema 保持不变，在加载、应用与合并草稿边界将字幕偏好归一化为 true。
+- 设置继续无 Owner、`Show()` 非模态、单实例；关闭、保存、取消及主窗口关闭时的生命周期管理保留。不新增定时器、反复 Activate 或抢焦点逻辑。现有明确重开设置时的单次激活保留。
+- 设置仅使用局部 Light 字典及中性灰画刷；Fluent 的 StaticResource 捕获画刷、导航 LeftFluent 分支、ComboBox 弹层/选中/编辑焦点、输入焦点、按钮和 ToggleSwitch 各交互状态均覆盖。高对比度保留系统配色，不污染字幕资源。
+- 实测发现 WPF-UI 4.3.0 主按钮按下时，模板对 Foreground 的 TemplatedParent 绑定可使白字变黑；以局部派生样式的 enabled-primary trigger 修正，保留原模板。禁用的已选 ToggleSwitch 保持灰色轨道与白色滑块区分。
+- 仅修改窗口层级、相关 UI 样式/文案及必要测试、本文档；未改 ASR、翻译算法、分句、字幕缓存、字幕透明度、几何、鼠标穿透、紧凑或显示逻辑。
+
+### 自动验证
+
+| 项目 | 执行与结果 |
+|---|---|
+| 行为修正前 | 工作区已有部分层级修正时的桌面基线 406/406；不能将它当作原始提交的失败重现 |
+| 属性策略 RED | 新增边界测试在 coercion 实现前失败于 `caption policy rejects accidental demotion`，证据 `artifacts/window-neutral-red/` |
+| Release 构建 | `dotnet build AntiDbt.sln -c Release -m:1 -p:UseSharedCompilation=false` 成功；Desktop 项目另以 `-c Release -r win-x64` 成功，0 警告、0 错误 |
+| 统一离线/Windows 验证 | `pwsh -NoProfile -File scripts/verify-all.ps1 -ArtifactsDir artifacts/window-neutral-final`：12/12 套件通过；桌面 566/566 |
+| Windows x64 Release 桌面 | `dotnet src/AntiDbt.Desktop/bin/Release/net10.0-windows/win-x64/antiDBT.dll --smoke-test E:/AntiDBT-OC/artifacts/window-neutral-release`：退出码 0 |
+| 补充离线测试 | `dotnet run --project tests/AntiDbt.Quality.Tests -c Release`：38/38；IndependentAcceptance：12/12；MergeGate.Audit：4 场景各 100 次，400/400 |
+| 原生设置界面 | `measure-settings-ui.ps1` 对当前 Release 程序执行 UIAutomation 导航并 PrintWindow 捕获，8 页导航及 Dark/Light 字幕偏好下的 8 张原生窗口截图；DWM dark 属性为 0 |
+
+`-r win-x64` 不受 solution build 支持（NETSDK1134），因此使用 solution Release build 加 Desktop 项目 win-x64 build；未为此修改项目配置。中途新增按钮状态测试曾失败，诊断与修复后最终统一套件及 Release 冒烟均通过。
+
+窗口回归直接检查 WPF 属性、原生 `WS_EX_TOPMOST` 和 `GW_OWNER`，覆盖显示、隐藏重显、最小化还原、设置打开/关闭/重开、保存/取消、并发应用设置及单实例。普通探针窗口使用测试专属 `SetActiveWindow` 进行线程内激活；Windows 前台锁可拒绝后台测试启动的 `Activate()`，因此这里不冒充外部应用前台切换验证。UI 回归使用实际模板、键盘焦点及渲染像素；悬停/按下为合成只读依赖属性状态，不代表人工鼠标检查。
+
+证据：
+- `artifacts/window-neutral-final/verification-summary.json`
+- `artifacts/window-neutral-final/desktop-smoke/desktop-smoke.json`
+- `artifacts/window-neutral-release/`
+- `artifacts/window-neutral-audit.json`
+- `artifacts/window-neutral-native/`：真实窗口边框与标题栏截图；已检查 `Light-外观.png`、`Dark-常规.png`，均为浅灰设置界面
+
+### 必须人工桌面交互确认（未声明通过）
+
+1. 字幕正常显示时，依次切换浏览器、IDE、资源管理器并操作；字幕仍在普通窗口上方，不抢键盘焦点。
+2. 打开设置后再次切换这些应用；字幕仍置顶，设置可被普通应用覆盖。关闭设置不改变字幕层级。
+3. 设置关闭重开、最小化/任务栏还原、Alt+Tab 重新激活，检查单实例及输入焦点；分别最小化字幕和设置，确认两者独立。
+4. 真实鼠标悬停、按下、键盘 Tab、输入选中、下拉框展开及关闭后的控件状态没有蓝色残留；检查不同 DPI、系统强调色和高对比度（系统配色例外）。
+
+本次仅本地提交；不 push、merge 或更新旧 publish 目录。当前可执行文件位于 `src/AntiDbt.Desktop/bin/Release/net10.0-windows/win-x64/antiDBT.exe`。
