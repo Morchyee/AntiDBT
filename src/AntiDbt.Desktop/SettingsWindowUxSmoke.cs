@@ -97,18 +97,20 @@ internal static class SettingsWindowUxSmoke
         try
         {
             await main.TestApplySettingsResultAsync(before with { Topmost = false });
-            check("legacy false preference cannot unpin caption on settings apply", main.Topmost && main.TestSettings.Topmost);
+            await Idle(main);
+            check("Topmost=false unpins caption on settings apply", !main.Topmost && !main.TestSettings.Topmost);
+            CheckWindowLevel(main, false, "caption after Topmost=false", check);
+            await main.TestApplySettingsResultAsync(before);
+            await Idle(main);
+            check("Topmost=true re-pins caption on settings apply", main.Topmost && main.TestSettings.Topmost);
             await main.TestOpenSettingsAsync();
             var first = main.TestSettingsWindow!;
             await Idle(first);
             CheckWindowLevel(main, true, "caption after settings open", check);
             CheckWindowLevel(first, false, "settings first show", check);
-            main.SetCurrentValue(Window.TopmostProperty, false);
             first.SetCurrentValue(Window.TopmostProperty, true);
             await Idle(first);
-            CheckWindowLevel(main, true, "caption policy rejects accidental demotion", check);
             CheckWindowLevel(first, false, "settings policy rejects accidental promotion", check);
-            main.SetCurrentValue(Window.TopmostProperty, true);
             first.SetCurrentValue(Window.TopmostProperty, false);
             await ActivateProbeAsync(probe, main, first, "ordinary window activation after settings open", check);
             await main.TestOpenSettingsAsync();
@@ -173,19 +175,19 @@ internal static class SettingsWindowUxSmoke
             CheckWindowLevel(concurrentDraft, false, "settings after saved settings reopen", check);
             await main.TestApplySettingsResultAsync(main.TestSettings with { Topmost = false, FontSize = "large", ShowSource = !main.TestSettings.ShowSource });
             var latestSource = main.TestSettings.ShowSource;
-            check("concurrent legacy false preference leaves caption pinned and settings ordinary", main.TestSettings.Topmost && main.Topmost && !concurrentDraft.Topmost && concurrentDraft.Owner is null);
+            check("concurrent Topmost=false unpins caption while settings stays ordinary", !main.TestSettings.Topmost && !main.Topmost && !concurrentDraft.Topmost && concurrentDraft.Owner is null);
             await Idle(concurrentDraft);
-            CheckWindowLevel(main, true, "caption after concurrent preference apply", check);
+            CheckWindowLevel(main, false, "caption after concurrent Topmost=false apply", check);
             CheckWindowLevel(concurrentDraft, false, "settings after concurrent preference apply", check);
             concurrentDraft.TestOpacity(60);
             Click(SaveButton(concurrentDraft));
             await UntilAsync(main, () => main.TestSettingsWindow is null);
-            check("unrelated settings save preserves concurrent font and source changes while caption stays pinned", main.TestSettings.Topmost && main.Topmost && main.TestSettings.FontSize == "large" && main.TestSettings.ShowSource == latestSource && main.TestSettings.BackgroundOpacity == .60);
+            check("unrelated settings save preserves concurrent Topmost, font and source changes", !main.TestSettings.Topmost && !main.Topmost && main.TestSettings.FontSize == "large" && main.TestSettings.ShowSource == latestSource && main.TestSettings.BackgroundOpacity == .60);
             await main.TestOpenSettingsAsync();
             Click(Elements<Button>(main.TestSettingsWindow).Single(x => x.IsCancel));
             check("cancel button closes the tracked settings window", main.TestSettingsWindow is null);
             await Idle(main);
-            CheckWindowLevel(main, true, "caption after settings lifecycle", check);
+            CheckWindowLevel(main, false, "caption after settings lifecycle", check);
         }
         finally { probe.Close(); main.TestSettingsWindow?.Close(); main.TestConfigure(before); main.WindowState = WindowState.Normal; if (!main.IsVisible) main.Show(); }
 

@@ -3,11 +3,11 @@ using System.Diagnostics;
 using System.Threading.Channels;
 sealed class TestAudioSource : IAudioSource
 {
-    readonly Channel<AudioChunk> chunks=Channel.CreateUnbounded<AudioChunk>();public string Name=>"synthetic";public bool Stopped;
+    readonly Channel<AudioChunk> chunks=Channel.CreateUnbounded<AudioChunk>();public string Name=>"synthetic";public bool Stopped, Started;
     public void Push()=>chunks.Writer.TryWrite(new(new byte[]{1,0},TimeSpan.Zero,TimeSpan.FromMilliseconds(200),Stopwatch.GetTimestamp()));
     public void PushSilence()=>chunks.Writer.TryWrite(new(new byte[]{0,0},TimeSpan.Zero,TimeSpan.FromMilliseconds(200),Stopwatch.GetTimestamp()));
     public void Finish()=>chunks.Writer.TryComplete();
-    public Task StartAsync(CancellationToken token)=>Task.CompletedTask;
+    public Task StartAsync(CancellationToken token){Started=true;return Task.CompletedTask;}
     public IAsyncEnumerable<AudioChunk> ReadChunksAsync(CancellationToken token)=>chunks.Reader.ReadAllAsync(token);
     public Task StopAsync(CancellationToken token){Stopped=true;Finish();return Task.CompletedTask;}
     public ValueTask DisposeAsync()=>ValueTask.CompletedTask;
@@ -129,13 +129,13 @@ sealed class UncooperativeSendAsr : IAsrProvider, IAsrSession
     public ValueTask DisposeAsync() { Interlocked.Increment(ref Disposals); return ValueTask.CompletedTask; }
 }
 
-sealed class UncooperativeConnectAsr : IAsrProvider, IAsrSession
+sealed class UncooperativeConnectAsr(bool honorCancellation = false) : IAsrProvider, IAsrSession
 {
     public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public int Disposals;
     public IAsrSession CreateSession(AsrConfiguration config) => this;
-    public Task ConnectAsync(CancellationToken token) { Entered.TrySetResult(); return Release.Task; }
+    public Task ConnectAsync(CancellationToken token) { Entered.TrySetResult(); return honorCancellation ? Release.Task.WaitAsync(token) : Release.Task; }
     public Task SendAudioAsync(ReadOnlyMemory<byte> pcm, CancellationToken token) => Task.CompletedTask;
     public async IAsyncEnumerable<AsrResult> GetResultsAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token) { await Task.Delay(Timeout.Infinite, token); yield break; }
     public Task CompleteAsync(CancellationToken token) => Task.CompletedTask;

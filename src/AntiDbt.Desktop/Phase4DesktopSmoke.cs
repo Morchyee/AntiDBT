@@ -40,7 +40,22 @@ internal static class Phase4DesktopSmoke
         var value = LanguageSettings.Select(ProviderCatalog.DefaultSettings() with { Asr = ProviderDescriptors.DefaultAsr("GroqWhisper") with { ApiKey = "synthetic-only" }, Translation = ProviderDescriptors.DefaultTranslation("GoogleTranslationBasic") with { ApiKey = "synthetic-only", DebounceMilliseconds = 0 } }, "en", "zh-Hans");
         var probes = new List<Fixture>();
         main.TestPipelineFactory = (settings, store) => { var fixture = new Fixture(); probes.Add(fixture); return new CaptionPipeline(fixture.Audio, fixture.Asr, fixture.Translator, settings, store); };
-        main.TestConfigure(value); await main.ApplyLanguageAsync("en", "zh-Hans"); await Idle(main);
+        // DesktopSmoke leaves a real demo running. Reconfiguring it must never start live capture.
+        main.TestConfigure(value);
+        await main.ApplyLanguageAsync("zh-Hans", "en"); await Idle(main);
+        check("P0: language change exits demo without creating a live pipeline", !main.TestRunning && probes.Count == 0);
+        await main.StartDemoAsync();
+        await main.TestApplySettingsResultAsync(value); await Idle(main);
+        check("P0: saving settings during demo never starts real capture", !main.TestRunning && probes.Count == 0);
+        var missingDevice = new SettingsWindow(value with { AudioDeviceId = "fixture-unavailable" });
+        missingDevice.TestOpacity(35);
+        missingDevice.TestSave();
+        check("P0: settings retain missing fixed audio device", missingDevice.Result.AudioDeviceId == "fixture-unavailable" &&
+            Math.Abs(missingDevice.Result.BackgroundOpacity - .35) < .01);
+        missingDevice.Close();
+        await main.TestStartAsync(); await main.ApplyLanguageAsync("en", "zh-Hans"); await Idle(main);
+        check("P0: live reconfiguration replaced the initial capture", probes.Count == 2 && probes[0].Audio.Disposed);
+        probes.RemoveAt(0);
         check("language switch rebuilds actual pipeline with canonical ASR language", probes.Count == 1 && probes[0].Asr.Config?.Language == "en" && main.TestRunning);
         probes[0].Asr.Emit("old", "old source", "en"); await probes[0].Translator.Started.Task.WaitAsync(TimeSpan.FromSeconds(2));
         var oldGeneration = main.TestStore.CurrentSession;
@@ -61,11 +76,15 @@ internal static class Phase4DesktopSmoke
         await main.SwapLanguagesAsync(); check("auto source swap retained with explicit reason and no target auto", main.TestSettings.SourceLanguage == "auto" && main.TestSettings.TargetLanguage == "zh-Hans" && probes.Count == count && main.TestStatus.Contains("不能作为目标"));
         main.TestConfigure(main.TestSettings with { Asr = ProviderDescriptors.DefaultAsr("GoogleCloudSpeech") });
         await main.ApplyLanguageAsync("zh-Hans", "en");
-        check("invalid language stops old pipeline and retains actual reason", !main.TestRunning && main.TestSettings.SourceLanguage == "zh-Hans" && main.TestStatus.Contains("Google"));
-        check("unsupported source option disabled while retained visible", main.TestSourcePicker.Id == "zh-Hans" && !main.TestSourcePicker.TestEnabled("zh-Hans"));
+        check("P0: invalid language preserves capture and original language with reason", main.TestRunning && probes.Count == count && main.TestSettings.SourceLanguage == "auto" && main.TestStatus.Contains("Google"));
+        check("unsupported source option disabled without replacing selection", main.TestSourcePicker.Id == "auto" && !main.TestSourcePicker.TestEnabled("zh-Hans"));
         main.TestConfigure(value with { Translation = ProviderDescriptors.DefaultTranslation("OpenAiCompatible") });
+        var generation = main.TestStore.CurrentSession;
+        main.TestStore.ApplySource(generation, new("keep", 1, "keep history", true, TimeSpan.Zero, TimeSpan.FromSeconds(1)));
         await main.ApplyLanguageAsync("en", "ja");
-        check("undeclared LLM provisional selection retained and runtime blocked", main.TestSettings.TargetLanguage == "ja" && !main.TestRunning && main.TestStatus.Contains("未确认"));
+        check("P0: undeclared LLM target rejected without losing history or live capture", main.TestSettings.TargetLanguage == "zh-Hans" && main.TestRunning && main.TestStatus.Contains("未确认") &&
+            main.TestStore.CurrentSession == generation && main.TestStore.Snapshot().Any(x => x.SegmentId == "keep"));
+        await main.TestStopCaptureAsync();
         main.TestConfigure(value with { Translation = ProviderDescriptors.DefaultTranslation("OpenAiCompatible") });
         await main.ApplyLanguageAsync("en", "en");
         check("same language does not demand missing MT key", main.TestStatus.Contains("同语言直通") && ProviderLanguages.ValidateSettings(main.TestSettings) is null);
@@ -488,13 +507,13 @@ internal static class Phase4DesktopSmoke
         check("A5: cancel settings preserves running pipeline", main.TestRunning);
         check("A5: cancel settings preserves subtitle history", main.TestVisibleParagraphs.Count == initialCount);
 
-        // 2.2 Cosmetic settings save with a legacy unpinned preference preserves running capture and history
+        // 2.2 Cosmetic settings save (including Topmost) preserves running capture and history and applies live
         var cosmeticSettings = main.TestSettings with { BackgroundOpacity = 0.50, Topmost = false, Theme = "Dark" };
         await main.TestApplySettingsResultAsync(cosmeticSettings);
         await Idle(main);
         check("A5: cosmetic settings save preserves running pipeline without restart", main.TestRunning);
         check("A5: cosmetic settings save preserves subtitle history", main.TestVisibleParagraphs.Count == initialCount);
-        check("A5: cosmetic settings applied while legacy false preference cannot unpin caption", Math.Abs(main.TestSettings.BackgroundOpacity - 0.50) < 0.01 && main.TestSettings.Topmost && main.Topmost);
+        check("A5: cosmetic settings applied including Topmost=false live", Math.Abs(main.TestSettings.BackgroundOpacity - 0.50) < 0.01 && !main.TestSettings.Topmost && !main.Topmost);
 
         // 2.3 Pipeline configuration change (e.g. Asr Provider) restarts pipeline cleanly with StopReason.Reconfigure
         var reconfiguredSettings = main.TestSettings with
@@ -554,6 +573,25 @@ internal static class Phase4DesktopSmoke
         await main.TestStopCaptureAsync();
         await Idle(main);
         main.TestPipelineFactory = null;
+
+        var conflict = new MainWindow(testMode: true) { TestHotkeyConflict = true };
+        conflict.Show();
+        try
+        {
+            await Idle(conflict);
+            conflict.TestSetClickThrough(true);
+            check("P0: hotkey conflict blocks click-through and keeps idle status", !conflict.TestClickThrough &&
+                conflict.ContextMenu?.Items[1] is MenuItem { IsEnabled: false } &&
+                conflict.TestStatusText == "未开始" && conflict.TestStatusTip.Contains(UiText.TipHotkeyRegisterFailed));
+            conflict.TestPipelineFactory = (s, st) => new CaptionPipeline(new FixtureAudio(), new FixtureAsr(), new FixtureTranslator(), s, st);
+            await conflict.TestStartAsync();
+            await Idle(conflict);
+            conflict.TestExportEmpty();
+            check("P0: empty export notification does not change active capture or stop command",
+                conflict.TestRunning && conflict.TestStatusText == "聆听中" && conflict.TestStartButtonContent == "停止" &&
+                conflict.TestStatusTip.Contains(UiText.ExportNoSubtitles));
+        }
+        finally { await conflict.CloseAsync(); }
 
         // 5. Multilingual UI verification (zh-Hans, en, ja)
         check("UI language defaults to zh-Hans", main.Title == "antiDBT · 实时双语字幕" && main.TestStatusText == "未开始" && main.TestStartButtonContent == "开始");

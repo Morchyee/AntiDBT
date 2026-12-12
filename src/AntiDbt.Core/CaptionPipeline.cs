@@ -11,7 +11,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
     private readonly IAudioSource _audio; private readonly IAsrProvider _asr; private readonly AppSettings _settings;
     private readonly TranslationScheduler _translations; private readonly BoundedAudioQueue _queue = new(50);
     private CancellationTokenSource? _lifetime; private Task? _capture;
-    private volatile bool _stopRequested, _captureEnded; private bool _disposed;
+    private volatile bool _stopRequested, _captureEnded, _canDrain; private bool _disposed;
     private readonly SemaphoreSlim _stopGate = new(1, 1); private bool _stopCompleted; private volatile bool _stopAttempted;
     private readonly SemaphoreSlim _disposeGate = new(1, 1); private bool _disposalStarted;
     private readonly ConcurrentDictionary<string, long> _retryCooldowns = new();
@@ -29,6 +29,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
     public TimeSpan InitialRetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromMilliseconds(5000);
     public bool ClearStoreOnStart { get; set; }
+    public bool TailIncomplete { get; private set; }
     public PipelineTelemetryCollector Telemetry { get; } = new();
     public event Action<PipelineStatus>? StatusChanged;
     public event Action<double>? AudioLevelChanged;
@@ -40,16 +41,25 @@ public sealed class CaptionPipeline : IAsyncDisposable
         _settings = settings;
         Store = store ?? new(settings.MaxHistory);
         _translations = new(Store, translator, settings.Translation, settings.TargetLanguage, Telemetry);
-        _translations.Error += message => Publish(PipelineState.Listening, message);
+        _translations.Error += message =>
+        {
+            if (_canDrain && !_stopRequested) Publish(PipelineState.Listening, message);
+        };
     }
     public Task StartAsync(CancellationToken token = default)
     {
-        ObjectDisposedException.ThrowIf(_disposed || _disposalStarted, this);
-        if (_lifetime is not null)
-            throw new InvalidOperationException("Pipeline instances are single use.");
-        _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        Completion = RunAsync(_lifetime.Token);
-        return Task.CompletedTask;
+        // Publish the lifetime and completion together before Stop/Dispose can inspect them.
+        if (!_stopGate.Wait(0)) throw new InvalidOperationException("Pipeline is starting or stopping.");
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed || _disposalStarted, this);
+            if (_lifetime is not null || _stopCompleted)
+                throw new InvalidOperationException("Pipeline instances are single use.");
+            _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Completion = RunAsync(_lifetime.Token);
+            return Task.CompletedTask;
+        }
+        finally { _stopGate.Release(); }
     }
     private void Publish(PipelineState state, string message) => StatusChanged?.Invoke(new(state, message, _queue.DroppedChunks));
     private async Task CaptureAsync(CancellationToken token)
@@ -86,7 +96,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
         {
             Publish(PipelineState.Connecting, "正在启动系统音频采集…");
 
-            while (!token.IsCancellationRequested)
+            while (!token.IsCancellationRequested && !_stopRequested)
             {
                 using var connection = CancellationTokenSource.CreateLinkedTokenSource(token);
                 await using var session = _asr.CreateSession(_settings.Asr);
@@ -100,15 +110,18 @@ public sealed class CaptionPipeline : IAsyncDisposable
                         connectDeadline.CancelAfter(TimeSpan.FromSeconds(12));
                         await session.ConnectAsync(connectDeadline.Token);
                     }
-                    if (token.IsCancellationRequested)
+                    if (token.IsCancellationRequested || _stopRequested)
                         break;
                     if (!audioStarted)
                     {
                         await _audio.StartAsync(token);
+                        token.ThrowIfCancellationRequested();
                         _capture = CaptureAsync(token);
                         audioStarted = true;
                         CaptionDiagnostics.Record("audio", "capture-after-asr-ready");
                     }
+                    _canDrain = true;
+                    token.ThrowIfCancellationRequested();
                     sessionConnectedTimestamp = Stopwatch.GetTimestamp();
                     _translations.CancelPending();
                     var generation = Store.BeginSession(ClearStoreOnStart && first);
@@ -168,24 +181,36 @@ public sealed class CaptionPipeline : IAsyncDisposable
                     }
                     if (_capture is not null)
                         await _capture;
-                    using var drain = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-                    await session.CompleteAsync(drain.Token);
+                    using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    drain.CancelAfter(TimeSpan.FromSeconds(4));
                     try
                     {
+                        await session.CompleteAsync(drain.Token);
                         await reader.WaitAsync(drain.Token);
                     }
-                    catch (OperationCanceledException) { connection.Cancel(); }
-                    using var translateDrain = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                    catch (OperationCanceledException) when (drain.IsCancellationRequested && !token.IsCancellationRequested)
+                    {
+                        TailIncomplete = true;
+                        connection.Cancel();
+                    }
+                    using var translateDrain = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    translateDrain.CancelAfter(TimeSpan.FromSeconds(3));
                     try
                     {
                         await _translations.FlushAsync(translateDrain.Token);
                     }
-                    catch (OperationCanceledException) { _translations.CancelPending(); }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    {
+                        TailIncomplete = true;
+                        _translations.CancelPending();
+                    }
                     break;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
                 catch (Exception rawError)
                 {
+                    _canDrain = false;
+                    if (token.IsCancellationRequested) break;
                     Exception effectiveError = rawError;
                     if (reader is not null)
                     {
@@ -272,6 +297,8 @@ public sealed class CaptionPipeline : IAsyncDisposable
         }
         finally
         {
+            _canDrain = false;
+            if (failed && _stopRequested) TailIncomplete = true;
             using var stopDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             try
             {
@@ -289,7 +316,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
             _translations.CancelPending();
             _queue.Clear();
             if (!failed)
-                Publish(PipelineState.Stopped, "已停止");
+                Publish(PipelineState.Stopped, TailIncomplete ? "已停止，尾部字幕可能不完整" : "已停止");
         }
     }
     private async Task ReadResultsAsync(IAsrSession session, long generation, List<(double End, long CapturedTimestamp, long DequeuedTimestamp, long Discontinuities)> anchors, object timelineLock, CancellationTokenSource connection, Action? onResult = null)
@@ -475,7 +502,14 @@ public sealed class CaptionPipeline : IAsyncDisposable
                 return;
             }
 
+            // Cancellation can synchronously publish Stopped. Announce Stopping first.
             Publish(PipelineState.Stopping, "正在停止并处理尾部字幕…");
+            // No reader can drain a connection that is still starting or backing off.
+            if (!_canDrain)
+            {
+                if (_capture is not null) TailIncomplete = true;
+                _lifetime.Cancel();
+            }
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(10));
             try
@@ -486,6 +520,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             {
+                TailIncomplete = true;
                 _lifetime.Cancel();
                 using var drainTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
                 drainTimeout.CancelAfter(TimeSpan.FromSeconds(2));
@@ -512,7 +547,9 @@ public sealed class CaptionPipeline : IAsyncDisposable
         {
             if (_disposed)
                 return;
-            _disposalStarted = true;
+            await _stopGate.WaitAsync();
+            try { _disposalStarted = true; }
+            finally { _stopGate.Release(); }
             _lifetime?.Cancel();
 
             Exception? stopEx = null;

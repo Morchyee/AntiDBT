@@ -31,10 +31,9 @@ public sealed class SettingsStore
         await gate.WaitAsync();
         try
         {
-            Warning = null;
+            // Block implicit saves until the entire envelope has been validated.
+            Warning = "Settings could not be loaded. The original file is protected.";
             var path = Path.Combine(directory, "settings.json");
-            if (!File.Exists(path))
-                return new();
             try
             {
                 var envelope = JsonSerializer.Deserialize<Envelope>(await File.ReadAllBytesAsync(path))
@@ -79,10 +78,17 @@ public sealed class SettingsStore
                 }
                 if(restored.Asr.Provider.Length>0)asr[restored.Asr.Provider]=restored.Asr;
                 if(restored.Translation.Provider.Length>0)mt[restored.Translation.Provider]=restored.Translation;
-                return LanguageSettings.Upgrade(restored with{AsrProfiles=asr,TranslationProfiles=mt});
+                var result = LanguageSettings.Upgrade(restored with{AsrProfiles=asr,TranslationProfiles=mt});
+                Warning = null;
+                return result;
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                Warning = null;
+                return new();
             }
             catch (Exception e) when (e is JsonException or InvalidDataException or
-                CryptographicException or FormatException or ArgumentException)
+                CryptographicException or FormatException or ArgumentException or IOException or UnauthorizedAccessException)
             {
                 Warning = "Settings were invalid or could not be decrypted; defaults loaded.";
                 return new();
@@ -91,7 +97,11 @@ public sealed class SettingsStore
         finally { gate.Release(); }
     }
 
-    public async Task SaveAsync(AppSettings settings)
+    public Task SaveAsync(AppSettings settings) => SaveCoreAsync(settings, false);
+
+    public Task SaveWithRecoveryBackupAsync(AppSettings settings) => SaveCoreAsync(settings, true);
+
+    async Task SaveCoreAsync(AppSettings settings, bool recoveryConfirmed)
     {
         Validate(settings);
         settings=LanguageSettings.Upgrade(settings);
@@ -99,6 +109,8 @@ public sealed class SettingsStore
         string? temporary = null;
         try
         {
+            if (Warning is not null && !recoveryConfirmed)
+                throw new InvalidOperationException("Settings recovery requires explicit confirmation.");
             Directory.CreateDirectory(directory);
             var asrProfiles=new Dictionary<string,AsrConfiguration>(settings.AsrProfiles);
             var mtProfiles=new Dictionary<string,TranslationConfiguration>(settings.TranslationProfiles);
@@ -128,7 +140,10 @@ public sealed class SettingsStore
                 await stream.FlushAsync();
                 stream.Flush(true);
             }
-            File.Move(temporary, target, true);
+            if (Warning is not null)
+                File.Replace(temporary, target, target + "." + Guid.NewGuid().ToString("N") + ".bak");
+            else
+                File.Move(temporary, target, true);
             temporary = null;
             Warning = null;
         }
@@ -145,7 +160,7 @@ public sealed class SettingsStore
 
     static void Validate(AppSettings s)
     {
-        if (s.Asr is null || s.Translation is null || s.AsrProfiles is null || s.TranslationProfiles is null || s.Asr.Options is null ||
+        if (s.Asr?.Provider is null || s.Translation?.Provider is null || s.AsrProfiles is null || s.TranslationProfiles is null || s.Asr.Options is null ||
             s.Translation.Options is null || s.Asr.Secrets is null || s.Translation.Secrets is null ||
             s.Translation.Glossary is null || s.Translation.ContextCharacterBudget <= 0 ||
             s.MaxHistory <= 0 || s.SilenceSeconds <= 0 || s.Translation.TimeoutSeconds <= 0 ||

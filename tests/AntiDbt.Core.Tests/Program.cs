@@ -1,4 +1,4 @@
-﻿using AntiDbt.Core;
+using AntiDbt.Core;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -75,6 +75,50 @@ await TestAsync("pipeline drains finite audio and releases resources", async () 
 await TestAsync("pipeline stop while no audio is bounded", async () => {
     var source=new TestAudioSource();await using var pipeline=new CaptionPipeline(source,new TestAsrProvider(),new CountingTranslator(),new());
     await pipeline.StartAsync();await pipeline.StopAsync().WaitAsync(TimeSpan.FromSeconds(4));Check(source.Stopped,"capture not stopped");
+});
+
+await TestAsync("P0: stop cancels pending connect without late capture or history reset", async () =>
+{
+    var audio = new TestAudioSource();
+    var asr = new UncooperativeConnectAsr(honorCancellation: true);
+    await using var p = new CaptionPipeline(audio, asr, new CountingTranslator(), new()) { ClearStoreOnStart = true };
+    p.Store.ApplySource(p.Store.BeginSession(), Speech("previous"));
+    var statuses = new System.Collections.Concurrent.ConcurrentQueue<PipelineState>();
+    p.StatusChanged += s => statuses.Enqueue(s.State);
+    await p.StartAsync();
+    await asr.Entered.Task.WaitAsync(TimeSpan.FromSeconds(1));
+    await Task.WhenAll(p.StopAsync(), p.StopAsync()).WaitAsync(TimeSpan.FromSeconds(2));
+    Check(!audio.Started && audio.Stopped && asr.Disposals == 1, "late or duplicate capture");
+    Check(p.Store.Snapshot().Single().SourceText == "previous", "history cleared before readiness");
+    Check(!statuses.Contains(PipelineState.Error) && statuses.Last() == PipelineState.Stopped, $"unexpected cancellation states: {string.Join(", ", statuses)}");
+});
+await TestAsync("P0: stop interrupts ASR retry backoff", async () =>
+{
+    var asr = new FatalErrorAsr(ProviderErrorKind.Network);
+    var audio = new TestAudioSource();
+    await using var p = new CaptionPipeline(audio, asr, new CountingTranslator(), new())
+        { InitialRetryDelay = TimeSpan.FromMinutes(1), MaxRetryDelay = TimeSpan.FromMinutes(1) };
+    var retrying = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    p.StatusChanged += s => { if (s.State == PipelineState.Retrying) retrying.TrySetResult(); };
+    await p.StartAsync();
+    await retrying.Task.WaitAsync(TimeSpan.FromSeconds(1));
+    await p.StopAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Check(p.Completion.IsCompleted && asr.ConnectCalls == 1 && !audio.Started, "retried after stop");
+});
+await TestAsync("P0: stop before start cannot leave a running pipeline with a completed stop", async () =>
+{
+    await using var p = new CaptionPipeline(new TestAudioSource(), new TestAsrProvider(), new CountingTranslator(), new());
+    await p.StopAsync();
+    try { await p.StartAsync(); throw new Exception("stopped pipeline started"); }
+    catch (InvalidOperationException) { }
+});
+await TestAsync("P0: translation drain timeout is reported as incomplete", async () =>
+{
+    var blocked = new BarrierTranslator(async (_, token) => { await Task.Delay(Timeout.Infinite, token); return ""; });
+    await using var p = new CaptionPipeline(new TestAudioSource(), new TestAsrProvider(), blocked, new());
+    await p.StartAsync();
+    await p.StopAsync().WaitAsync(TimeSpan.FromSeconds(6));
+    Check(p.TailIncomplete, "silent translation loss on stop");
 });
 
 await TestAsync("continuous revisions still start incremental translations", async()=>{

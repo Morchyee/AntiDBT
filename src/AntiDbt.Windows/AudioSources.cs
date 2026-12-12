@@ -202,15 +202,13 @@ internal sealed class LoopbackSession : ICaptureSession
     public LoopbackSession(string? deviceId)
     {
         using var enumerator = new MMDeviceEnumerator();
-        MMDevice? dev = null;
-        if (!string.IsNullOrEmpty(deviceId))
-        {
-            try { dev = enumerator.GetDevice(deviceId); }
-            catch { dev = null; }
-        }
-        device = dev ?? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        device = string.IsNullOrEmpty(deviceId)
+            ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)
+            : enumerator.GetDevice(deviceId) ?? throw new InvalidOperationException("Audio device unavailable.");
         try
         {
+            if (device.State != DeviceState.Active || device.DataFlow != DataFlow.Render)
+                throw new InvalidOperationException("Audio output device unavailable.");
             capture = new WasapiLoopbackCapture(device);
             capture.DataAvailable += (_, e) => Data?.Invoke(e.Buffer.AsMemory(0, e.BytesRecorded));
             capture.RecordingStopped += (_, e) => Stopped?.Invoke(e.Exception);
@@ -275,7 +273,8 @@ public sealed class WasapiAudioSource : PcmAudioSource
                 capture = null;
                 Finish(error);
                 stopped.TrySetResult();
-                throw;
+                if (error is OperationCanceledException or ProviderException) throw;
+                throw new ProviderException(ProviderErrorKind.Configuration, "无法启动所选播放设备，请重新连接设备或在音频设置中选取其他设备。");
             }
         }
         finally { lifecycle.Release(); }

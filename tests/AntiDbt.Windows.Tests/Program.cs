@@ -46,6 +46,34 @@ await Test("review-settings-version-and-ciphertext", async () =>
 {
     var dir = Path.Combine(temp, "schema"); var store = new SettingsStore(dir); await store.SaveAsync(new()); var path = Path.Combine(dir, "settings.json"); var original = await File.ReadAllTextAsync(path); var node = System.Text.Json.Nodes.JsonNode.Parse(original)!; node["Version"] = 99; await File.WriteAllTextAsync(path, node.ToJsonString()); await store.LoadAsync(); Check(store.Warning != null); node = System.Text.Json.Nodes.JsonNode.Parse(original)!; node["ProtectedSecrets"] = Convert.ToBase64String(new byte[64]); await File.WriteAllTextAsync(path, node.ToJsonString()); await store.LoadAsync(); Check(store.Warning != null);
 });
+await Test("p0-recovery-blocks-implicit-save-and-preserves-original", async () =>
+{
+    var dir = Path.Combine(temp, "recovery");
+    var store = new SettingsStore(dir);
+    var path = Path.Combine(dir, "settings.json");
+    await store.SaveAsync(new());
+    var valid = await File.ReadAllTextAsync(path);
+    var badCipher = System.Text.Json.Nodes.JsonNode.Parse(valid)!;
+    badCipher["ProtectedSecrets"] = Convert.ToBase64String(new byte[64]);
+    foreach (var original in new[] { "broken", badCipher.ToJsonString() })
+    {
+        await File.WriteAllTextAsync(path, original);
+        var defaults = await store.LoadAsync();
+        Check(store.Warning != null);
+        try { await store.SaveAsync(defaults with { WindowLeft = 100 }); throw new Exception("implicit overwrite accepted"); }
+        catch (InvalidOperationException) { }
+        Check(await File.ReadAllTextAsync(path) == original);
+        await store.SaveWithRecoveryBackupAsync(defaults with { FontSize = "large" });
+        Check(Directory.GetFiles(dir, "*.bak").Any(file => File.ReadAllText(file) == original));
+        Check(store.Warning == null && (await store.LoadAsync()).FontSize == "large");
+    }
+});
+await Test("p0-fixed-missing-device-never-opens-default", async () =>
+{
+    await using var source = new WasapiAudioSource("missing-" + Guid.NewGuid());
+    try { await source.StartAsync(default); throw new Exception("missing device silently fell back"); }
+    catch (ProviderException e) when (e.Kind == ProviderErrorKind.Configuration) { }
+});
 await Test("review-concurrent-start-dispose", async () =>
 {
     using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim(); var session = new DelayedCapture { StartAction = () => { entered.Set(); release.Wait(TimeSpan.FromSeconds(2)); }, AutomaticStop = true }; var source = new WasapiAudioSource(() => session); var starting = Task.Run(() => source.StartAsync(default)); Check(entered.Wait(TimeSpan.FromSeconds(2))); var disposing = Task.Run(async () => await source.DisposeAsync()); release.Set(); await Task.WhenAll(starting, disposing).WaitAsync(TimeSpan.FromSeconds(3)); Check(session.Disposed && session.StopRequests == 1); await source.DisposeAsync();

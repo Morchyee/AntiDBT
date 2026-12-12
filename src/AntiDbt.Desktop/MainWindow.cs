@@ -19,13 +19,6 @@ namespace AntiDbt.Desktop;
 
 public sealed class MainWindow : Window
 {
-    static MainWindow()
-    {
-        // Caption pinning is a window invariant, not a persisted/style preference.
-        TopmostProperty.OverrideMetadata(typeof(MainWindow),
-            new FrameworkPropertyMetadata(true, null, static (_, _) => true));
-    }
-
     readonly SettingsStore settingsStore = new(Path.Combine(AppContext.BaseDirectory, "data"));
     readonly bool persistSettings;
     AppSettings settings = ProviderCatalog.DefaultSettings();
@@ -36,8 +29,8 @@ public sealed class MainWindow : Window
     CaptionPipeline? pipeline;
     SettingsWindow? settingsWindow;
     readonly SemaphoreSlim actionGate = new(1, 1);
-    bool settingsSavePending;
-    bool closing, allowClose, expanded, follow = true, renderQueued, userResized, pipelineCleanupFailed;
+    bool settingsSavePending, demoActive, initialized;
+    bool closing, allowClose, expanded, follow = true, renderQueued, userResized, pipelineCleanupFailed, hotkeyRegistered, hotkeyRegistrationFailed;
     long lastAudibleTicks;
     PipelineState currentPipelineState = PipelineState.Stopped;
     long lastDroppedChunks;
@@ -77,6 +70,11 @@ public sealed class MainWindow : Window
         FontSize = 11,
         VerticalAlignment = VerticalAlignment.Center,
         Foreground = Brushes.Gray
+    };
+    readonly TextBlock noticeIcon = new()
+    {
+        Margin = new Thickness(5, 0, 0, 0), Foreground = Brushes.Orange,
+        VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed
     };
     readonly StackPanel statusBadge = new()
     {
@@ -135,7 +133,7 @@ public sealed class MainWindow : Window
     public MainWindow(bool testMode = false)
     {
         persistSettings = !testMode;
-        settings = LanguageSettings.Upgrade(settings) with { Topmost = true };
+        settings = LanguageSettings.Upgrade(settings);
         UiText.CurrentLanguage = settings.UiLanguage;
         store = new(settings.MaxHistory > 0 ? settings.MaxHistory : 2000);
         Resources["BoolToVis"] = new BooleanToVisibilityConverter();
@@ -180,6 +178,7 @@ public sealed class MainWindow : Window
         // Assemble statusBadge
         statusBadge.Children.Add(statusDot);
         statusBadge.Children.Add(statusText);
+        statusBadge.Children.Add(noticeIcon);
 
         // Top Toolbar
         var toolbar = new DockPanel { MinHeight = 30, LastChildFill = false };
@@ -442,11 +441,6 @@ public sealed class MainWindow : Window
                 CopyCaption();
                 e.Handled = true;
             }
-            else if (e.Key == Key.T && Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
-            {
-                ToggleClickThrough();
-                e.Handled = true;
-            }
         };
 
         SizeChanged += (_, e) =>
@@ -469,7 +463,8 @@ public sealed class MainWindow : Window
         Closing += OnClosing;
         monitor.Tick += (_, _) =>
         {
-            if (pipeline is not null && !pipeline.Completion.IsCompleted && currentPipelineState == PipelineState.Listening)
+            if (currentPipelineState == PipelineState.Error ||
+                (pipeline is not null && !pipeline.Completion.IsCompleted && currentPipelineState == PipelineState.Listening))
             {
                 UpdateStatusDisplay();
             }
@@ -485,8 +480,9 @@ public sealed class MainWindow : Window
     {
         try
         {
+            IsEnabled = false;
             var loaded = persistSettings ? await settingsStore.LoadAsync() : new AppSettings();
-            settings = LanguageSettings.Upgrade(string.IsNullOrEmpty(loaded.Asr.Provider) ? ProviderCatalog.DefaultSettings() : loaded) with { Topmost = true };
+            settings = LanguageSettings.Upgrade(string.IsNullOrEmpty(loaded.Asr.Provider) ? ProviderCatalog.DefaultSettings() : loaded);
             store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
             UiText.CurrentLanguage = settings.UiLanguage;
             ApplyTheme();
@@ -496,24 +492,34 @@ public sealed class MainWindow : Window
             Left = Math.Clamp(settings.WindowLeft ?? work.Left + (work.Width - Width) / 2, work.Left, Math.Max(work.Left, work.Right - Width));
             Top = Math.Clamp(settings.WindowTop ?? work.Bottom - 260, work.Top, Math.Max(work.Top, work.Bottom - 250));
             if (settingsStore.Warning is not null)
-                SetStatus("设置无法读取或解密，已恢复默认值");
+                Notify("设置无法读取或解密，已保护原文件。可在设置中备份后重新保存。");
             Render();
+            initialized = true;
         }
-        catch { SetStatus("设置读取失败，请打开设置重新配置", PipelineState.Error); }
+        catch { Notify("设置读取失败，已暂停自动保存，请检查配置文件。"); }
+        finally { IsEnabled = !closing; }
     }
 
-    async Task<bool> SaveSettingsAsync(AppSettings? value = null)
+    async Task<bool> SaveSettingsAsync(AppSettings? value = null, bool recoveryConfirmed = false)
     {
         if (!persistSettings)
             return true;
         try
         {
-            await settingsStore.SaveAsync(value ?? settings);
+            if (!initialized || (settingsStore.Warning is not null && !recoveryConfirmed))
+            {
+                Notify("原设置文件受保护，未自动保存。请在设置中确认备份后保存。");
+                return false;
+            }
+            if (recoveryConfirmed)
+                await settingsStore.SaveWithRecoveryBackupAsync(value ?? settings);
+            else
+                await settingsStore.SaveAsync(value ?? settings);
             return true;
         }
         catch
         {
-            SetStatus("设置保存失败，请检查软件目录写入权限", PipelineState.Error);
+            Notify("设置保存失败，请检查软件目录写入权限");
             return false;
         }
     }
@@ -529,9 +535,8 @@ public sealed class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (string.IsNullOrEmpty(statusMessage) || (!statusMessage.Contains("禁止") && !statusMessage.Contains("无法释放")))
-                SetStatus(ex.Message.Length > 0 && ex is InvalidOperationException ? ex.Message : "操作失败，请检查音频资源或服务配置后重试", PipelineState.Error);
-            start.Content = "重试";
+            if (!pipelineCleanupFailed)
+                Notify(ex is InvalidOperationException ? ex.Message : "操作失败，请检查音频资源或服务配置后重试");
         }
         finally
         {
@@ -602,16 +607,23 @@ public sealed class MainWindow : Window
     {
         if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
             throw new OperationCanceledException();
-        newSettings = newSettings with { Topmost = true };
         var wasRunning = pipeline is not null && !pipeline.Completion.IsCompleted;
         var pipelineChanged = HasPipelineConfigChanged(settings, newSettings);
         var languageChanged = settings.SourceLanguage != newSettings.SourceLanguage ||
             settings.Asr.Language != newSettings.Asr.Language || settings.TargetLanguage != newSettings.TargetLanguage;
+        var resumeLive = wasRunning && !demoActive;
+        if ((languageChanged || (pipelineChanged && resumeLive)) &&
+            ProviderLanguages.ValidateSettings(newSettings, credentials: resumeLive) is { } problem)
+            throw new ArgumentException(problem);
+        bool recover = origin is not null && settingsStore.Warning is not null;
+        if (recover && MessageBox.Show(origin!, "原设置无法读取或解密。是否备份原文件为 settings.json.*.bak 并保存当前设置？",
+            "恢复设置", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            throw new OperationCanceledException();
         if (pipelineChanged && wasRunning)
             await StopCaptureCoreAsync(StopReason.Reconfigure);
         if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
         {
-            if (!closing && pipelineChanged && wasRunning)
+            if (!closing && pipelineChanged && resumeLive)
                 await StartConfiguredPipelineAsync();
             throw new OperationCanceledException();
         }
@@ -620,14 +632,14 @@ public sealed class MainWindow : Window
         bool persisted = false;
         try
         {
-            if (!await SaveSettingsAsync(newSettings))
+            if (!await SaveSettingsAsync(newSettings, recover))
                 throw new IOException();
             persisted = true;
             settings = newSettings;
             if (closing)
                 throw new OperationCanceledException();
             store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
-            if (pipelineChanged && languageChanged)
+            if (pipelineChanged && languageChanged && !resumeLive)
                 store.BeginSession();
             UiText.CurrentLanguage = settings.UiLanguage;
             ApplyTheme();
@@ -637,23 +649,14 @@ public sealed class MainWindow : Window
 
             if (!pipelineChanged)
                 return;
-            if (!wasRunning)
-            {
-                SetStatus("设置已保存 · 点击开始");
-                return;
-            }
-            if (ProviderLanguages.ValidateSettings(settings) is { } validation)
-            {
-                SetStatus(validation, PipelineState.Error);
-                return;
-            }
-            await StartConfiguredPipelineAsync();
-            if (!closing)
-                SetStatus("设置已保存并生效", PipelineState.Listening);
+            if (resumeLive)
+                await StartConfiguredPipelineAsync(languageChanged);
+            else
+                Notify("设置已保存 · 点击开始");
         }
         catch
         {
-            if (!persisted && !closing && pipelineChanged && wasRunning)
+            if (!persisted && !closing && pipelineChanged && resumeLive)
                 await StartConfiguredPipelineAsync();
             throw;
         }
@@ -716,7 +719,7 @@ public sealed class MainWindow : Window
             TargetLanguage = targetChanged ? draft.TargetLanguage : latest.TargetLanguage,
             FontSize = draft.FontSize != opening.FontSize ? draft.FontSize : latest.FontSize,
             ShowSource = draft.ShowSource != opening.ShowSource ? draft.ShowSource : latest.ShowSource,
-            Topmost = true,
+            Topmost = draft.Topmost != opening.Topmost ? draft.Topmost : latest.Topmost,
             AudioDeviceId = draft.AudioDeviceId != opening.AudioDeviceId ? draft.AudioDeviceId : latest.AudioDeviceId,
             BackgroundOpacity = draft.BackgroundOpacity != opening.BackgroundOpacity ? draft.BackgroundOpacity : latest.BackgroundOpacity
         };
@@ -829,7 +832,7 @@ public sealed class MainWindow : Window
         await StartConfiguredPipelineAsync();
     });
 
-    async Task StartPipelineAsync(IAudioSource audio, IAsrProvider asr, ITranslationProvider translator)
+    async Task StartPipelineAsync(IAudioSource audio, IAsrProvider asr, ITranslationProvider translator, bool clearOnReady = false, bool demo = false)
     {
         if (pipeline is not null)
         {
@@ -838,6 +841,7 @@ public sealed class MainWindow : Window
             {
                 await pipeline.DisposeAsync();
                 pipeline = null;
+                demoActive = false;
                 pipelineCleanupFailed = false;
             }
             catch (Exception ex)
@@ -847,7 +851,8 @@ public sealed class MainWindow : Window
                 throw new InvalidOperationException("Previous pipeline failed to clean up.", ex);
             }
         }
-        pipeline = new(audio, asr, translator, settings, store);
+        demoActive = demo;
+        pipeline = new(audio, asr, translator, settings, store) { ClearStoreOnStart = clearOnReady };
         await StartPipelineInstanceAsync(pipeline);
     }
 
@@ -899,9 +904,12 @@ public sealed class MainWindow : Window
             if (ReferenceEquals(previous, pipeline))
             {
                 pipeline = null;
+                demoActive = false;
                 pipelineCleanupFailed = false;
             }
             SetStatus("准备就绪 · 点击开始采集系统音频", PipelineState.Stopped);
+            if (reason == StopReason.UserStop && previous.TailIncomplete)
+                Notify("已停止，尾部识别或翻译未完成，请检查最后几句。");
         }
         catch (Exception ex)
         {
@@ -911,7 +919,7 @@ public sealed class MainWindow : Window
         }
     }
 
-    async Task StartConfiguredPipelineAsync()
+    async Task StartConfiguredPipelineAsync(bool clearOnReady = false)
     {
         if (pipelineCleanupFailed && pipeline is not null)
         {
@@ -920,6 +928,7 @@ public sealed class MainWindow : Window
             {
                 await pipeline.DisposeAsync();
                 pipeline = null;
+                demoActive = false;
                 pipelineCleanupFailed = false;
             }
             catch (Exception ex)
@@ -930,38 +939,49 @@ public sealed class MainWindow : Window
         }
 
         if (TestPipelineFactory is { } factory)
-            await StartPipelineInstanceAsync(factory(settings, store));
+        {
+            var next = factory(settings, store);
+            next.ClearStoreOnStart = clearOnReady;
+            demoActive = false;
+            await StartPipelineInstanceAsync(next);
+        }
         else
-            await StartPipelineAsync(new WasapiAudioSource(settings.AudioDeviceId), ProviderCatalog.CreateAsr(settings.Asr), ProviderCatalog.CreateTranslator(settings));
+            await StartPipelineAsync(new WasapiAudioSource(settings.AudioDeviceId), ProviderCatalog.CreateAsr(settings.Asr), ProviderCatalog.CreateTranslator(settings), clearOnReady);
     }
 
     internal Task ApplyLanguageAsync(string sourceId, string targetId) => RunActionAsync(async () =>
     {
-        var wasRunning = pipeline is not null && !pipeline.Completion.IsCompleted;
-        SetStatus("正在切换语言并释放旧会话…", PipelineState.Connecting);
-        await StopCaptureCoreAsync(StopReason.Reconfigure);
-        settings = LanguageSettings.Select(settings, sourceId, targetId);
-        store.BeginSession();
-        RefreshLanguages();
-        Render();
-        if (!await SaveSettingsAsync())
-            return;
-        if (ProviderLanguages.ValidateSettings(settings) is { } invalid)
+        var candidate = LanguageSettings.Select(settings, sourceId, targetId);
+        if (ProviderLanguages.ValidateSettings(candidate, credentials: !demoActive) is { } invalid)
         {
-            SetStatus(invalid, PipelineState.Error);
+            RefreshLanguages();
+            Notify(invalid);
             return;
         }
-        if (wasRunning)
-            await StartConfiguredPipelineAsync();
+        var resumeLive = !demoActive && pipeline is not null && !pipeline.Completion.IsCompleted;
+        if (!await SaveSettingsAsync(candidate))
+        {
+            RefreshLanguages();
+            return;
+        }
+        await StopCaptureCoreAsync(StopReason.Reconfigure);
+        settings = candidate;
+        RefreshLanguages();
+        if (resumeLive)
+            await StartConfiguredPipelineAsync(clearOnReady: true);
         else
-            SetStatus(LanguageRegistry.Same(settings.SourceLanguage, settings.TargetLanguage) ? "同语言直通 · 无需翻译服务调用" : "语言已更新 · 点击开始");
+        {
+            store.BeginSession();
+            Render();
+            Notify(LanguageRegistry.Same(settings.SourceLanguage, settings.TargetLanguage) ? "同语言直通 · 无需翻译服务调用" : "语言已更新 · 点击开始");
+        }
     });
 
     internal Task SwapLanguagesAsync()
     {
         if (settings.SourceLanguage == "auto")
         {
-            SetStatus("自动检测不能作为目标语言，请先明确选择源语言。", PipelineState.Error);
+            Notify("自动检测不能作为目标语言，请先明确选择源语言。");
             return Task.CompletedTask;
         }
         return ApplyLanguageAsync(settings.TargetLanguage, settings.SourceLanguage);
@@ -984,6 +1004,7 @@ public sealed class MainWindow : Window
 
     void ApplyTheme()
     {
+        Topmost = settings.Topmost;
         DesktopTheme.Apply(this, settings.Theme, settings.BackgroundOpacity);
         source.SetResourceReference(Control.ForegroundProperty, "Muted");
         target.SetResourceReference(Control.ForegroundProperty, "Ink");
@@ -1020,7 +1041,9 @@ public sealed class MainWindow : Window
         MenuItem demo = new() { Header = UiText.MenuDemo };
         demo.Click += async (_, _) => await StartDemoAsync();
         menu.Items.Add(demo);
-        MenuItem clickThrough = new() { Header = UiText.MenuClickThrough, IsCheckable = true, IsChecked = isClickThrough };
+        MenuItem clickThrough = new() { Header = UiText.MenuClickThrough, IsCheckable = true, IsChecked = isClickThrough,
+            IsEnabled = hotkeyRegistered || isClickThrough, ToolTip = hotkeyRegistered ? null : UiText.TipHotkeyRegisterFailed };
+        ToolTipService.SetShowOnDisabled(clickThrough, true);
         clickThrough.Click += (_, _) => ToggleClickThrough();
         menu.Items.Add(clickThrough);
 
@@ -1049,7 +1072,7 @@ public sealed class MainWindow : Window
             paragraphs.Clear();
             source.Text = "";
             target.Text = "";
-            SetStatus("字幕记录已清空", currentPipelineState);
+            Notify("字幕记录已清空");
         };
         menu.Items.Add(clear);
 
@@ -1065,7 +1088,7 @@ public sealed class MainWindow : Window
     public Task StartDemoAsync() => RunActionAsync(async () =>
     {
         await StopCaptureCoreAsync(StopReason.Reconfigure);
-        await StartPipelineAsync(new DemoAudioSource(), new DemoAsrProvider(), new DemoTranslationProvider());
+        await StartPipelineAsync(new DemoAudioSource(), new DemoAsrProvider(), new DemoTranslationProvider(), demo: true);
         SetStatus("本地演示 · 合成字幕，无音频采集或网络请求", PipelineState.Listening);
     });
 
@@ -1290,15 +1313,18 @@ public sealed class MainWindow : Window
         bottom.Visibility = Visibility.Collapsed;
     }
 
-    void SetStatus(string message, PipelineState? state = null, long dropped = 0)
+    void Notify(string message)
     {
+        operationNotice = message;
+        UpdateStatusDisplay();
+    }
+
+    string? operationNotice;
+    void SetStatus(string message, PipelineState state, long dropped = 0)
+    {
+        operationNotice = null;
         statusMessage = message;
-        if (state.HasValue)
-            currentPipelineState = state.Value;
-        else if (pipeline is null || pipeline.Completion.IsCompleted)
-            currentPipelineState = PipelineState.Stopped;
-        else
-            currentPipelineState = PipelineState.Listening;
+        currentPipelineState = state;
 
         lastDroppedChunks = dropped;
         UpdateStatusDisplay();
@@ -1309,7 +1335,7 @@ public sealed class MainWindow : Window
         var hasTranslationError = paragraphs.Any(p => p.HasError && (store.CurrentSession == 0 || p.SessionId == store.CurrentSession));
         var effectiveState = currentPipelineState;
 
-        var tip = statusMessage;
+        var tip = operationNotice is null ? statusMessage : statusMessage + " · " + operationNotice;
         if (lastDroppedChunks > 0)
             tip += $" · 已丢弃 {lastDroppedChunks} 个过期音频块";
 
@@ -1363,17 +1389,21 @@ public sealed class MainWindow : Window
                     statusDot.Background = new SolidColorBrush(Color.FromRgb(244, 67, 54)); // Red #F44336
                     statusText.Text = UiText.StatusError;
                     statusText.Foreground = new SolidColorBrush(Color.FromRgb(244, 67, 54));
-                    start.Content = UiText.Retry;
+                    start.Content = pipeline is not null && !pipeline.Completion.IsCompleted ? UiText.Stop : UiText.Retry;
                     break;
                 case PipelineState.Stopped:
                 default:
-                    statusDot.Background = new SolidColorBrush(Color.FromRgb(158, 158, 158)); // Gray #9E9E9E
+                    statusDot.Background = new SolidColorBrush(Color.FromRgb(158, 158, 158));
                     statusText.Text = UiText.StatusIdle;
                     statusText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                     start.Content = UiText.Start;
                     break;
             }
         }
+        if (hotkeyRegistrationFailed)
+            tip += " · " + UiText.TipHotkeyRegisterFailed;
+        noticeIcon.Text = hotkeyRegistrationFailed ? "⚠" : "ⓘ";
+        noticeIcon.Visibility = hotkeyRegistrationFailed || operationNotice is not null ? Visibility.Visible : Visibility.Collapsed;
         statusBadge.ToolTip = tip;
     }
 
@@ -1389,7 +1419,7 @@ public sealed class MainWindow : Window
         {
             await actionGate.WaitAsync();
             await StopCaptureCoreAsync(StopReason.Shutdown);
-            if (persistSettings)
+            if (persistSettings && initialized && settingsStore.Warning is null)
             {
                 settings = settings with
                 {
@@ -1403,9 +1433,21 @@ public sealed class MainWindow : Window
         finally
         {
             actionGate.Release();
-            if (PresentationSource.FromVisual(this) is HwndSource src)
+            if (hotkeyRegistered && PresentationSource.FromVisual(this) is HwndSource src)
             {
-                try { UnregisterHotKey(src.Handle, HOTKEY_ID_CLICKTHROUGH); } catch { }
+                try
+                {
+                    if (!UnregisterHotKey(src.Handle, HOTKEY_ID_CLICKTHROUGH))
+                    {
+                        int err = Marshal.GetLastWin32Error();
+                        CaptionDiagnostics.Record("ui", "hotkey-unregister-failed", detail: $"Win32Error={err}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CaptionDiagnostics.Record("ui", "hotkey-unregister-failed", detail: ex.Message);
+                }
+                hotkeyRegistered = false;
             }
             allowClose = true;
             if (!Dispatcher.HasShutdownStarted)
@@ -1432,7 +1474,7 @@ public sealed class MainWindow : Window
             var p = history.SelectedItem as SubtitleParagraph ?? SubtitleProjection.Compact(store.Snapshot(), store.CurrentSession);
             Clipboard.SetText(p.Source + Environment.NewLine + p.Translation);
         }
-        catch { SetStatus("无法写入剪贴板，请重试", PipelineState.Error); }
+        catch { Notify("无法写入剪贴板，请重试"); }
     }
 
     bool isClickThrough;
@@ -1441,21 +1483,30 @@ public sealed class MainWindow : Window
 
     public void SetClickThrough(bool enable)
     {
-        isClickThrough = enable;
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero)
+        if (enable && !hotkeyRegistered)
         {
-            var style = GetWindowLongEx(hwnd, GWL_EXSTYLE);
-            long styleLong = style.ToInt64();
-            if (enable)
-                styleLong |= WS_EX_TRANSPARENT;
-            else
-                styleLong &= ~WS_EX_TRANSPARENT;
-            SetWindowLongEx(hwnd, GWL_EXSTYLE, new IntPtr(styleLong));
+            Notify(UiText.TipHotkeyRegisterFailed);
+            return;
         }
-
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var style = GetWindowLongEx(hwnd, GWL_EXSTYLE).ToInt64();
+        if (style == 0 && Marshal.GetLastWin32Error() != 0)
+        {
+            Notify(UiText.ClickThroughFailed);
+            return;
+        }
+        var requested = enable ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT;
+        var previous = SetWindowLongEx(hwnd, GWL_EXSTYLE, new IntPtr(requested));
+        if (previous == IntPtr.Zero && Marshal.GetLastWin32Error() != 0)
+        {
+            RebuildContextMenu();
+            Notify(UiText.ClickThroughFailed);
+            return;
+        }
+        isClickThrough = enable;
         RebuildContextMenu();
-        SetStatus(isClickThrough ? UiText.ClickThroughEnabled : UiText.ClickThroughDisabled, currentPipelineState);
+        Notify(enable ? UiText.ClickThroughEnabled : UiText.ClickThroughDisabled);
     }
 
     void ExportSubtitles(string format)
@@ -1465,7 +1516,7 @@ public sealed class MainWindow : Window
             var rows = store.Snapshot();
             if (rows.Count == 0)
             {
-                SetStatus(UiText.ExportNoSubtitles, PipelineState.Stopped);
+                Notify(UiText.ExportNoSubtitles);
                 return;
             }
 
@@ -1494,25 +1545,27 @@ public sealed class MainWindow : Window
                 };
 
                 File.WriteAllText(sfd.FileName, content, System.Text.Encoding.UTF8);
-                SetStatus(string.Format(UiText.ExportSuccess, Path.GetFileName(sfd.FileName)), currentPipelineState);
+                Notify(string.Format(UiText.ExportSuccess, Path.GetFileName(sfd.FileName)));
             }
         }
         catch (Exception ex)
         {
-            SetStatus("导出字幕失败: " + ex.Message, PipelineState.Error);
+            Notify("导出字幕失败: " + ex.Message);
         }
     }
 
+    internal bool TestHotkeyConflict { get; init; }
+    internal void TestExportEmpty() => ExportSubtitles("srt");
     internal bool TestClickThrough => isClickThrough;
     internal void TestSetClickThrough(bool enable) => SetClickThrough(enable);
 
     internal AppSettings TestSettings => settings;
-    internal void TestConfigure(AppSettings value) { settings = LanguageSettings.Upgrade(value) with { Topmost = true }; ApplyTheme(); RefreshLanguages(); Render(); }
-    internal Task TestStartAsync() => RunActionAsync(StartConfiguredPipelineAsync);
+    internal void TestConfigure(AppSettings value) { settings = LanguageSettings.Upgrade(value); ApplyTheme(); RefreshLanguages(); Render(); }
+    internal Task TestStartAsync() => RunActionAsync(() => StartConfiguredPipelineAsync());
     internal Task TestStopCaptureAsync(StopReason reason = StopReason.UserStop) => RunActionAsync(() => StopCaptureCoreAsync(reason));
     internal Task TestToggleCaptureAsync() => ToggleCaptureAsync();
     internal bool TestPipelineCleanupFailed => pipelineCleanupFailed;
-    internal string TestStatus => statusMessage;
+    internal string TestStatus => operationNotice ?? statusMessage;
     internal bool TestRunning => pipeline is not null && !pipeline.Completion.IsCompleted;
     internal LanguagePicker TestSourcePicker => sourceLanguage;
     internal LanguagePicker TestTargetPicker => targetLanguage;
@@ -1643,7 +1696,30 @@ public sealed class MainWindow : Window
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             source.AddHook(WndProc);
-            try { RegisterHotKey(source.Handle, HOTKEY_ID_CLICKTHROUGH, MOD_CONTROL | MOD_ALT, VK_T); } catch { }
+            try
+            {
+                if (!TestHotkeyConflict && RegisterHotKey(source.Handle, HOTKEY_ID_CLICKTHROUGH, MOD_CONTROL | MOD_ALT, VK_T))
+                {
+                    hotkeyRegistered = true;
+                    hotkeyRegistrationFailed = false;
+                    RebuildContextMenu();
+                }
+                else
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    hotkeyRegistered = false;
+                    hotkeyRegistrationFailed = true;
+                    CaptionDiagnostics.Record("ui", "hotkey-register-failed", detail: $"Ctrl+Alt+T Win32Error={err}");
+                    UpdateStatusDisplay();
+                }
+            }
+            catch (Exception ex)
+            {
+                hotkeyRegistered = false;
+                hotkeyRegistrationFailed = true;
+                CaptionDiagnostics.Record("ui", "hotkey-register-failed", detail: $"Ctrl+Alt+T Exception={ex.Message}");
+                UpdateStatusDisplay();
+            }
         }
     }
 
