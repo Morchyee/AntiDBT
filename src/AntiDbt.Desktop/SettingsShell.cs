@@ -44,6 +44,7 @@ public sealed partial class SettingsWindow
         navigation.SelectionChanged += (_, _) =>
         {
             if (navigation.SelectedItem?.TargetPageTag is not string key || !pageScrollers.TryGetValue(key, out var selected)) return;
+            if (ActualWidth < 700) navigation.IsPaneOpen = false;
             requestedPage = key;
             scroller = selected;
             scroller.ScrollToTop();
@@ -64,7 +65,7 @@ public sealed partial class SettingsWindow
         error.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         error.Text = Text("修改在保存后应用", "Changes apply when saved", "変更は保存後に適用されます");
         error.Margin = new Thickness(0, 0, 12, 0);
-        footerGrid.Children.Add(error);
+        footerGrid.Children.Add(new ScrollViewer { Content = error, MaxHeight = 60, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
         var cancel = new Ui.Button { Content = UiText.BtnCancel, IsCancel = true, MinWidth = 76, Margin = new Thickness(0, 0, 8, 0) };
         cancel.Click += (_, _) => Close(); actions.Children.Add(cancel);
@@ -75,10 +76,13 @@ public sealed partial class SettingsWindow
         Grid.SetRow(footer, 2); root.Children.Add(footer);
         Content = root;
         Loaded += (_, _) => NavigatePage(requestedPage);
+        bool? wide = null;
         SizeChanged += (_, _) =>
         {
             bool expanded = ActualWidth >= 700;
-            if (navigation.IsPaneOpen != expanded) navigation.IsPaneOpen = expanded;
+            if (wide == expanded) return;
+            wide = expanded;
+            navigation.IsPaneOpen = expanded;
         };
     }
 
@@ -87,7 +91,7 @@ public sealed partial class SettingsWindow
         var content = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         pages.Add(key, content);
         var page = new StackPanel { Margin = new Thickness(24, 14, 24, 12), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Stretch };
-        page.Children.Add(new TextBlock { Text = GetNavDisplayName(key), FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
+        page.Children.Add(new TextBlock { Text = GetNavDisplayName(key), TextWrapping = TextWrapping.Wrap, FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
         var detail = new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 0, 0, 20) };
         detail.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush"); page.Children.Add(detail);
         page.Children.Add(content);
@@ -122,12 +126,8 @@ public sealed partial class SettingsWindow
 
     static void AddLanguagePair(Panel parent, FrameworkElement source, FrameworkElement target)
     {
-        var pair = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-        pair.ColumnDefinitions.Add(new ColumnDefinition()); pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) }); pair.ColumnDefinitions.Add(new ColumnDefinition());
-        var left = new StackPanel(); var right = new StackPanel();
-        left.Children.Add(new TextBlock { Text = Text("源语言", "Source language", "元の言語"), Margin = new Thickness(0, 0, 0, 8) }); left.Children.Add(source);
-        right.Children.Add(new TextBlock { Text = Text("目标语言", "Target language", "翻訳先の言語"), Margin = new Thickness(0, 0, 0, 8) }); right.Children.Add(target);
-        Grid.SetColumn(right, 2); pair.Children.Add(left); pair.Children.Add(right); parent.Children.Add(pair);
+        Field(parent, Text("源语言", "Source language", "元の言語"), source);
+        Field(parent, Text("目标语言", "Target language", "翻訳先の言語"), target);
     }
 
     internal Ui.NavigationView TestNavigation => navigation;
@@ -155,26 +155,18 @@ internal sealed class SettingsFieldRow : Border
     {
         Padding = new Thickness(14, 10, 14, 10); Margin = new Thickness(0, 0, 0, 4); CornerRadius = new CornerRadius(5);
         SetResourceReference(BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
-        var grid = new Grid();
-        var labelColumn = new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
-        var controlColumn = new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) };
-        grid.ColumnDefinitions.Add(labelColumn); grid.ColumnDefinitions.Add(controlColumn);
-        grid.RowDefinitions.Add(new RowDefinition()); grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var title = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0), FontSize = 13 };
+        var panel = new StackPanel();
+        var title = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6), FontSize = 13 };
         AutomationProperties.SetLabeledBy(editor, title);
-        editor.VerticalAlignment = VerticalAlignment.Center; editor.Margin = new Thickness(0);
-        editor.MaxWidth = 340;
-        if (editor is Ui.ToggleSwitch toggle) { toggle.OnContent = null; toggle.OffContent = null; editor.HorizontalAlignment = HorizontalAlignment.Right; }
-        else editor.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Grid.SetColumn(editor, 1); grid.Children.Add(title); grid.Children.Add(editor); Child = grid;
-        SizeChanged += (_, _) =>
+        editor.Margin = new Thickness(0);
+        editor.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (editor is Ui.ToggleSwitch toggle)
         {
-            bool narrow = ActualWidth < 370;
-            var labelWidth = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-            labelColumn.Width = labelWidth;
-            Grid.SetColumn(title, narrow ? 1 : 0);
-            Grid.SetRow(editor, narrow ? 1 : 0);
-            title.Margin = narrow ? new Thickness(0, 0, 0, 8) : new Thickness(0, 0, 16, 0);
-        };
+            toggle.OnContent = toggle.OffContent = null;
+            toggle.HorizontalAlignment = HorizontalAlignment.Left;
+        }
+        panel.Children.Add(title);
+        panel.Children.Add(editor);
+        Child = panel;
     }
 }

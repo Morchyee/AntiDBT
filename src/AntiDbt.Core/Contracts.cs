@@ -103,6 +103,7 @@ public sealed record TranslationConfiguration
 }
 public sealed record AppSettings
 {
+    public string ClickThroughKey { get; init; } = "T";
     // Empty is the legacy sentinel; LanguageSettings.Upgrade derives it from Asr.Language.
     public string SourceLanguage { get; init; } = "";
     public string UiLanguage { get; init; } = "zh-Hans";

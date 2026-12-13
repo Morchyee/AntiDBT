@@ -58,12 +58,12 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         SourceInitialized += (_, _) => ApplyMonitorBounds(true);
         LocationChanged += (_, _) => { if (IsLoaded && !closed) ApplyMonitorBounds(false); };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!closed) ApplyMonitorBounds(false, true); }));
-        Deactivated += (_, _) => { asr?.HideSecrets(); mt?.HideSecrets(); };
+        Deactivated += (_, _) => { asr?.HideSecrets(); mt?.HideSecrets(); backupEditor?.HideSecrets(); };
         Closing += (_, e) => { if (committing && !forceClose) e.Cancel = true; };
         Closed += (_, _) =>
         {
             closed = true; lifetime.Cancel();
-            asr?.DisposeDraft(); mt?.DisposeDraft(); asrProfiles.Clear(); mtProfiles.Clear();
+            asr?.DisposeDraft(); mt?.DisposeDraft(); backupEditor?.DisposeDraft(); asrProfiles.Clear(); mtProfiles.Clear();
         };
         InitializeShell();
         asr = new ProviderEditor(this, true, settings.Asr.Provider); mt = new ProviderEditor(this, false, settings.Translation.Provider);
@@ -76,6 +76,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         var windowOptions = Card(pages["常规"], Text("字幕窗口", "Caption window", "字幕ウィンドウ"));
         Field(windowOptions, UiText.CheckboxShowSource, source);
         Field(windowOptions, UiText.CheckboxTopmost, topmost);
+        AddShortcut(windowOptions);
         var check = new Button { Content = UiText.BtnCheckConfig, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 8), Icon = new Ui.SymbolIcon(Ui.SymbolRegular.CheckmarkCircle24) }; pages["常规"].Children.Add(check);
         check.Click += (_, _) => { try { var value = BuildResult(); error.Text = ProviderLanguages.ValidateSettings(value) is null ? UiText.ConfigValidMsg : Text("请检查服务、语言和必填字段。", "Check providers, languages and required fields.", "サービス、言語、必須項目を確認してください。"); } catch (ArgumentException e) { error.Text = e.Message; } };
         var backupCard = Advanced(pages["翻译服务"], UiText.CardBackupTranslation);
@@ -84,6 +85,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         Field(backupCard, UiText.CheckboxFallbackConsent, consent);
         backup.ItemsSource = ProviderDescriptors.Translation.Select(d => new { d.Id, DisplayName = ProviderName(d) }); backup.SelectedValue = settings.FallbackTranslationProviderId;
         Field(backupCard, UiText.FieldBackupProvider, backup);
+        AddBackupEditor(backupCard);
         Note(backupCard, UiText.NoteBackupFallback);
         var audio = Card(pages["音频"], UiText.CardSystemAudio); devices.DisplayMemberPath = "Name"; devices.SelectedValuePath = "Id";
         devices.Items.Add(new AudioDevice("", UiText.AudioDefaultDevice, true));
@@ -135,7 +137,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
     static StackPanel Advanced(Panel parent, string title)
     {
         var content = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        parent.Children.Add(new Expander { Header = title, IsExpanded = false, Content = content, Margin = new Thickness(0, 6, 0, 6) });
+        parent.Children.Add(new Expander { Header = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, IsExpanded = false, Content = content, Margin = new Thickness(0, 6, 0, 6) });
         return content;
     }
     static string Text(string zh, string en, string ja) => UiText.CurrentLanguage switch { "en" => en, "ja" => ja, _ => zh };
@@ -231,13 +233,13 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
     }
     AppSettings BuildResult()
     {
-        asr.Snapshot(); mt.Snapshot();
+        backupEditor?.Snapshot(); asr.Snapshot(); mt.Snapshot();
         ValidateEndpoint(asr.Id, asrProfiles[asr.Id].Endpoint, asrProfiles[asr.Id].Options);
         ValidateEndpoint(mt.Id, mtProfiles[mt.Id].Endpoint, mtProfiles[mt.Id].Options);
         if (!int.TryParse(debounce.Text, out var delay) || delay < 0 || delay > 2000 || !int.TryParse(timeout.Text, out var seconds) || seconds < 1 || seconds > 120 || !int.TryParse(context.Text, out var count) || count < 0 || count > 12) throw new ArgumentException(Text("请填写有效的合并间隔、超时和上下文句数。", "Enter valid debounce, timeout and context values.", "有効な間隔、タイムアウト、文脈文数を入力してください。"));
         var translation = mtProfiles[mt.Id] with { DebounceMilliseconds = delay, TimeoutSeconds = seconds, ContextSentences = count }; mtProfiles[mt.Id] = translation;
         var selectedUiLang = (uiLanguage.SelectedValue as string) ?? "zh-Hans";
-        var value = original with { UiLanguage = selectedUiLang, Asr = asrProfiles[asr.Id], Translation = translation, AsrProfiles = new(asrProfiles), TranslationProfiles = new(mtProfiles), SourceLanguage = sourceId, TargetLanguage = targetId, Theme = theme.SelectedItem as string ?? "System", FallbackEnabled = fallback.IsChecked == true, FallbackCostConsent = consent.IsChecked == true, FallbackTranslationProviderId = backup.SelectedValue as string ?? "", FontSize = font.SelectedItem as string ?? "medium", ShowSource = source.IsChecked == true, Topmost = topmost.IsChecked == true, AudioDeviceId = devices.SelectedValue as string ?? "", BackgroundOpacity = opacity.Value / 100.0 };
+        var value = original with { ClickThroughKey = shortcut.SelectedValue as string ?? "T", UiLanguage = selectedUiLang, Asr = asrProfiles[asr.Id], Translation = translation, AsrProfiles = new(asrProfiles), TranslationProfiles = new(mtProfiles), SourceLanguage = sourceId, TargetLanguage = targetId, Theme = theme.SelectedItem as string ?? "System", FallbackEnabled = fallback.IsChecked == true, FallbackCostConsent = consent.IsChecked == true, FallbackTranslationProviderId = backup.SelectedValue as string ?? "", FontSize = font.SelectedItem as string ?? "medium", ShowSource = source.IsChecked == true, Topmost = topmost.IsChecked == true, AudioDeviceId = devices.SelectedValue as string ?? "", BackgroundOpacity = opacity.Value / 100.0 };
         return LanguageRegistry.Find(sourceId) is not null && LanguageRegistry.Find(targetId) is not null ? LanguageSettings.Select(value, sourceId, targetId) : value;
     }
     internal void TestSave()
@@ -251,6 +253,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         try
         {
             var value = BuildResult();
+            if (!await ValidateGuideAsync(value)) return;
             if (saveSettings is not null) await saveSettings(value);
             if (closed) return;
             Result = value; Saved = true; Close();
@@ -294,7 +297,7 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
         if (uri.Scheme != expectedScheme || uri.IsLoopback)
             throw new ArgumentException(Text($"接口地址须使用 {expectedScheme}:// 且不能为本机回环地址；仅兼容服务可明确允许本机 HTTP。", $"Endpoint requires {expectedScheme}:// and must not be loopback; only compatible services can explicitly allow local HTTP.", $"エンドポイントには {expectedScheme}:// が必要です。ローカル HTTP は互換サービスで明示的に許可してください。"));
     }
-    static void Heading(Panel p, string text) => p.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+    static void Heading(Panel p, string text) => p.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
     static void Field(Panel p, string label, FrameworkElement control) => p.Children.Add(new SettingsFieldRow(label, control));
     static void Note(Panel p, string text)
     {
@@ -333,9 +336,10 @@ public sealed partial class SettingsWindow : Ui.FluentWindow
             this.owner = owner; isAsr = asr;
             selector.ItemsSource = (asr ? ProviderDescriptors.Asr : ProviderDescriptors.Translation).Select(d => new { d.Id, DisplayName = ProviderName(d) });
             Field(Panel, Text("服务", "Service", "サービス"), selector); Panel.Children.Add(fields);
-            selector.SelectionChanged += (_, _) => { if (owner.closed || selector.SelectedValue is not string selected) return; Snapshot(); CancelRequests(); HideSecrets(); current = selected; Render(); if (owner.asr is not null && owner.mt is not null) owner.SyncLanguages(); };
+            selector.SelectionChanged += (_, _) => { if (owner.closed || selector.SelectedValue is not string selected) return; Snapshot(); CancelRequests(); HideSecrets(); if (ReferenceEquals(this, owner.mt)) owner.CloseBackup(); current = selected; Render(); if (owner.asr is not null && owner.mt is not null) owner.SyncLanguages(); };
             selector.SelectedValue = id;
         }
+        internal void LockProvider() => selector.IsEnabled = false;
         public void Select(string id) => selector.SelectedValue = id;
         public void Snapshot()
         {

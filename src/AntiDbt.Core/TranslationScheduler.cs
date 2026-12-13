@@ -70,6 +70,7 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
         public readonly string? LookaheadSegmentId;
         public readonly long? LookaheadSourceVersion;
         public readonly CancellationTokenSource Cancellation = new();
+        public bool Backfill;
         public CancellationTokenSource? Attempt;
         public readonly TranslationDisplayGroupSnapshot? DisplayGroupTicket;
         public readonly string[] Context;
@@ -97,7 +98,8 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
             RevisionTicket = revisionTicket;
         }
     }
-    readonly SubtitleStore store; readonly ITranslationProvider provider; readonly TranslationConfiguration settings; readonly string target;
+    readonly SubtitleStore store; readonly ITranslationProvider provider; readonly TranslationConfiguration configured;
+    volatile TranslationConfiguration settings; readonly string target;
     readonly TerminologyService terminology;
     readonly SessionMemory memory;
     readonly TranslationMetrics metrics = new();
@@ -644,6 +646,7 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
     {
         this.store = store;
         this.provider = provider;
+        configured = settings;
         supportsContext = provider.SupportsContext ?? TranslationSchedulingPolicy.AcceptsContext(settings.Provider);
         this.settings = settings = TranslationSchedulingPolicy.Resolve(settings, supportsContext);
         this.target = target;
@@ -703,6 +706,7 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
             {
                 if (current.Latest.SourceVersion >= segment.SourceVersion) return;
                 bool preempt = segment.IsFinal && (!current.Latest.IsFinal || !IsSourceIdentityEqual(segment, current.Latest));
+                current.Backfill = false;
                 current.Latest = segment;
                 if (preempt) current.Attempt?.Cancel();
                 return;
@@ -735,6 +739,46 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
             _ = task.ContinueWith(done => { lock (sync) tasks.Remove(done); }, TaskScheduler.Default);
         }
     }
+    public void SetMode(TranslationMode mode) =>
+        settings = TranslationSchedulingPolicy.Resolve(configured with { Mode = mode }, supportsContext);
+
+    // Keep at most one manual job queued. Never evict live work to repair history.
+    public async Task<int> BackfillAsync(IReadOnlyList<CaptionSegment> rows, CancellationToken token)
+    {
+        int completed = 0;
+        var epoch = PipelineEpoch;
+        foreach (var row in rows)
+        {
+            token.ThrowIfCancellationRequested();
+            if (IsRateLimited(out _) || HasTerminalError(out _) || epoch != PipelineEpoch) break;
+            if (string.IsNullOrWhiteSpace(row.SourceText) || row.TranslationText.Length != 0) continue;
+            Task task;
+            Job job;
+            lock (sync)
+            {
+                if (disposed || jobs.Count >= 128 || epoch != PipelineEpoch) break;
+                var key = (row.SessionId, row.SegmentId, JobKind.Regular);
+                if (jobs.ContainsKey(key) || store.Find(row.SessionId, row.SegmentId) is not { } live ||
+                    live.SourceVersion != row.SourceVersion || live.TranslationText.Length != 0) continue;
+                job = new Job(live) { Backfill = true };
+                jobs.Add(key, job);
+                task = ProcessAsync(job);
+                tasks.Add(task);
+            }
+            using var registration = token.Register(() =>
+            {
+                lock (sync)
+                    if (job.Backfill && jobs.GetValueOrDefault((row.SessionId, row.SegmentId, JobKind.Regular)) == job)
+                        job.Cancellation.Cancel();
+            });
+            try { await task.ConfigureAwait(false); }
+            finally { lock (sync) tasks.Remove(task); }
+            if (store.Find(row.SessionId, row.SegmentId) is { } updated &&
+                updated.SourceVersion == row.SourceVersion && updated.TranslationText.Length > 0) completed++;
+        }
+        return completed;
+    }
+
     async Task ProcessAsync(Job job)
     {
         await Task.Yield();
@@ -744,6 +788,7 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
         {
             while (true)
             {
+                var settings = this.settings;
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
                 lock (sync)
                 {
@@ -932,7 +977,9 @@ public sealed partial class TranslationScheduler : IAsyncDisposable
                             attempt.Token.ThrowIfCancellationRequested();
                         }
                         attempt.Token.ThrowIfCancellationRequested();
-                        if (!store.ApplyTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, text))
+                        if (job.Backfill)
+                            store.ApplyBackfill(segment, text);
+                        else if (!store.ApplyTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, text))
                             store.ApplyProvisionalTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, text);
                         else if (settings.EnableSessionMemory && segment.IsFinal)
                         {

@@ -17,7 +17,7 @@ using System.Windows.Interop;
 
 namespace AntiDbt.Desktop;
 
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     readonly SettingsStore settingsStore = new(Path.Combine(AppContext.BaseDirectory, "data"));
     readonly bool persistSettings;
@@ -482,6 +482,7 @@ public sealed class MainWindow : Window
         try
         {
             IsEnabled = false;
+            bool firstRun = persistSettings && !File.Exists(Path.Combine(AppContext.BaseDirectory, "data", "settings.json"));
             var loaded = persistSettings ? await settingsStore.LoadAsync() : new AppSettings();
             settings = LanguageSettings.Upgrade(string.IsNullOrEmpty(loaded.Asr.Provider) ? ProviderCatalog.DefaultSettings() : loaded);
             store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
@@ -496,6 +497,9 @@ public sealed class MainWindow : Window
                 Notify("设置无法读取或解密，已保护原文件。可在设置中备份后重新保存。");
             Render();
             initialized = true;
+            if (settings.ClickThroughKey != "T") RegisterShortcut();
+            if (firstRun && settingsStore.Warning is null && !closing)
+                _ = Dispatcher.InvokeAsync(ShowWelcome);
         }
         catch { Notify("设置读取失败，已暂停自动保存，请检查配置文件。"); }
         finally { IsEnabled = !closing; }
@@ -564,6 +568,8 @@ public sealed class MainWindow : Window
         SettingsWindow? window = null;
         window = new SettingsWindow(openingSettings, ApplyLiveOpacity,
             value => SaveSettingsFromWindowAsync(window!, openingSettings, value));
+        window.CheckShortcut = ShortcutAvailable;
+        window.RefreshShortcut();
         settingsWindow = window;
         window.Closed += (_, _) =>
         {
@@ -620,6 +626,7 @@ public sealed class MainWindow : Window
         if (recover && MessageBox.Show(origin!, "原设置无法读取或解密。是否备份原文件为 settings.json.*.bak 并保存当前设置？",
             "恢复设置", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             throw new OperationCanceledException();
+        if (pipelineChanged) batchStop?.Cancel();
         if (pipelineChanged && wasRunning)
             await StopCaptureCoreAsync(StopReason.Reconfigure);
         if (closing || (origin is not null && !ReferenceEquals(settingsWindow, origin)))
@@ -636,7 +643,9 @@ public sealed class MainWindow : Window
             if (!await SaveSettingsAsync(newSettings, recover))
                 throw new IOException();
             persisted = true;
+            bool shortcutChanged = settings.ClickThroughKey != newSettings.ClickThroughKey;
             settings = newSettings;
+            if (shortcutChanged || !hotkeyRegistered) RegisterShortcut();
             if (closing)
                 throw new OperationCanceledException();
             store.MaxHistory = settings.MaxHistory > 0 ? settings.MaxHistory : 2000;
@@ -705,8 +714,11 @@ public sealed class MainWindow : Window
             translationProfiles[translation.Provider] = translation;
         }
 
+        translation = translation with { Mode = latest.Translation.Mode };
+        if (translationProfiles is not null) translationProfiles[translation.Provider] = translation;
         var merged = latest with
         {
+            ClickThroughKey = draft.ClickThroughKey != opening.ClickThroughKey ? draft.ClickThroughKey : latest.ClickThroughKey,
             UiLanguage = draft.UiLanguage != opening.UiLanguage ? draft.UiLanguage : latest.UiLanguage,
             Theme = draft.Theme != opening.Theme ? draft.Theme : latest.Theme,
             FallbackTranslationProviderId = draft.FallbackTranslationProviderId != opening.FallbackTranslationProviderId ? draft.FallbackTranslationProviderId : latest.FallbackTranslationProviderId,
@@ -852,6 +864,7 @@ public sealed class MainWindow : Window
                 throw new InvalidOperationException("Previous pipeline failed to clean up.", ex);
             }
         }
+        batchStop?.Cancel();
         demoActive = demo;
         pipeline = new(audio, asr, translator, settings, store) { ClearStoreOnStart = clearOnReady };
         await StartPipelineInstanceAsync(pipeline);
@@ -881,11 +894,13 @@ public sealed class MainWindow : Window
         };
         Interlocked.Exchange(ref lastAudibleTicks, 0);
         await current.StartAsync();
+        if (demoActive) demoSessions.Add(current.UserSessionId);
     }
 
     async Task StopCaptureCoreAsync(StopReason reason = StopReason.UserStop)
     {
         Interlocked.Exchange(ref lastAudibleTicks, 0);
+        batchStop?.Cancel();
         if (pipeline is null)
             return;
         var previous = pipeline;
@@ -1042,11 +1057,12 @@ public sealed class MainWindow : Window
         MenuItem demo = new() { Header = UiText.MenuDemo };
         demo.Click += async (_, _) => await StartDemoAsync();
         menu.Items.Add(demo);
-        MenuItem clickThrough = new() { Header = UiText.MenuClickThrough, IsCheckable = true, IsChecked = isClickThrough,
-            IsEnabled = hotkeyRegistered || isClickThrough, ToolTip = hotkeyRegistered ? null : UiText.TipHotkeyRegisterFailed };
+        MenuItem clickThrough = new() { Header = ShortcutText(UiText.MenuClickThrough), IsCheckable = true, IsChecked = isClickThrough,
+            IsEnabled = hotkeyRegistered || isClickThrough, ToolTip = hotkeyRegistered ? null : ShortcutText(UiText.TipHotkeyRegisterFailed) };
         ToolTipService.SetShowOnDisabled(clickThrough, true);
         clickThrough.Click += (_, _) => ToggleClickThrough();
         menu.Items.Add(clickThrough);
+        AddQuickActions(menu);
 
         menu.Items.Add(new Separator());
 
@@ -1069,6 +1085,7 @@ public sealed class MainWindow : Window
         MenuItem clear = new() { Header = UiText.MenuClearHistory };
         clear.Click += (_, _) =>
         {
+            batchStop?.Cancel();
             store.Clear();
             paragraphs.Clear();
             source.Text = "";
@@ -1403,7 +1420,7 @@ public sealed class MainWindow : Window
             }
         }
         if (hotkeyRegistrationFailed)
-            tip += " · " + UiText.TipHotkeyRegisterFailed;
+            tip += " · " + ShortcutText(UiText.TipHotkeyRegisterFailed);
         noticeIcon.Text = hotkeyRegistrationFailed ? "⚠" : "ⓘ";
         noticeIcon.Visibility = hotkeyRegistrationFailed || operationNotice is not null ? Visibility.Visible : Visibility.Collapsed;
         statusBadge.ToolTip = tip;
@@ -1414,6 +1431,7 @@ public sealed class MainWindow : Window
         if (allowClose || closing)
             return;
         closing = true;
+        batchStop?.Cancel();
         settingsWindow?.ForceClose();
         monitor.Stop();
         IsEnabled = false;
@@ -1487,7 +1505,7 @@ public sealed class MainWindow : Window
     {
         if (enable && !hotkeyRegistered)
         {
-            Notify(UiText.TipHotkeyRegisterFailed);
+            Notify(ShortcutText(UiText.TipHotkeyRegisterFailed));
             return;
         }
         var hwnd = new WindowInteropHelper(this).Handle;
@@ -1508,7 +1526,7 @@ public sealed class MainWindow : Window
         }
         isClickThrough = enable;
         RebuildContextMenu();
-        Notify(enable ? UiText.ClickThroughEnabled : UiText.ClickThroughDisabled);
+        Notify(enable ? ShortcutText(UiText.ClickThroughEnabled) : UiText.ClickThroughDisabled);
     }
 
     void ExportSubtitles(string format)
@@ -1645,7 +1663,6 @@ public sealed class MainWindow : Window
     const int HOTKEY_ID_CLICKTHROUGH = 9001;
     const uint MOD_ALT = 0x0001;
     const uint MOD_CONTROL = 0x0002;
-    const uint VK_T = 0x54;
     const int WS_EX_TRANSPARENT = 0x00000020;
     const int GWL_EXSTYLE = -20;
 
@@ -1698,30 +1715,7 @@ public sealed class MainWindow : Window
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             source.AddHook(WndProc);
-            try
-            {
-                if (!TestHotkeyConflict && RegisterHotKey(source.Handle, HOTKEY_ID_CLICKTHROUGH, MOD_CONTROL | MOD_ALT, VK_T))
-                {
-                    hotkeyRegistered = true;
-                    hotkeyRegistrationFailed = false;
-                    RebuildContextMenu();
-                }
-                else
-                {
-                    int err = Marshal.GetLastWin32Error();
-                    hotkeyRegistered = false;
-                    hotkeyRegistrationFailed = true;
-                    CaptionDiagnostics.Record("ui", "hotkey-register-failed", detail: $"Ctrl+Alt+T Win32Error={err}");
-                    UpdateStatusDisplay();
-                }
-            }
-            catch (Exception ex)
-            {
-                hotkeyRegistered = false;
-                hotkeyRegistrationFailed = true;
-                CaptionDiagnostics.Record("ui", "hotkey-register-failed", detail: $"Ctrl+Alt+T Exception={ex.Message}");
-                UpdateStatusDisplay();
-            }
+            RegisterShortcut();
         }
     }
 

@@ -193,7 +193,7 @@ public static class UiText
     public static string TipNoAudioSignal => Pick("已连接但无音频信号（请确认系统正在播放声音）", "Connected but no audio signal (please ensure system is playing audio)", "接続中ですが音声信号がありません（再生中の音声を確認してください）");
     public static string CheckboxTopmost => Pick("字幕窗口始终置顶", "Always keep caption window on top", "字幕ウィンドウを常に最前面に表示");
     public static string StatusHotkeyConflict => Pick("热键冲突", "Hotkey Conflict", "ホットキー競合");
-    public static string TipHotkeyRegisterFailed => Pick("Ctrl+Alt+T 注册失败，已禁用鼠标穿透。请解除快捷键冲突后重启。", "Ctrl+Alt+T unavailable. Click-through disabled. Resolve the conflict and restart.", "Ctrl+Alt+T を登録できないため透過を無効にしました。競合を解消して再起動してください。");
+    public static string TipHotkeyRegisterFailed => Pick("Ctrl+Alt+T 注册失败，已禁用鼠标穿透。请在设置 → 常规中更换快捷键。", "Ctrl+Alt+T unavailable. Click-through disabled. Change the shortcut in Settings → General.", "Ctrl+Alt+T を登録できないため透過を無効にしました。設定でキーを変更してください。");
     public static string ClickThroughFailed => Pick("无法更改鼠标穿透状态", "Could not change click-through", "クリック透過の変更に失敗しました");
 }
 

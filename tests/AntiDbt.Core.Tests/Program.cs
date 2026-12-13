@@ -121,6 +121,43 @@ await TestAsync("P0: translation drain timeout is reported as incomplete", async
     Check(p.TailIncomplete, "silent translation loss on stop");
 });
 
+await TestAsync("P1.3 backfill retained sessions and economy partials without touching timestamps", async () =>
+{
+    var store = new SubtitleStore();
+    long a = store.BeginSession();
+    store.ApplySource(a, Speech("old", final: true));
+    store.ApplyTranslationError(a, "a", 1, "timeout");
+    var b = store.BeginSession(false);
+    store.ApplySource(b, Speech("pending"));
+    store.ApplySource(b, Speech("done", id:"done", final:true, start:200));
+    store.ApplyTranslation(b, "done", 1, "existing");
+    var before = store.Snapshot();
+    var translator = new CountingTranslator();
+    await using var q = new TranslationScheduler(store, translator, new() { Mode = TranslationMode.Economy }, "zh");
+    Check(await q.BackfillAsync(before, default) == 2, "missing repairs");
+    Check(await q.BackfillAsync(before, default) == 0 && translator.Calls == 2, "repeated a paid request");
+    var after = store.Snapshot();
+    Check(after.Select(x => x.TranslationText).SequenceEqual(new[] { "译:old", "译:pending", "existing" }) &&
+        after[0].TranslationError == null && before.Zip(after).All(pair =>
+            pair.First.TranscriptStart == pair.Second.TranscriptStart && pair.First.AudioEnd == pair.Second.AudioEnd &&
+            pair.First.SourceVersion == pair.Second.SourceVersion && pair.First.SessionId == pair.Second.SessionId), "history changed");
+});
+await TestAsync("P1.3 in-flight backfill ignores revised and removed rows", async () =>
+{
+    var store = new SubtitleStore();
+    var id = store.BeginSession();
+    var spy = new ControlledTranslator();
+    await using var q = new TranslationScheduler(store, spy, new() { DebounceMilliseconds = 0 }, "zh");
+    store.ApplySource(id, Speech("old"));
+    var pending = q.BackfillAsync(store.Snapshot(), default);
+    await spy.WaitForCountAsync(1);
+    store.ApplySource(id, Speech("new", 2));
+    spy.Complete(0, "late");
+    Check(await pending == 0 && store.Snapshot().Single().TranslationText == "", "stale backfill wrote to new version");
+    q.SetMode(TranslationMode.Economy);
+    q.Schedule(store.Snapshot().Single());
+    Check(q.TrackedJobCount == 0, "mode not applied");
+});
 await TestAsync("P1.2 timeout is a failure, not a cancellation", PolicyTests.TimeoutAsync);
 await TestAsync("P1.2 share concurrent requests and skip unsupported lookahead", PolicyTests.SharedAsync);
 await TestAsync("P1.2 modes, memory injection and glossary budget", PolicyTests.ModesAsync);

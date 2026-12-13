@@ -16,6 +16,75 @@ namespace AntiDbt.Desktop;
 
 internal static class SettingsWindowUxSmoke
 {
+    internal static async Task ProductAsync(Action<string, bool> check)
+    {
+        var main = new MainWindow(testMode: true) { TestHotkeyConflict = true };
+        main.Show();
+        try
+        {
+            await Idle(main);
+            var cards = Array.Empty<Button>();
+            _ = main.Dispatcher.InvokeAsync(() =>
+            {
+                var welcome = main.OwnedWindows.Cast<Window>().Single();
+                cards = Elements<Button>(welcome).Where(b => b.Tag is SetupPath).ToArray();
+                var demo = cards.FirstOrDefault(b => Equals(b.Tag, SetupPath.Demo));
+                if (demo == null) welcome.Close();
+                else demo.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }, DispatcherPriority.ApplicationIdle);
+            main.ShowWelcome();
+            await Idle(main);
+            check("P1.3 welcome has all three paths", cards.Select(c => c.Tag).OfType<SetupPath>().Distinct().Count() == 3);
+            var store = main.TestStore;
+            var session = store.CurrentSession;
+            check("P1.3 demo bypasses credentials", session > 0 && main.TestRunning && main.TestSettingsWindow == null);
+            foreach (var mode in new[] { TranslationMode.Fast, TranslationMode.Economy, TranslationMode.Stable })
+            {
+                var item = main.ContextMenu!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>())
+                    .Single(m => Equals(m.Tag, mode));
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                await Idle(main);
+                check($"P1.3 {mode} preserves capture", main.TestSettings.Translation.Mode == mode &&
+                    store.CurrentSession == session && main.TestRunning);
+            }
+            await main.TestStopCaptureAsync();
+            await main.ChooseSetupAsync(SetupPath.Local);
+            var local = main.TestSettingsWindow!;
+            await Idle(local);
+            check("P1.3 local preflight and shortcut conflict", local.TestSelectedPage == "语音识别" &&
+                local.TestAsr.Id == "SherpaOnnx" && local.TestGuideStatus.Length > 0 && local.TestShortcutStatus.Contains("占用"));
+            local.Close();
+            await main.ChooseSetupAsync(SetupPath.Cloud);
+            var cloud = main.TestSettingsWindow!;
+            await Idle(cloud);
+            await cloud.TestSaveAsync();
+            check("P1.3 cloud rejects missing credentials", cloud.TestSelectedPage == "语音识别" && cloud.TestError.Length > 0);
+            cloud.TestAsr.Select("VolcengineAsr2");
+            cloud.TestAsr.Set("ApiKey", "fixture");
+            await cloud.TestSaveAsync();
+            check("P1.3 speech validation leads to translation", cloud.TestSelectedPage == "翻译服务");
+            cloud.TestTranslation.Select("OpenAiCompatible");
+            cloud.TestTranslation.Set("ApiKey", "fixture");
+            cloud.TestTranslation.Set("Model", "fixture");
+            cloud.TestBackup("DeepL").Set("ApiKey", "backup-fixture");
+            cloud.TestSave();
+            check("P1.3 backup credentials isolated", cloud.Result.Translation.Provider == "OpenAiCompatible" &&
+                cloud.Result.TranslationProfiles["DeepL"].ApiKey == "backup-fixture" && cloud.Result.Translation.ApiKey == "fixture");
+            await cloud.TestSaveAsync();
+            check("P1.3 translation validation leads to languages", cloud.TestSelectedPage == "常规");
+            cloud.Close();
+            main.TestConfigure(LanguageSettings.Select(main.TestSettings, "en", "en"));
+            var id = store.BeginSession(false);
+            var row = store.ApplySource(id, new("missing", 1, "Hello", true, TimeSpan.Zero, TimeSpan.FromSeconds(1), "en"))!;
+            store.ApplyTranslationError(id, "missing", 1, "timeout");
+            await main.RepairAsync();
+            var repaired = store.Snapshot().Single(s => s.SessionId == id);
+            check("P1.3 stopped batch preserves timeline", repaired.TranslationText == "Hello" && repaired.TranslationError == null &&
+                repaired.TranscriptStart == row.TranscriptStart && repaired.AudioEnd == row.AudioEnd && !main.TestRunning);
+        }
+        finally { await main.CloseAsync(); }
+    }
+
     static async Task Idle(Window window) => await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     static IEnumerable<T> Elements<T>(DependencyObject root) where T : DependencyObject
     {
@@ -234,6 +303,20 @@ internal static class SettingsWindowUxSmoke
                 Capture(window, Path.Combine(directory, $"settings-ux-{language}-common.png"));
                 foreach (var expander in expanders) expander.IsExpanded = true;
                 window.Width = 540; window.Height = 360; await Idle(window);
+                await Task.Delay(350);
+                await Idle(window);
+                check($"P1.3 {language} compact navigation frees form width", !window.TestNavigation.IsPaneOpen &&
+                    window.TestScroller.ActualWidth >= window.ActualWidth - 90);
+                var rows = Elements<SettingsFieldRow>(window.TestScroller).Where(r => r.IsVisible).ToArray();
+                check($"P1.3 {language} small window labels fit", rows.Length > 0 &&
+                    window.TestScroller.ExtentWidth <= window.TestScroller.ViewportWidth + 1 && rows.All(r =>
+                    {
+                        if (r.Child is not StackPanel p || p.Children[0] is not TextBlock label || label.ActualWidth <= 0) return false;
+                        var probe = new TextBlock { Text = label.Text, TextWrapping = TextWrapping.Wrap, FontSize = label.FontSize,
+                            FontFamily = label.FontFamily, FontWeight = label.FontWeight };
+                        probe.Measure(new Size(label.ActualWidth, double.PositiveInfinity));
+                        return label.TextWrapping == TextWrapping.Wrap && label.ActualHeight + 2 >= probe.DesiredSize.Height;
+                    }));
                 var save = SaveButton(window); var point = save.TranslatePoint(new Point(0, 0), window);
                 var navigation = window.TestNavigation;
                 var navBefore = navigation.TranslatePoint(new Point(0, 0), window);

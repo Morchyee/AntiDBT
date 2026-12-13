@@ -507,14 +507,17 @@ public sealed class SubtitleStore
         Changed?.Invoke();
         return true;
     }
-    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error, int priority = 0, Func<IReadOnlyList<CaptionSegment>, bool>? validator = null)
+    internal bool ApplyBackfill(CaptionSegment expected, string text) =>
+        UpdateTranslation(expected.SessionId, expected.SegmentId, expected.Revision, expected.SourceVersion,
+            text, null, backfill: true);
+
+    private bool UpdateTranslation(long session, string segmentId, int revision, long sourceVersion, string text, string? error, int priority = 0, Func<IReadOnlyList<CaptionSegment>, bool>? validator = null, bool backfill = false)
     {
         if (error is null && string.IsNullOrWhiteSpace(text))
             return false;
         lock (_sync)
         {
-            if (session != _session)
-                return false;
+            if (session != _session && !backfill) return false;
             var i = _rows.FindIndex(x => x.SessionId == session && x.SegmentId == segmentId && x.Revision == revision);
             if (i < 0)
             {
@@ -522,6 +525,7 @@ public sealed class SubtitleStore
                 return false;
             }
             var old = _rows[i];
+            if (backfill && (sourceVersion <= 0 || old.TranslationText.Length != 0)) return false;
             if (sourceVersion > 0 && old.SourceVersion != sourceVersion)
             {
                 CaptionDiagnostics.Record("translation", "reject-source-version-mismatch", session, segmentId, revision,

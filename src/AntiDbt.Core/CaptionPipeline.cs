@@ -388,6 +388,10 @@ public sealed class CaptionPipeline : IAsyncDisposable
             throw;
         }
     }
+    public void SetTranslationMode(TranslationMode mode) => _translations.SetMode(mode);
+    public Task<int> BackfillAsync(IReadOnlyList<CaptionSegment> rows, CancellationToken token) =>
+        _translations.BackfillAsync(rows, token);
+
     public void ResetTranslationErrors() => _translations.ResetTerminalError();
     public bool RetryTranslation(long session, string segmentId, int revision)
     {

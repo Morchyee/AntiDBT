@@ -239,6 +239,7 @@ internal static class DesktopSmoke
             await window.StartDemoAsync();
             await Task.Delay(2800);
             Check("demo pipeline updates source", window.TestSource.Contains("Live subtitles"));
+            await SettingsWindowUxSmoke.ProductAsync(Check);
             await Phase4DesktopSmoke.RunAsync(window, directory, Check);
         }
         finally { await File.WriteAllTextAsync(Path.Combine(directory, "desktop-smoke.json"), JsonSerializer.Serialize(new { at = DateTimeOffset.Now, results }, new JsonSerializerOptions { WriteIndented = true })); await File.WriteAllTextAsync(Path.Combine(directory, "caption-trace.json"), JsonSerializer.Serialize(CaptionDiagnostics.Snapshot())); await window.CloseAsync(); }
