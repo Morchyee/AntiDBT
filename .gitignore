@@ -31,3 +31,6 @@ antiDBT_release_prep/
 .superpowers/
 docs/superpowers/
 models/
+
+publish/
+artifacts/
