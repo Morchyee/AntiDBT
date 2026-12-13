@@ -38,7 +38,7 @@ public sealed class BaiduTranslationProvider(TranslationConfiguration configurat
                     ["to"] = ProviderLanguages.MtTargetCode(c, request.TargetLanguage), ["appid"] = appId,
                     ["salt"] = salt, ["sign"] = Sign(appId, request.Text, salt, c.ApiKey)
                 }) };
-            }, c.TimeoutSeconds, deadline.Token);
+            }, c.TimeoutSeconds, deadline.Token, !request.SchedulerManaged, !request.SchedulerManaged);
             var root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object) throw ProviderHttp.Failure(ProviderErrorKind.InvalidResponse);
             if (root.TryGetProperty("error_code", out var error))

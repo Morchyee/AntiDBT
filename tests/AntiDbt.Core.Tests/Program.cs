@@ -121,6 +121,23 @@ await TestAsync("P0: translation drain timeout is reported as incomplete", async
     Check(p.TailIncomplete, "silent translation loss on stop");
 });
 
+await TestAsync("P1.2 timeout is a failure, not a cancellation", PolicyTests.TimeoutAsync);
+await TestAsync("P1.2 share concurrent requests and skip unsupported lookahead", PolicyTests.SharedAsync);
+await TestAsync("P1.2 modes, memory injection and glossary budget", PolicyTests.ModesAsync);
+await TestAsync("P1.2 bounded nonblocking diagnostics omit text", PolicyTests.DiagnosticsAsync);
+Test("P1.2 incremental projection matches full history", PolicyTests.Projection);
+
+await TestAsync("P1.1 planned rotations keep pending translations and capture time", () => PipelineSessionTests.HandoffAsync(false));
+await TestAsync("P1.1 network reconnection preserves the user session", () => PipelineSessionTests.HandoffAsync(true));
+await TestAsync("P1.1 capture startup failure bypasses retries", () => PipelineSessionTests.DeviceAsync(true));
+await TestAsync("P1.1 capture read failure bypasses retries", () => PipelineSessionTests.DeviceAsync(false));
+await TestAsync("P1.1 device loss interrupts existing backoff", PipelineSessionTests.DeviceDuringBackoffAsync);
+await TestAsync("P1.1 stale delete preserves partial translation", () => PipelineSessionTests.DeletionAsync(false, false));
+await TestAsync("P1.1 rejected batch delete preserves final translation", () => PipelineSessionTests.DeletionAsync(true, false));
+await TestAsync("P1.1 accepted delete still cancels translation", () => PipelineSessionTests.DeletionAsync(false, true));
+await TestAsync("P1.1 translation queue eviction is counted", PipelineSessionTests.TranslationDropsAsync);
+Test("P1.1 SRT and VTT share a monotonic timeline across sessions", PipelineSessionTests.Export);
+
 await TestAsync("continuous revisions still start incremental translations", async()=>{
     var s=new SubtitleStore();var n=s.BeginSession();var p=new CountingTranslator();
     await using var scheduler=new TranslationScheduler(s,p,new(){DebounceMilliseconds=100},"zh");

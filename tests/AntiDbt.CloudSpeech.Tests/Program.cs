@@ -65,8 +65,44 @@ await using (var session = new GoogleSpeechProvider(_ => new Fixture(), TimeSpan
     try { await foreach (var value in session.GetResultsAsync(default)) { } throw new Exception("limit hidden"); }
     catch (ProviderException e) { Check(e.Kind == ProviderErrorKind.Timeout, "Google shortened real timer stream limit"); }
 }
+var streams = new List<Fixture>();
+var next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var rotating = new GoogleSpeechProvider(_ => {
+    var stream = new Fixture();
+    streams.Add(stream);
+    return stream;
+}, TimeSpan.FromMilliseconds(800));
+await using (var pipeline = new CaptionPipeline(new IdleAudio(), rotating, new Echo(), new() { Asr = google })) {
+    var states = new System.Collections.Concurrent.ConcurrentQueue<PipelineState>();
+    pipeline.StatusChanged += status => {
+        states.Enqueue(status.State);
+        if (status.State == PipelineState.Listening && pipeline.ConnectionEpoch == 2) next.TrySetResult();
+    };
+    await pipeline.StartAsync();
+    long original = pipeline.UserSessionId;
+    streams[0].Emit(new("first", true, TimeSpan.Zero, TimeSpan.FromMilliseconds(100), "en"));
+    await next.Task.WaitAsync(TimeSpan.FromSeconds(4));
+    streams[1].Emit(new("second", true, TimeSpan.Zero, TimeSpan.FromMilliseconds(100), "en"));
+    await pipeline.StopAsync();
+    Check(streams[0].Completed && streams[0].Disposes == 1 && pipeline.PlannedRotations == 1 &&
+        !states.Any(s => s is PipelineState.Retrying or PipelineState.Error), "Google planned rotation drains without retry");
+    var rows = pipeline.Store.Snapshot();
+    Check(rows.Count == 2 && rows.All(r => r.SessionId == original && r.TranslationText.Length > 0),
+        "Google repeated utterance IDs remain independently translatable");
+}
 passed += await Regressions.Run(google);
 Console.WriteLine($"{passed}/{passed} passed (offline gateway fixtures; no cloud or real gRPC server)");
+sealed class IdleAudio : IAudioSource {
+    readonly System.Threading.Channels.Channel<AudioChunk> audio = System.Threading.Channels.Channel.CreateUnbounded<AudioChunk>();
+    public string Name => "idle";
+    public Task StartAsync(CancellationToken token) => Task.CompletedTask;
+    public IAsyncEnumerable<AudioChunk> ReadChunksAsync(CancellationToken token) => audio.Reader.ReadAllAsync(token);
+    public Task StopAsync(CancellationToken token) { audio.Writer.TryComplete(); return Task.CompletedTask; }
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+sealed class Echo : ITranslationProvider {
+    public Task<string> TranslateAsync(TranslationRequest request, CancellationToken token) => Task.FromResult("译:" + request.Text);
+}
 sealed class Fixture : ISpeechTransport {
  public event Action<SpeechEvent>? Result;
  public event Action<ProviderErrorKind>? Failed;

@@ -43,14 +43,31 @@ internal sealed class SpeechSession(Func<ISpeechTransport> factory, TimeSpan? li
             throw SpeechErrors.Create(kind);
         }
     }
+    long droppedJobs;
+    public long DroppedJobs => Interlocked.Read(ref droppedJobs);
+    volatile bool rotationRequested;
+    public bool RotationRequested => rotationRequested;
+
     async Task ExpireAsync(TimeSpan duration) {
-        try { await Task.Delay(duration, timerStop.Token); Fail(ProviderErrorKind.Timeout); await CleanupAsync(); }
+        try {
+            // Reserve the end of the stream for a graceful half-close. A standalone
+            // consumer that never responds still has the original hard deadline.
+            var grace = TimeSpan.FromTicks(Math.Min(duration.Ticks / 2, TimeSpan.FromSeconds(10).Ticks));
+            await Task.Delay(duration - grace, timerStop.Token);
+            rotationRequested = true;
+            await Task.Delay(grace, timerStop.Token);
+            Fail(ProviderErrorKind.Timeout);
+            await CleanupAsync();
+        }
         catch (OperationCanceledException) { }
     }
     void OnResult(SpeechEvent value) {
         lock (sync) {
             if (disposed != 0 || ended != 0 || string.IsNullOrWhiteSpace(value.Text)) return;
-            if (!results.Writer.TryWrite(new($"utterance-{utterance}", ++revision, value.Text, value.Final, value.Start, value.End, value.Language))) Fail(ProviderErrorKind.Service);
+            if (!results.Writer.TryWrite(new($"utterance-{utterance}", ++revision, value.Text, value.Final, value.Start, value.End, value.Language))) {
+                Interlocked.Increment(ref droppedJobs);
+                Fail(ProviderErrorKind.Service);
+            }
             if (value.Final) { utterance++; revision = 0; }
         }
     }
@@ -87,6 +104,8 @@ internal sealed class SpeechSession(Func<ISpeechTransport> factory, TimeSpan? li
     public async Task CompleteAsync(CancellationToken token) {
         ObjectDisposedException.ThrowIf(disposed != 0, this);
         if (transport == null || Interlocked.Exchange(ref inputClosed, 1) != 0) return;
+        // The half-close has its own deadline. Never race it with the stream timer.
+        timerStop.Cancel();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(4));
         await writes.WaitAsync(deadline.Token);

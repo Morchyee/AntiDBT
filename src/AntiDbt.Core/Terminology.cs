@@ -84,6 +84,7 @@ public sealed class UserGlossary
 
     public IReadOnlyList<GlossaryEntry> MatchBounded(int maxEntries, int maxCharacters, params string?[] texts)
     {
+        if (maxEntries <= 0 || maxCharacters <= 0) return [];
         var all = MatchAll(texts);
         if (all.Count == 0) return all;
         int maxCount = Math.Clamp(maxEntries, 1, 64);
@@ -95,7 +96,7 @@ public sealed class UserGlossary
         {
             int entryChars = entry.Source.Length + entry.Target.Length;
             if (bounded.Count >= maxCount) break;
-            if (bounded.Count > 0 && usedChars + entryChars > budget) break;
+            if (usedChars + entryChars > budget) continue;
             bounded.Add(entry);
             usedChars += entryChars;
         }

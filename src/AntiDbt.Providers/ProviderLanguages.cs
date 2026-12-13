@@ -129,6 +129,8 @@ internal sealed class LanguageAwareAsrProvider(IAsrProvider provider) : IAsrProv
     }
     sealed class Session(IAsrSession inner,string language):IAsrSession
     {
+        public bool RotationRequested => inner.RotationRequested;
+        public long DroppedJobs => inner.DroppedJobs;
         public Task ConnectAsync(CancellationToken token)=>inner.ConnectAsync(token);
         public Task SendAudioAsync(ReadOnlyMemory<byte> pcm,CancellationToken token)=>inner.SendAudioAsync(pcm,token);
         public Task CompleteAsync(CancellationToken token)=>inner.CompleteAsync(token);

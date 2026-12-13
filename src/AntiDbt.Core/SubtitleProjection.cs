@@ -182,43 +182,30 @@ public static class SubtitleProjection
         if (rows.Count == 0)
             return new("", "");
 
-        var hasSilenceGapBefore = new bool[rows.Count];
-        long currentSessionId = -1;
-        TimeSpan sessionCumulativeEnd = TimeSpan.MinValue;
-        bool hasUnknownSinceCoverage = false;
+        var gaps = new List<Coverage>();
+        UpdateCoverage(rows, gaps, 0);
+        return Tail(rows, currentSession, gaps);
+    }
 
-        for (int i = 0; i < rows.Count; i++)
+    internal readonly record struct Coverage(TimeSpan End, bool Unknown, bool Gap);
+
+    internal static void UpdateCoverage(IReadOnlyList<CaptionSegment> rows, List<Coverage> gaps, int start)
+    {
+        gaps.RemoveRange(start, gaps.Count - start);
+        for (int i = start; i < rows.Count; i++)
         {
-            var r = rows[i];
-            if (r.SessionId != currentSessionId)
-            {
-                currentSessionId = r.SessionId;
-                sessionCumulativeEnd = TimeSpan.MinValue;
-                hasUnknownSinceCoverage = false;
-            }
-
-            if (IsValidAudioInterval(r.AudioStart, r.AudioEnd))
-            {
-                if (sessionCumulativeEnd != TimeSpan.MinValue && !hasUnknownSinceCoverage)
-                {
-                    if (HasAudioSilenceGap(sessionCumulativeEnd, r.AudioStart, r.AudioEnd, TimeSpan.FromSeconds(5)))
-                    {
-                        hasSilenceGapBefore[i] = true;
-                    }
-                }
-
-                if (sessionCumulativeEnd == TimeSpan.MinValue || r.AudioEnd > sessionCumulativeEnd)
-                    sessionCumulativeEnd = r.AudioEnd;
-
-                hasUnknownSinceCoverage = false;
-            }
-            else
-            {
-                hasSilenceGapBefore[i] = false;
-                hasUnknownSinceCoverage = true;
-            }
+            var row = rows[i];
+            var prior = i > 0 && rows[i - 1].SessionId == row.SessionId
+                ? gaps[i - 1] : new Coverage(TimeSpan.MinValue, false, false);
+            bool valid = IsValidAudioInterval(row.AudioStart, row.AudioEnd);
+            bool gap = valid && !prior.Unknown && prior.End != TimeSpan.MinValue &&
+                HasAudioSilenceGap(prior.End, row.AudioStart, row.AudioEnd, TimeSpan.FromSeconds(5));
+            gaps.Add(new(valid && row.AudioEnd > prior.End ? row.AudioEnd : prior.End, !valid, gap));
         }
+    }
 
+    internal static SubtitleParagraph Tail(IReadOnlyList<CaptionSegment> rows, long currentSession, List<Coverage> gaps)
+    {
         var tail = new List<CaptionSegment>();
         CaptionSegment? next = null;
         int nextIndex = -1;
@@ -233,7 +220,7 @@ public static class SubtitleProjection
                 if (row.SessionId != next.SessionId)
                     break;
 
-                if (hasSilenceGapBefore[nextIndex])
+                if (gaps[nextIndex].Gap)
                     break;
 
                 if (EndsSentence(row.SourceText))
@@ -255,16 +242,29 @@ public static class SubtitleProjection
     public static IReadOnlyList<SubtitleParagraph> Expanded(IReadOnlyList<CaptionSegment> rows, long currentSession = 0)
     {
         var result = new List<SubtitleParagraph>();
+        AppendGroups(rows, currentSession, 0, (index, paragraph) => result.Add(paragraph));
+        return result;
+    }
+
+    internal static void AppendGroups(IReadOnlyList<CaptionSegment> rows, long currentSession, int start,
+        Action<int, SubtitleParagraph> append)
+    {
+        void Emit(int index, List<CaptionSegment> members)
+        {
+            var paragraph = Join(members, currentSession);
+            if (!string.IsNullOrWhiteSpace(paragraph.Source)) append(index - members.Count, paragraph);
+        }
         var group = new List<CaptionSegment>();
         var currentLength = 0;
         TimeSpan groupCumulativeEnd = TimeSpan.MinValue;
         bool hasUnknownSinceCoverage = false;
 
-        foreach (var row in rows)
+        for (int i = start; i < rows.Count; i++)
         {
+            var row = rows[i];
             if (group.Count > 0 && ShouldStartNewParagraph(row, group[^1], currentLength, groupCumulativeEnd, hasUnknownSinceCoverage))
             {
-                result.Add(Join(group, currentSession));
+                Emit(i, group);
                 group.Clear();
                 currentLength = 0;
                 groupCumulativeEnd = TimeSpan.MinValue;
@@ -285,8 +285,7 @@ public static class SubtitleProjection
             }
         }
         if (group.Count > 0)
-            result.Add(Join(group, currentSession));
-        return result.Where(x => !string.IsNullOrWhiteSpace(x.Source)).ToArray();
+            Emit(rows.Count, group);
     }
 
     private static SubtitleParagraph Join(IEnumerable<CaptionSegment> rows, long currentSession = 0)

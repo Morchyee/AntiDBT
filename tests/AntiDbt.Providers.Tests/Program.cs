@@ -205,7 +205,7 @@ await Check("Groq Whisper dropped jobs accurately counted under backpressure", a
     long emitted = (long)kind.GetField("id", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(groq)!;
     long reported = (long)kind.GetProperty("DroppedJobs")!.GetValue(groq)!;
     long expectedDropped = emitted - pending - 1;
-    Assert(reported == expectedDropped && reported >= 5, $"DroppedJobs must match actual drops ({expectedDropped}), got {reported}");
+    Assert(((IAsrSession)groq).DroppedJobs == reported && reported == expectedDropped && reported >= 5, $"DroppedJobs must match actual drops ({expectedDropped}), got {reported}");
 });
 await ReviewCases.Run(address, Check);
 await app.StopAsync(); await app.DisposeAsync();

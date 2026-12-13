@@ -31,7 +31,13 @@ foreach ($variant in @('baseline', 'current')) {
     $folder = Join-Path $PSScriptRoot ".generated/$variant"
     [IO.Directory]::CreateDirectory($folder) | Out-Null
     # Exact complete source files: no rewritten namespaces or hand-written old implementations.
-    foreach ($path in $paths) {
+    # New Core source files such as ConnectionTimeline only exist in the working tree.
+    $snapshotPaths = $paths
+    if ($variant -eq 'current') {
+        $snapshotPaths = @(Get-ChildItem (Join-Path $root 'src/AntiDbt.Core') -File -Filter '*.cs' |
+            ForEach-Object { "src/AntiDbt.Core/$($_.Name)" }) + 'src/AntiDbt.Windows/AudioSources.cs'
+    }
+    foreach ($path in $snapshotPaths) {
         $destination = Join-Path $folder $path
         [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
         if ($variant -eq 'baseline') {

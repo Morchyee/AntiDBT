@@ -48,8 +48,11 @@ public sealed class TranslationMetrics
     internal void IncrementRevisionsFailed() => Interlocked.Increment(ref _revisionsFailed);
 }
 
-public sealed class TranslationScheduler : IAsyncDisposable
+public sealed partial class TranslationScheduler : IAsyncDisposable
 {
+    long droppedJobs;
+    public long DroppedJobs => Interlocked.Read(ref droppedJobs);
+
     private enum JobKind
     {
         Regular,
@@ -133,13 +136,13 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
     public bool HasTerminalError(out ProviderErrorKind? errorKind)
     {
-        errorKind = _terminalErrorKind;
+        lock (sync) errorKind = _terminalErrorKind;
         return errorKind is not null;
     }
 
     public void ResetTerminalError()
     {
-        _terminalErrorKind = null;
+        lock (sync) _terminalErrorKind = null;
     }
 
     private static double? ComputeTotalPipelineMs(CaptionSegment segment)
@@ -221,12 +224,14 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
     private void TryTriggerContextualRevision(CaptionSegment current)
     {
-        if (!settings.EnableContextAwareTranslation || !settings.EnableContextualRevision || settings.ContextSentences == 0) return;
+        if (!settings.EnableContextAwareTranslation || !settings.EnableContextualRevision || settings.ContextSentences == 0 ||
+            settings.LookaheadCharacterBudget <= 0 || settings.MaxConcurrentContextualRevisions <= 0 ||
+            settings.MaxContextualRevisionsPerTenFinals <= 0 || IsRateLimited(out _)) return;
         var snapshot = store.Snapshot();
         var currentLive = FindCurrent(snapshot, current);
         if (currentLive is null) return;
         var previous = FindPreviousFinal(snapshot, currentLive);
-        if (previous is null || !IsIncompleteClause(previous.SourceText)) return;
+        if (previous is null || previous.SourceText == currentLive.SourceText || !IsIncompleteClause(previous.SourceText)) return;
         var lookaheadOfPrev = FindLookahead(snapshot, previous);
         if (lookaheadOfPrev is null ||
             lookaheadOfPrev.SessionId != currentLive.SessionId ||
@@ -246,7 +251,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
         lock (sync)
         {
-            if (disposed) return;
+            if (disposed || _terminalErrorKind is not null) return;
             if (activeConcurrentRevisions >= settings.MaxConcurrentContextualRevisions)
             {
                 metrics.IncrementRevisionsQuotaBlocked();
@@ -273,7 +278,6 @@ public sealed class TranslationScheduler : IAsyncDisposable
             // Reservation and registration must be atomic with cancellation.
             // Otherwise CancelPending can reset the count before this job exists.
             Job revisionJob;
-            bool supportsContext = settings.Provider is "DeepL" or "GroqLlm" or "OpenAiCompatible";
             if (!supportsContext)
             {
                 var ticket = store.TryPrepareTranslationDisplayGroup(new[] { previous, currentLive });
@@ -289,6 +293,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
             {
                 var contextSelection = TranslationContextSelector.Select(snapshot, previous, settings.ContextSentences,
                     settings.ContextCharacterBudget, terminology.Glossary);
+                contextSelection = AddMemory(previous, contextSelection);
                 var prevContext = contextSelection.Sentences.ToArray();
                 string safeLookahead = TranslationContextSelector.SafeHead(currentLive.SourceText, settings.LookaheadCharacterBudget);
 
@@ -333,7 +338,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         }
     }
 
-    private async Task<string> ExecuteTranslateWithAccountingAsync(Job job, TranslationRequest request, CancellationToken token)
+    private async Task<string> ExecutePhysicalAsync(Job job, TranslationRequest request, CancellationToken token)
     {
         bool revision = job.Kind != JobKind.Regular;
         if (revision) await physicalRevisions.WaitAsync(token);
@@ -352,11 +357,15 @@ public sealed class TranslationScheduler : IAsyncDisposable
         try
         {
             token.ThrowIfCancellationRequested();
+            if (HasTerminalError(out var stopped) && stopped.HasValue)
+                throw new ProviderException(stopped.Value, "翻译服务已暂停，请检查配置");
+            if (IsRateLimited(out var cooldown))
+                throw new ProviderException(ProviderErrorKind.RateLimited, "翻译服务限流中", cooldown);
             if (!TranslationRequestGate.TryEnter())
                 throw new IOException("Translation plugin did not release requests.");
             enteredGlobalGate = true;
             metrics.IncrementRequests();
-            requestTask = provider.TranslateAsync(request, token)
+            requestTask = provider.TranslateAsync(request with { SchedulerManaged = true }, token)
                 ?? throw new IOException("Translation provider returned no task.");
         }
         catch
@@ -392,7 +401,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         try
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
+            deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
             await AcquireSlotAsync(job, deadline.Token);
             try
             {
@@ -464,7 +473,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         try
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 30)));
+            deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
             await AcquireSlotAsync(job, deadline.Token);
             try
             {
@@ -635,7 +644,8 @@ public sealed class TranslationScheduler : IAsyncDisposable
     {
         this.store = store;
         this.provider = provider;
-        this.settings = settings;
+        supportsContext = provider.SupportsContext ?? TranslationSchedulingPolicy.AcceptsContext(settings.Provider);
+        this.settings = settings = TranslationSchedulingPolicy.Resolve(settings, supportsContext);
         this.target = target;
         physicalRevisions = new SemaphoreSlim(Math.Max(1, settings.MaxConcurrentContextualRevisions));
         this.telemetry = telemetry;
@@ -648,11 +658,21 @@ public sealed class TranslationScheduler : IAsyncDisposable
     }
     public void Schedule(CaptionSegment segment)
     {
-        var actual = store.Snapshot().FirstOrDefault(x => x.SessionId == segment.SessionId && x.SegmentId == segment.SegmentId);
+        var actual = store.Find(segment.SessionId, segment.SegmentId);
         if (actual is null || actual.Revision != segment.Revision ||
             actual.SourceVersion != segment.SourceVersion || actual.IsFinal != segment.IsFinal ||
             (actual.TranslationText.Length > 0 && actual.TranslationRevision == actual.Revision))
             return;
+        if (settings.Mode == TranslationMode.Economy && !segment.IsFinal)
+        {
+            CancelSegment(segment.SessionId, segment.SegmentId);
+            return;
+        }
+        lock (sync)
+        {
+            if (jobs.TryGetValue((segment.SessionId, segment.SegmentId, JobKind.Regular), out var active) &&
+                active.Latest.SourceVersion >= segment.SourceVersion) return;
+        }
         if (settings.EnableSessionMemory)
         {
             memory.InvalidateSegment(segment.SessionId, segment.SegmentId, segment.SourceVersion);
@@ -681,6 +701,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
             }
             if (jobs.TryGetValue(key, out var current))
             {
+                if (current.Latest.SourceVersion >= segment.SourceVersion) return;
                 bool preempt = segment.IsFinal && (!current.Latest.IsFinal || !IsSourceIdentityEqual(segment, current.Latest));
                 current.Latest = segment;
                 if (preempt) current.Attempt?.Cancel();
@@ -702,6 +723,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
 
             if (jobs.Count >= 128)
             {
+                Interlocked.Increment(ref droppedJobs);
                 var oldest = jobs.First();
                 oldest.Value.Cancellation.Cancel();
                 jobs.Remove(oldest.Key);
@@ -733,9 +755,9 @@ public sealed class TranslationScheduler : IAsyncDisposable
                     // A fixed coalescing window never restarts on each incoming interim event.
                     if (!segment.IsFinal)
                     {
-                        await Task.Delay(Math.Clamp(settings.DebounceMilliseconds, 0, 2000), attempt.Token);
+                        await Task.Delay(settings.DebounceMilliseconds, attempt.Token);
                     }
-                    else if (settings.EnableContextAwareTranslation && IsIncompleteClause(segment.SourceText))
+                    else if (supportsContext && settings.EnableContextAwareTranslation && settings.LookaheadCharacterBudget > 0 && IsIncompleteClause(segment.SourceText))
                     {
                         var waitSnapshot = store.Snapshot();
                         if (FindCurrent(waitSnapshot, segment) is null)
@@ -745,7 +767,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             return;
                         }
 
-                        int waitMs = settings.DebounceMilliseconds == 0 ? 0 : Math.Clamp(settings.SemanticWaitMilliseconds, 200, 1000);
+                        int waitMs = settings.SemanticWaitMilliseconds;
                         var nextSeg = FindLookahead(waitSnapshot, segment);
                         if (nextSeg is null && waitMs > 0)
                         {
@@ -770,15 +792,15 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             segment = job.Latest;
                         }
 
-                        var dispatchSnapshot = store.Snapshot();
-                        if (FindCurrent(dispatchSnapshot, segment) is null)
+                        var dispatchSnapshot = supportsContext && settings.EnableContextAwareTranslation ? store.Snapshot() : null;
+                        if (store.Find(segment.SessionId, segment.SegmentId)?.SourceVersion != segment.SourceVersion)
                         {
                             if (HandleStaleJob(job, segment))
                                 continue;
                             return;
                         }
 
-                        if (_terminalErrorKind is { } terminalKind)
+                        if (HasTerminalError(out var terminalKind))
                         {
                             telemetry?.Record(new SegmentTelemetryRecord
                             {
@@ -820,22 +842,23 @@ public sealed class TranslationScheduler : IAsyncDisposable
                         }
                         string[] context;
                         TranslationContextSelection? contextSelection = null;
-                        if (settings.EnableContextAwareTranslation)
+                        if (supportsContext && settings.EnableContextAwareTranslation)
                         {
-                            contextSelection = TranslationContextSelector.Select(dispatchSnapshot, segment,
+                            contextSelection = TranslationContextSelector.Select(dispatchSnapshot!, segment,
                                 settings.ContextSentences, settings.ContextCharacterBudget, terminology.Glossary);
+                            contextSelection = AddMemory(segment, contextSelection);
                             context = contextSelection.Sentences.ToArray();
                         }
                         else
                         {
-                            context = SelectLegacyContext(dispatchSnapshot, segment, settings.ContextSentences);
+                            context = [];
                         }
 
                         string? lookahead = null;
-                        if (settings.EnableContextAwareTranslation)
+                        if (supportsContext && settings.EnableContextAwareTranslation)
                         {
-                            var nextSeg = FindLookahead(dispatchSnapshot, segment);
-                            if (nextSeg is not null)
+                            var nextSeg = FindLookahead(dispatchSnapshot!, segment);
+                            if (nextSeg is not null && settings.LookaheadCharacterBudget > 0)
                             {
                                 lookahead = TranslationContextSelector.SafeHead(nextSeg.SourceText, settings.LookaheadCharacterBudget);
                                 lock (sync) _translatedWithLookahead.Add((segment.SessionId, segment.SegmentId));
@@ -871,13 +894,12 @@ public sealed class TranslationScheduler : IAsyncDisposable
                         else
                         {
                             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(attempt.Token);
-                            deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 1, 120)));
+                            deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
                             var began = Stopwatch.GetTimestamp();
                             CaptionDiagnostics.Record("translation", "request-dispatched", segment.SessionId, segment.SegmentId, segment.Revision,
                                 sourceLength: segment.SourceText.Length, detail: $"contextCount={context.Length};contextChars={context.Sum(x => x.Length)};glossaryCount={glossary.Count};hasLookahead={lookahead != null};isTruncated={contextSelection?.IsTruncated ?? false}",
-                                sourceText: segment.SourceText, context: string.Join(" \u2223 ", context), lookahead: lookahead);
-                            text = await ExecuteTranslateWithAccountingAsync(
-                                job,
+                                sourceText: segment.SourceText, lookahead: lookahead);
+                            text = await ShareAsync(key, job,
                                 new(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, segment.Language, target, context, lookahead)
                                 {
                                     Glossary = glossary,
@@ -908,19 +930,13 @@ public sealed class TranslationScheduler : IAsyncDisposable
                                 Outcome = TelemetryOutcome.Success
                             });
                             attempt.Token.ThrowIfCancellationRequested();
-                            lock (sync)
-                            {
-                                if (cache.Count >= 128)
-                                    cache.Remove(cache.Keys.First());
-                                cache[key] = text;
-                            }
                         }
                         attempt.Token.ThrowIfCancellationRequested();
                         if (!store.ApplyTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion, text))
                             store.ApplyProvisionalTranslation(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceText, text);
                         else if (settings.EnableSessionMemory && segment.IsFinal)
                         {
-                            var liveSeg = store.Snapshot().FirstOrDefault(x => x.SessionId == segment.SessionId && x.SegmentId == segment.SegmentId);
+                            var liveSeg = store.Find(segment.SessionId, segment.SegmentId);
                             if (liveSeg is not null && liveSeg.SourceVersion == segment.SourceVersion)
                             {
                                 memory.RecordBilingual(segment.SessionId, segment.SegmentId, segment.Revision, segment.SourceVersion,
@@ -943,26 +959,12 @@ public sealed class TranslationScheduler : IAsyncDisposable
                             Language = segment.Language,
                             QueueWaitMs = segment.QueueWaitMs,
                             AsrServiceMs = segment.AsrLatencyMs,
-                            Outcome = TelemetryOutcome.Cancelled
+                            Outcome = attempt.IsCancellationRequested ? TelemetryOutcome.Cancelled : TelemetryOutcome.Failed,
+                            ErrorKind = attempt.IsCancellationRequested ? null : "Timeout"
                         });
                     }
                     catch (ProviderException error) when (!token.IsCancellationRequested)
                     {
-                        if (error.Kind == ProviderErrorKind.RateLimited)
-                        {
-                            var delay = error.RetryAfter ?? TimeSpan.FromSeconds(5);
-                            long until = Stopwatch.GetTimestamp() + (long)(delay.TotalSeconds * Stopwatch.Frequency);
-                            Interlocked.Exchange(ref _rateLimitCooldownUntilTimestamp, until);
-                        }
-                        else if (error.Kind is ProviderErrorKind.Authentication
-                                 or ProviderErrorKind.Quota
-                                 or ProviderErrorKind.Configuration
-                                 or ProviderErrorKind.UnsupportedLanguage
-                                 or ProviderErrorKind.ModelUnavailable)
-                        {
-                            _terminalErrorKind = error.Kind;
-                        }
-
                         telemetry?.Record(new SegmentTelemetryRecord
                         {
                             SessionId = segment.SessionId,
@@ -1111,6 +1113,7 @@ public sealed class TranslationScheduler : IAsyncDisposable
         _retranslated.Clear();
         _translatedWithLookahead.Clear();
         cache.Clear();
+        flights.Clear();
         activeConcurrentRevisions = 0;
         recentRevisionsInWindow = 0;
         recentFinalsCount = 0;
@@ -1225,21 +1228,4 @@ public sealed class TranslationScheduler : IAsyncDisposable
         a.TranscriptStart == b.TranscriptStart &&
         string.Equals(a.SourceText, b.SourceText, StringComparison.Ordinal) &&
         string.Equals(a.Language, b.Language, StringComparison.Ordinal);
-
-    private static string[] SelectLegacyContext(IReadOnlyList<CaptionSegment> snapshot, CaptionSegment current, int count)
-    {
-        int clamped = Math.Clamp(count, 0, 12);
-        if (clamped == 0) return Array.Empty<string>();
-
-        return snapshot
-            .Where(x => x.SessionId == current.SessionId &&
-                        x.SegmentId != current.SegmentId &&
-                        x.IsFinal &&
-                        !string.IsNullOrWhiteSpace(x.SourceText) &&
-                        TranscriptOrder.Compare(x, current) < 0)
-            .OrderBy(x => x, Comparer<CaptionSegment>.Create(TranscriptOrder.Compare))
-            .TakeLast(clamped)
-            .Select(x => x.SourceText)
-            .ToArray();
-    }
 }

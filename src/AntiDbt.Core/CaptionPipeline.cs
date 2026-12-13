@@ -6,6 +6,8 @@ public enum PipelineState
     Stopped, Connecting, Listening, Retrying, Stopping, Error
 }
 public sealed record PipelineStatus(PipelineState State, string Message, long DroppedChunks = 0);
+public sealed record PipelineDropStats(long CaptureChunks, long CaptureSamples, long QueueChunks,
+    long FailedSendChunks, long RecognitionJobs, long TranslationJobs);
 public sealed class CaptionPipeline : IAsyncDisposable
 {
     private readonly IAudioSource _audio; private readonly IAsrProvider _asr; private readonly AppSettings _settings;
@@ -23,7 +25,19 @@ public sealed class CaptionPipeline : IAsyncDisposable
     public LatencyMonitor TranslationLatency => _translations.RequestLatency;
     public LatencyMonitor UiRenderLatency { get; } = new();
     public AudioQueueStats AudioStats => _queue.GetStats();
-    public long DroppedAudioChunks => _queue.DroppedChunks;
+    public long DroppedAudioChunks => _audio.DroppedChunks + _queue.DroppedChunks;
+    private long _retiredRecognitionDrops, _failedSends;
+    private IAsrSession? _activeSession;
+    public PipelineDropStats Drops
+    {
+        get
+        {
+            lock (_resultGate)
+                return new(_audio.DroppedChunks, _audio.DroppedSamples, _queue.DroppedChunks,
+                    Interlocked.Read(ref _failedSends), _retiredRecognitionDrops + (_activeSession?.DroppedJobs ?? 0),
+                    _translations.DroppedJobs);
+        }
+    }
     public long AudioDiscontinuities => _queue.Discontinuities;
     public TimeSpan StableHealthyPeriod { get; set; } = TimeSpan.FromSeconds(5);
     public TimeSpan InitialRetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);
@@ -61,9 +75,10 @@ public sealed class CaptionPipeline : IAsyncDisposable
         }
         finally { _stopGate.Release(); }
     }
-    private void Publish(PipelineState state, string message) => StatusChanged?.Invoke(new(state, message, _queue.DroppedChunks));
-    private async Task CaptureAsync(CancellationToken token)
+    private void Publish(PipelineState state, string message) => StatusChanged?.Invoke(new(state, message, DroppedAudioChunks));
+    private async Task CaptureAsync(CancellationTokenSource run)
     {
+        var token = run.Token;
         var zeroDuration = TimeSpan.Zero;
         try
         {
@@ -84,207 +99,59 @@ public sealed class CaptionPipeline : IAsyncDisposable
                     _queue.Enqueue(chunk);
             }
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch
+        {
+            _deviceFault = true;
+            run.Cancel();
+        }
         finally { _captureEnded = true; }
     }
-    private async Task RunAsync(CancellationToken token)
+    private long _userSession, _connectionEpoch, _rotations;
+    private readonly object _resultGate = new();
+    private ConnectionTimeline? _activeTimeline;
+    private TimeSpan _captureCursor;
+    private volatile bool _deviceFault;
+    private readonly CancellationTokenSource _interruptConnection = new();
+    public long UserSessionId => Interlocked.Read(ref _userSession);
+    public long ConnectionEpoch => Interlocked.Read(ref _connectionEpoch);
+    public long PlannedRotations => Interlocked.Read(ref _rotations);
+
+    private async Task RunAsync(CancellationToken lifetime)
     {
+        using var run = CancellationTokenSource.CreateLinkedTokenSource(lifetime, _interruptConnection.Token);
+        var token = run.Token;
         bool failed = false;
         int failures = 0;
-        bool first = true;
-        bool audioStarted = false;
         try
         {
-            Publish(PipelineState.Connecting, "正在启动系统音频采集…");
-
             while (!token.IsCancellationRequested && !_stopRequested)
             {
-                using var connection = CancellationTokenSource.CreateLinkedTokenSource(token);
-                await using var session = _asr.CreateSession(_settings.Asr);
-                Task? reader = null;
-                long sessionConnectedTimestamp = 0;
+                var health = new ConnectionHealth();
+                bool rotate;
                 try
                 {
-                    Publish(failures == 0 ? PipelineState.Connecting : PipelineState.Retrying, "正在连接识别服务…");
-                    using (var connectDeadline = CancellationTokenSource.CreateLinkedTokenSource(connection.Token))
-                    {
-                        connectDeadline.CancelAfter(TimeSpan.FromSeconds(12));
-                        await session.ConnectAsync(connectDeadline.Token);
-                    }
-                    if (token.IsCancellationRequested || _stopRequested)
-                        break;
-                    if (!audioStarted)
-                    {
-                        await _audio.StartAsync(token);
-                        token.ThrowIfCancellationRequested();
-                        _capture = CaptureAsync(token);
-                        audioStarted = true;
-                        CaptionDiagnostics.Record("audio", "capture-after-asr-ready");
-                    }
-                    _canDrain = true;
-                    token.ThrowIfCancellationRequested();
-                    sessionConnectedTimestamp = Stopwatch.GetTimestamp();
-                    _translations.CancelPending();
-                    var generation = Store.BeginSession(ClearStoreOnStart && first);
-                    first = false;
-                    Publish(PipelineState.Listening, "正在聆听系统音频");
-                    var anchors = new List<(double End, long CapturedTimestamp, long DequeuedTimestamp, long Discontinuities)>();
-                    var timelineLock = new object();
-                    double sentSeconds = 0;
-                    bool receivedResult = false;
-                    reader = ReadResultsAsync(session, generation, anchors, timelineLock, connection, () => receivedResult = true);
-                    long lastSent = Stopwatch.GetTimestamp();
-                    while (!token.IsCancellationRequested && (!_captureEnded || _queue.Count > 0))
-                    {
-                        if (reader.IsCompleted)
-                        {
-                            await reader;
-                            throw new IOException("Recognition stream ended unexpectedly.");
-                        }
-                        if (!_stopRequested)
-                        {
-                            int trimmed = _queue.TrimStale(TimeSpan.FromSeconds(2.0));
-                            if (trimmed > 0)
-                                Publish(PipelineState.Listening, $"正在聆听系统音频（跳过 {trimmed} 块过期积压）");
-                        }
-
-                        AudioChunk? chunk = null;
-                        if (!_queue.TryDequeue(out chunk))
-                        {
-                            if (!_stopRequested && Stopwatch.GetElapsedTime(lastSent) > TimeSpan.FromSeconds(2))
-                                chunk = new(new byte[6400], TimeSpan.Zero, TimeSpan.FromMilliseconds(200), Stopwatch.GetTimestamp());
-                            else
-                            {
-                                await Task.Delay(20, connection.Token);
-                                continue;
-                            }
-                        }
-                        using (var sendDeadline = CancellationTokenSource.CreateLinkedTokenSource(connection.Token))
-                        {
-                            sendDeadline.CancelAfter(TimeSpan.FromSeconds(5));
-                            await session.SendAudioAsync(chunk!.Pcm, sendDeadline.Token);
-                        }
-                        if (failures > 0 && receivedResult && Stopwatch.GetElapsedTime(sessionConnectedTimestamp) >= StableHealthyPeriod)
-                        {
-                            failures = 0;
-                        }
-                        lastSent = Stopwatch.GetTimestamp();
-                        sentSeconds += chunk.AudioDuration.TotalSeconds;
-                        lock (timelineLock)
-                        {
-                            anchors.Add((sentSeconds, chunk.CapturedTimestamp, Stopwatch.GetTimestamp(), _queue.Discontinuities));
-                            if (anchors.Count > 1000)
-                                anchors.RemoveAt(0);
-                        }
-                        // Pacing prevents a recovery backlog from monopolizing the socket or violating real-time API limits.
-                        if (_queue.Count > 0)
-                            await Task.Delay(Math.Min(200, Math.Max(1, (int)chunk.AudioDuration.TotalMilliseconds)), connection.Token);
-                    }
-                    if (_capture is not null)
-                        await _capture;
-                    using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
-                    drain.CancelAfter(TimeSpan.FromSeconds(4));
-                    try
-                    {
-                        await session.CompleteAsync(drain.Token);
-                        await reader.WaitAsync(drain.Token);
-                    }
-                    catch (OperationCanceledException) when (drain.IsCancellationRequested && !token.IsCancellationRequested)
-                    {
-                        TailIncomplete = true;
-                        connection.Cancel();
-                    }
-                    using var translateDrain = CancellationTokenSource.CreateLinkedTokenSource(token);
-                    translateDrain.CancelAfter(TimeSpan.FromSeconds(3));
-                    try
-                    {
-                        await _translations.FlushAsync(translateDrain.Token);
-                    }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
-                    {
-                        TailIncomplete = true;
-                        _translations.CancelPending();
-                    }
-                    break;
+                    rotate = await RunConnectionAsync(health, run);
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
-                catch (Exception rawError)
+                catch (Exception error) when (!token.IsCancellationRequested && !_deviceFault)
                 {
-                    _canDrain = false;
-                    if (token.IsCancellationRequested) break;
-                    Exception effectiveError = rawError;
-                    if (reader is not null)
-                    {
-                        if (reader.IsFaulted && reader.Exception?.InnerException is not null)
-                        {
-                            effectiveError = reader.Exception.InnerException;
-                        }
-                        else if (!reader.IsCompleted)
-                        {
-                            try
-                            {
-                                await reader.WaitAsync(TimeSpan.FromMilliseconds(200));
-                            }
-                            catch
-                            {
-                                if (reader.IsFaulted && reader.Exception?.InnerException is not null)
-                                    effectiveError = reader.Exception.InnerException;
-                            }
-                        }
-                    }
-
-                    if (effectiveError is ProviderException fatal && fatal.Kind is ProviderErrorKind.Configuration
-                        or ProviderErrorKind.Authentication
-                        or ProviderErrorKind.Quota
-                        or ProviderErrorKind.ModelUnavailable
-                        or ProviderErrorKind.UnsupportedLanguage)
-                    {
-                        throw fatal;
-                    }
-
-                    if (!_stopRequested && !_captureEnded && !token.IsCancellationRequested && failures < 10)
-                    {
-                        connection.Cancel();
-                        _translations.CancelPending();
-                        Store.BeginSession(false);
-                        failures++;
-                        Publish(PipelineState.Retrying, $"识别连接中断，正在重试 {failures}/10");
-                        TimeSpan retry;
-                        if (effectiveError is ProviderException { Kind: ProviderErrorKind.RateLimited, RetryAfter: { } interval })
-                        {
-                            if (interval > TimeSpan.FromMinutes(2))
-                            {
-                                throw new ProviderException(ProviderErrorKind.RateLimited, $"服务限流冷却时间为 {interval.TotalSeconds:F0} 秒，超出自动重试上限，请稍后手动重试。", interval);
-                            }
-                            retry = interval < TimeSpan.Zero ? TimeSpan.Zero : interval;
-                        }
-                        else
-                        {
-                            double factor = Math.Pow(2, Math.Min(failures - 1, 4));
-                            double delayMs = Math.Min(MaxRetryDelay.TotalMilliseconds, InitialRetryDelay.TotalMilliseconds * factor);
-                            retry = TimeSpan.FromMilliseconds(delayMs);
-                        }
-                        await Task.Delay(retry, token);
-                    }
-                    else
-                    {
-                        throw effectiveError;
-                    }
+                    if (health.Stable) failures = 0;
+                    if (_stopRequested || _captureEnded || failures >= 10 || IsTerminal(error))
+                        throw;
+                    var delay = RetryDelay(error, ++failures);
+                    Publish(PipelineState.Retrying, $"识别连接中断，正在重试 {failures}/10");
+                    // The failed transport is already disposed. Capture can continue
+                    // into the bounded queue; pending translations still own their rows.
+                    await Task.Delay(delay, token);
+                    continue;
                 }
-                finally
-                {
-                    connection.Cancel();
-                    if (reader is not null)
-                    {
-                        try
-                        {
-                            await reader.WaitAsync(TimeSpan.FromSeconds(1));
-                        }
-                        catch { _ = reader.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted); }
-                    }
-                }
+
+                if (!rotate) break;
+                Interlocked.Increment(ref _rotations);
+                failures = 0;
             }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception) when (_deviceFault || token.IsCancellationRequested) { }
         catch (ProviderException error)
         {
             failed = true;
@@ -293,105 +160,238 @@ public sealed class CaptionPipeline : IAsyncDisposable
         catch (Exception)
         {
             failed = true;
-            Publish(PipelineState.Error, "音频或识别服务异常，请检查输出设备、API 权限和网络后重试");
+            Publish(PipelineState.Error, "识别服务异常，请检查 API 权限和网络后重试");
         }
         finally
         {
             _canDrain = false;
-            if (failed && _stopRequested) TailIncomplete = true;
             using var stopDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            try
-            {
-                await _audio.StopAsync(stopDeadline.Token);
-            }
-            catch { }
+            try { await _audio.StopAsync(stopDeadline.Token); }
+            catch { _deviceFault = true; }
             if (_capture is not null)
             {
-                try
-                {
-                    await _capture.WaitAsync(stopDeadline.Token);
-                }
-                catch { }
+                try { await _capture.WaitAsync(stopDeadline.Token); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                catch { _deviceFault = true; }
             }
+            if (_deviceFault)
+            {
+                failed = true;
+                Publish(PipelineState.Error, "音频设备异常，请重新连接所选播放设备或在音频设置中改选。");
+            }
+            if (failed && _stopRequested) TailIncomplete = true;
+            if (!lifetime.IsCancellationRequested)
+                await DrainTranslationsAsync(lifetime);
             _translations.CancelPending();
             _queue.Clear();
             if (!failed)
                 Publish(PipelineState.Stopped, TailIncomplete ? "已停止，尾部字幕可能不完整" : "已停止");
         }
     }
-    private async Task ReadResultsAsync(IAsrSession session, long generation, List<(double End, long CapturedTimestamp, long DequeuedTimestamp, long Discontinuities)> anchors, object timelineLock, CancellationTokenSource connection, Action? onResult = null)
+
+    private sealed class ConnectionHealth
     {
+        public volatile bool ReceivedResult;
+        public bool Stable;
+    }
+
+    private static bool IsTerminal(Exception error) => error is ProviderException
+    {
+        Kind: ProviderErrorKind.Configuration or ProviderErrorKind.Authentication or ProviderErrorKind.Quota
+            or ProviderErrorKind.ModelUnavailable or ProviderErrorKind.UnsupportedLanguage
+    };
+
+    private TimeSpan RetryDelay(Exception error, int failures)
+    {
+        if (error is ProviderException { Kind: ProviderErrorKind.RateLimited, RetryAfter: { } interval })
+        {
+            if (interval > TimeSpan.FromMinutes(2))
+                throw new ProviderException(ProviderErrorKind.RateLimited, $"服务限流冷却时间为 {interval.TotalSeconds:F0} 秒，超出自动重试上限，请稍后手动重试。", interval);
+            return interval < TimeSpan.Zero ? TimeSpan.Zero : interval;
+        }
+        var factor = Math.Pow(2, Math.Min(failures - 1, 4));
+        return TimeSpan.FromMilliseconds(Math.Min(MaxRetryDelay.TotalMilliseconds, InitialRetryDelay.TotalMilliseconds * factor));
+    }
+
+    private async Task<bool> RunConnectionAsync(ConnectionHealth health, CancellationTokenSource run)
+    {
+        var token = run.Token;
+        using var connection = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await using var session = _asr.CreateSession(_settings.Asr);
+        if (_capture is null) Publish(PipelineState.Connecting, "正在连接识别服务…");
+        using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+        {
+            deadline.CancelAfter(TimeSpan.FromSeconds(12));
+            await session.ConnectAsync(deadline.Token);
+        }
+        if (token.IsCancellationRequested || _stopRequested) return false;
+        if (_capture is null)
+        {
+            try { await _audio.StartAsync(token); }
+            catch (Exception) when (!token.IsCancellationRequested) { _deviceFault = true; throw; }
+            token.ThrowIfCancellationRequested();
+            _capture = CaptureAsync(run);
+            token.ThrowIfCancellationRequested();
+            _userSession = Store.BeginSession(ClearStoreOnStart);
+            CaptionDiagnostics.Record("audio", "capture-after-asr-ready");
+        }
+
+        var timeline = new ConnectionTimeline(Interlocked.Increment(ref _connectionEpoch), _captureCursor);
+        lock (_resultGate)
+        {
+            _activeSession = session;
+            _activeTimeline = timeline;
+        }
+        _canDrain = true;
+        Publish(PipelineState.Listening, "正在聆听系统音频");
+        var reader = ReadResultsAsync(session, timeline, connection, health);
+        try
+        {
+            bool rotate = await SendAudioAsync(session, timeline, reader, health, connection.Token);
+            if (!rotate && _capture is not null) await _capture;
+            using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
+            drain.CancelAfter(TimeSpan.FromSeconds(4));
+            try
+            {
+                await session.CompleteAsync(drain.Token);
+                await reader.WaitAsync(drain.Token);
+            }
+            catch (OperationCanceledException) when (drain.IsCancellationRequested && !token.IsCancellationRequested)
+            {
+                TailIncomplete = true;
+                connection.Cancel();
+            }
+            return rotate;
+        }
+        catch (Exception error) when (!token.IsCancellationRequested && !IsTerminal(error))
+        {
+            // A broken write may precede the reader's more specific provider
+            // error by a few milliseconds. Never retry an authentication failure.
+            if (!reader.IsCompleted)
+                await Task.WhenAny(reader, Task.Delay(200, token));
+            if (reader.IsFaulted) await reader;
+            throw;
+        }
+        finally
+        {
+            _canDrain = false;
+            lock (_resultGate)
+            {
+                _retiredRecognitionDrops += session.DroppedJobs;
+                _activeSession = null;
+                _activeTimeline = null;
+            }
+            _captureCursor = timeline.CaptureEnd;
+            connection.Cancel();
+            try { await reader.WaitAsync(TimeSpan.FromSeconds(1)); }
+            catch { _ = reader.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted); }
+        }
+    }
+
+    private async Task<bool> SendAudioAsync(IAsrSession session, ConnectionTimeline timeline, Task reader,
+        ConnectionHealth health, CancellationToken token)
+    {
+        long connected = Stopwatch.GetTimestamp(), lastSent = connected;
+        while (!_captureEnded || _queue.Count > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            if (reader.IsCompleted)
+            {
+                await reader;
+                throw new IOException("Recognition stream ended unexpectedly.");
+            }
+            if (!_stopRequested)
+            {
+                if (session.RotationRequested) return true;
+                int trimmed = _queue.TrimStale(TimeSpan.FromSeconds(2));
+                if (trimmed > 0)
+                    Publish(PipelineState.Listening, $"正在聆听系统音频（跳过 {trimmed} 块过期积压）");
+            }
+
+            bool synthetic = !_queue.TryDequeue(out var chunk);
+            if (synthetic)
+            {
+                if (_stopRequested || Stopwatch.GetElapsedTime(lastSent) <= TimeSpan.FromSeconds(2))
+                {
+                    await Task.Delay(20, token);
+                    continue;
+                }
+                chunk = new(new byte[6400], TimeSpan.Zero, TimeSpan.FromMilliseconds(200), Stopwatch.GetTimestamp());
+            }
+            // Some providers emit their result synchronously from SendAudioAsync.
+            timeline.Record(chunk!, synthetic, _queue.Discontinuities);
+            using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                try { await session.SendAudioAsync(chunk!.Pcm, deadline.Token); }
+                catch
+                {
+                    if (!synthetic) Interlocked.Increment(ref _failedSends);
+                    throw;
+                }
+            }
+            lastSent = Stopwatch.GetTimestamp();
+            if (health.ReceivedResult && Stopwatch.GetElapsedTime(connected) >= StableHealthyPeriod)
+                health.Stable = true;
+            if (_queue.Count > 0)
+                await Task.Delay(Math.Clamp((int)chunk.AudioDuration.TotalMilliseconds, 1, 200), token);
+        }
+        return false;
+    }
+
+    private async Task DrainTranslationsAsync(CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(3));
+        try { await _translations.FlushAsync(deadline.Token); }
+        catch (OperationCanceledException) { TailIncomplete = true; }
+    }
+
+    private async Task ReadResultsAsync(IAsrSession session, ConnectionTimeline timeline,
+        CancellationTokenSource connection, ConnectionHealth health)
+    {
+        var token = connection.Token;
         try
         {
             var batch = new List<AsrResult>();
-            int batchSize = 1;
-            await foreach (var result in session.GetResultsAsync(connection.Token))
+            var ends = new Dictionary<string, TimeSpan>();
+            var deleted = new HashSet<string>();
+            int expected = 1;
+            await foreach (var result in session.GetResultsAsync(token))
             {
-                onResult?.Invoke();
-                CaptionDiagnostics.Record("asr", result.IsDeleted ? "delete-output" : string.IsNullOrWhiteSpace(result.Text) ? "empty-output" : result.IsFinal ? "final-output" : "partial-output",
-                    generation, result.SegmentId, result.Revision, result.Text.Length, audioEnd: result.AudioEnd.TotalSeconds, sourceText: result.Text);
-                if (batch.Count == 0) batchSize = Math.Clamp(result.BatchSize, 1, 1024);
-                batch.Add(result);
-                if (batch.Count < batchSize) continue;
-                var applied = batchSize > 1 ? Store.ApplySources(generation, batch) : null;
-                foreach (var change in batch)
+                token.ThrowIfCancellationRequested();
+                health.ReceivedResult = true;
+                var change = timeline.Normalize(result);
+                CaptionDiagnostics.Record("asr", change.IsDeleted ? "delete-output" : string.IsNullOrWhiteSpace(change.Text) ? "empty-output" : change.IsFinal ? "final-output" : "partial-output",
+                    _userSession, change.SegmentId, change.Revision, change.Text.Length, audioEnd: change.AudioEnd.TotalSeconds, sourceText: change.Text);
+                if (batch.Count == 0) expected = Math.Clamp(change.BatchSize, 1, 1024);
+                batch.Add(change);
+                ends[change.SegmentId] = result.AudioEnd;
+                if (batch.Count < expected) continue;
+                lock (_resultGate)
                 {
-                    if (change.IsDeleted)
-                    {
-                        if (applied is null) Store.ApplySource(generation, change);
-                        _translations.CancelSegment(generation, change.SegmentId);
-                        continue;
-                    }
-                    var segment = applied is null ? Store.ApplySource(generation, change)
-                        : applied.FirstOrDefault(x => x.SegmentId == change.SegmentId && x.Revision == change.Revision);
-                    if (segment is null)
-                        continue;
-                    long? audioEnd = null;
-                    bool isDiscontinuous = false;
-                    double? queueWaitMs = null;
-                    lock (timelineLock)
-                    {
-                        var match = anchors.FirstOrDefault(x => x.End >= change.AudioEnd.TotalSeconds);
-                        if (match.CapturedTimestamp != 0)
-                        {
-                            audioEnd = match.CapturedTimestamp - (long)((match.End - change.AudioEnd.TotalSeconds) * Stopwatch.Frequency);
-                            if (match.DequeuedTimestamp > match.CapturedTimestamp)
-                            {
-                                queueWaitMs = Stopwatch.GetElapsedTime(match.CapturedTimestamp, match.DequeuedTimestamp).TotalMilliseconds;
-                            }
-                            if (anchors.Count > 0 && match.Discontinuities != anchors[0].Discontinuities)
-                                isDiscontinuous = true;
-                        }
-                    }
-                    double? asrMs = null;
-                    if (audioEnd is { } timestamp && !isDiscontinuous)
-                    {
-                        var elapsed = Stopwatch.GetElapsedTime(timestamp);
-                        if (elapsed >= TimeSpan.Zero)
-                        {
-                            AsrLatency.Record(elapsed);
-                            asrMs = elapsed.TotalMilliseconds;
-                        }
-                    }
-                    if (asrMs.HasValue || queueWaitMs.HasValue || audioEnd.HasValue)
-                    {
-                        segment = segment with { AsrLatencyMs = asrMs, QueueWaitMs = queueWaitMs, AudioCapturedTimestamp = audioEnd };
-                    }
-                    _translations.Schedule(segment);
-                    }
+                    if (token.IsCancellationRequested || !ReferenceEquals(_activeTimeline, timeline)) return;
+                    var applied = Store.ApplySources(_userSession, batch, deleted);
+                    foreach (var id in deleted) _translations.CancelSegment(_userSession, id);
+                    foreach (var segment in applied)
+                        _translations.Schedule(timeline.WithLatency(segment, ends[segment.SegmentId], AsrLatency));
+                }
                 batch.Clear();
+                ends.Clear();
+                deleted.Clear();
             }
+            if (batch.Count != 0) throw new InvalidDataException("Incomplete recognition batch.");
         }
-        catch (Exception)
+        catch
         {
-            try { connection.Cancel(); } catch { }
+            try { connection.Cancel(); } catch (ObjectDisposedException) { }
             throw;
         }
     }
     public void ResetTranslationErrors() => _translations.ResetTerminalError();
     public bool RetryTranslation(long session, string segmentId, int revision)
     {
-        if (session != Store.CurrentSession)
+        if (_stopRequested || session != Store.CurrentSession)
             return false;
 
         var snapshot = Store.Snapshot();
@@ -508,7 +508,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
             if (!_canDrain)
             {
                 if (_capture is not null) TailIncomplete = true;
-                _lifetime.Cancel();
+                _interruptConnection.Cancel();
             }
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(10));
@@ -536,7 +536,6 @@ public sealed class CaptionPipeline : IAsyncDisposable
             }
             _translations.CancelPending();
             try { await _translations.FlushAsync(deadline.Token); } catch { }
-            Store.BeginSession(false);
         }
         finally { _stopGate.Release(); }
     }
@@ -599,6 +598,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
                 _disposed = true;
                 _stopCompleted = true;
                 _lifetime?.Dispose();
+                _interruptConnection.Dispose();
                 if (stopEx is not null && stopEx is not TimeoutException)
                     throw stopEx;
             }

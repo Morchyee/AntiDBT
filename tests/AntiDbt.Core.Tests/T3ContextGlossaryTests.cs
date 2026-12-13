@@ -271,7 +271,7 @@ internal static class T3ContextGlossaryTests
             Provider = "DeepL",
             DebounceMilliseconds = 0,
             ContextSentences = 4,
-            EnableContextAwareTranslation = false,
+            EnableContextAwareTranslation = true,
             Glossary =
             [
                 new GlossaryEntry("OpenAI", "开放人工智能"),
@@ -459,6 +459,7 @@ internal static class T3ContextGlossaryTests
         using var fakeB = new ScriptedTranslator { AutoResponder = req => "Contextual:" + req.Text };
         var configB = new TranslationConfiguration
         {
+            Provider = "DeepL",
             DebounceMilliseconds = 0,
             ContextSentences = 4,
             ContextCharacterBudget = 1200,

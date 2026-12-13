@@ -23,6 +23,7 @@ public sealed class MainWindow : Window
     readonly bool persistSettings;
     AppSettings settings = ProviderCatalog.DefaultSettings();
     readonly SubtitleStore store;
+    readonly SubtitleRenderCache renderCache = new();
     readonly ObservableCollection<SubtitleParagraph> paragraphs = new();
     double historyFont;
     bool historyShowSource;
@@ -1163,16 +1164,17 @@ public sealed class MainWindow : Window
             history.Height = double.NaN;
         }
 
-        var rows = store.Snapshot();
-        var text = SubtitleProjection.Compact(rows, store.CurrentSession);
+        int first = renderCache.Refresh(store);
+        var rows = renderCache.Rows;
+        var text = renderCache.Compact;
         source.Text = text.Source.Length > 0 ? text.Source : UiText.PlaceholderSource;
         target.Text = text.Source.Length > 0 && text.Translation.Length > 0 ? text.Translation : (rows.Count > 0 ? "" : UiText.PlaceholderTarget);
 
         compact.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         history.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var updated = SubtitleProjection.Expanded(rows, store.CurrentSession);
-        for (int i = 0; i < updated.Count; i++)
+        var updated = renderCache.Paragraphs;
+        for (int i = Math.Min(first, paragraphs.Count); i < updated.Count; i++)
         {
             if (i >= paragraphs.Count)
             {

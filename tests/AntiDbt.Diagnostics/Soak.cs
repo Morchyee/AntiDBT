@@ -10,7 +10,9 @@ internal static class Soak
         var asr=new Speech();var mt=new Translator();await using var pipeline=new CaptionPipeline(new Audio(),asr,mt,new(){Translation=new(){DebounceMilliseconds=80},MaxHistory=100});
         var started=Stopwatch.StartNew();var before=GC.GetTotalMemory(true);await pipeline.StartAsync();await pipeline.Completion.WaitAsync(TimeSpan.FromSeconds(70));var retained=GC.GetTotalMemory(true)-before;
         var rows=pipeline.Store.Snapshot();var pass=asr.Connections>=3&&rows.Count>0&&rows.Count<=100&&rows.Any(x=>x.TranslationText.Length>0)&&pipeline.Completion.IsCompleted;
-        var report=new{pass,kind="60-second synthetic pipeline with reconnects, translation jitter and failures; no cloud/hardware",elapsedSeconds=started.Elapsed.TotalSeconds,connections=asr.Connections,translationCalls=mt.Calls,rows=rows.Count,translated=rows.Count(x=>x.TranslationText.Length>0),retainedManagedBytesDelta=retained};
+        pass &= rows.All(row => row.SessionId == pipeline.UserSessionId) &&
+            pipeline.ConnectionEpoch == asr.Connections && pipeline.Drops.FailedSendChunks == 2;
+        var report=new{pass,pipeline.UserSessionId,pipeline.ConnectionEpoch,pipeline.Drops,kind="60-second synthetic pipeline with reconnects, translation jitter and failures; no cloud/hardware",elapsedSeconds=started.Elapsed.TotalSeconds,connections=asr.Connections,translationCalls=mt.Calls,rows=rows.Count,translated=rows.Count(x=>x.TranslationText.Length>0),retainedManagedBytesDelta=retained};
         await File.WriteAllTextAsync("artifacts/soak.json",JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));return pass?0:1;
     }
     sealed class Audio : IAudioSource

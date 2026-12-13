@@ -15,6 +15,7 @@ public sealed record TranslationRequest(long SessionId, string SegmentId, int Re
     // T3: terminology matches are carried with the request so every provider (including
     // fallback) sees the same protected source-to-target pairs.
     public IReadOnlyList<GlossaryEntry> Glossary { get; init; } = Array.Empty<GlossaryEntry>();
+    public bool SchedulerManaged { get; init; }
     public ContextSnapshot? ContextSnapshot { get; init; }
 }
 
@@ -27,6 +28,8 @@ public enum StopReason
 
 public interface IAudioSource : IAsyncDisposable
 {
+    long DroppedChunks => 0;
+    long DroppedSamples => 0;
     string Name
     {
         get;
@@ -41,6 +44,9 @@ public interface IAsrProvider
 }
 public interface IAsrSession : IAsyncDisposable
 {
+    // A planned handoff closes input and drains results without ending the user session.
+    bool RotationRequested => false;
+    long DroppedJobs => 0;
     Task ConnectAsync(CancellationToken cancellationToken);
     Task SendAudioAsync(ReadOnlyMemory<byte> pcm, CancellationToken cancellationToken);
     IAsyncEnumerable<AsrResult> GetResultsAsync(CancellationToken cancellationToken);
@@ -48,6 +54,7 @@ public interface IAsrSession : IAsyncDisposable
 }
 public interface ITranslationProvider
 {
+    bool? SupportsContext => null;
     Task<string> TranslateAsync(TranslationRequest request, CancellationToken cancellationToken);
 }
 
@@ -61,6 +68,8 @@ public sealed record AsrConfiguration
     public Dictionary<string, string> Options { get; init; } = new();
     [JsonIgnore] public Dictionary<string, string> Secrets { get; init; } = new();
 }
+public enum TranslationMode { Stable, Fast, Economy }
+
 public sealed record TranslationConfiguration
 {
     public string Provider { get; init; } = "";
@@ -69,6 +78,7 @@ public sealed record TranslationConfiguration
     [JsonIgnore] public string ApiKey { get; init; } = "";
     public Dictionary<string, string> Options { get; init; } = new();
     [JsonIgnore] public Dictionary<string, string> Secrets { get; init; } = new();
+    public TranslationMode Mode { get; init; } = TranslationMode.Stable;
     public int TimeoutSeconds { get; init; } = 30;
     public int DebounceMilliseconds { get; init; } = 350;
     public int ContextSentences { get; init; } = 4;

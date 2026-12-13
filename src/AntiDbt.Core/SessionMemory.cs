@@ -43,9 +43,9 @@ public sealed class SessionMemory
         int characterBudget = 4000,
         TimeSpan? ttl = null)
     {
-        _maxPairs = Math.Max(1, maxPairs);
-        _maxEntities = Math.Max(1, maxEntities);
-        _characterBudget = Math.Max(100, characterBudget);
+        _maxPairs = Math.Max(0, maxPairs);
+        _maxEntities = Math.Max(0, maxEntities);
+        _characterBudget = Math.Max(0, characterBudget);
         _ttl = ttl ?? TimeSpan.FromMinutes(5);
     }
 
@@ -188,7 +188,7 @@ public sealed class SessionMemory
         int maxCount,
         DateTimeOffset? now = null)
     {
-        if (string.IsNullOrWhiteSpace(queryText)) return Array.Empty<NamedEntityRecord>();
+        if (maxCount <= 0 || string.IsNullOrWhiteSpace(queryText)) return Array.Empty<NamedEntityRecord>();
         var timestamp = now ?? DateTimeOffset.UtcNow;
         lock (_sync)
         {

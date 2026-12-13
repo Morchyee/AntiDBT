@@ -185,7 +185,10 @@ public sealed class SherpaOnnxStreamingAsrProvider : IAsrProvider
             return recognizerConfig;
         }
 
-        public Task ConnectAsync(CancellationToken cancellationToken)
+        public Task ConnectAsync(CancellationToken cancellationToken) =>
+            Task.Run(() => Initialize(cancellationToken), cancellationToken);
+
+        private void Initialize(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             lock (_gate)
@@ -212,7 +215,6 @@ public sealed class SherpaOnnxStreamingAsrProvider : IAsrProvider
                     throw new ProviderException(ProviderErrorKind.ModelUnavailable, $"初始化本地流式 ASR 模型失败: {ex.Message}");
                 }
             }
-            return Task.CompletedTask;
         }
 
         public async Task SendAudioAsync(ReadOnlyMemory<byte> pcm, CancellationToken cancellationToken)

@@ -30,6 +30,23 @@ foreach(var id in new[]{"DeepL","AzureTranslator","GoogleTranslationBasic","Groq
     await Check(id+" empty response",async()=>{using var client=new HttpClient(new Handler((r,n,ct)=>Task.FromResult(Reply(200,"{}"))));await Error(ProviderErrorKind.InvalidResponse,()=>new HttpTranslationProvider(Config(id),client).TranslateAsync(Text(),default));});
     await Check(id+" cancellation",async()=>{using var client=new HttpClient(new Handler(async(r,n,ct)=>{await Task.Delay(2000,ct);return Reply(200,Success(id));}));using var stop=new CancellationTokenSource(30);try{await new HttpTranslationProvider(Config(id),client).TranslateAsync(Text(),stop.Token);throw new Exception("cancellation missed");}catch(OperationCanceledException){Assert(stop.IsCancellationRequested,"cancellation token");}});
 }
+await Check("scheduled requests respect zero glossary and one HTTP attempt", async () =>
+{
+    var config = Config("GroqLlm") with { Glossary = [new("Hello", "SECRET_MAPPING")], MaxGlossaryMatches = 0 };
+    var handler = new Handler(async (r, _, token) =>
+    {
+        var body = await r.Content!.ReadAsStringAsync(token);
+        Assert(!body.Contains("SECRET_MAPPING"), "provider restored excluded glossary");
+        return Reply(429, "{}");
+    });
+    using var client = new HttpClient(handler);
+    var store = new SubtitleStore();
+    var id = store.BeginSession();
+    await using var q = new TranslationScheduler(store, new HttpTranslationProvider(config, client), config, "zh");
+    q.Schedule(store.ApplySource(id, new("a", 1, "Hello", true, default, TimeSpan.FromSeconds(1), "en"))!);
+    await q.FlushAsync(default);
+    Assert(handler.Calls == 1 && q.IsRateLimited(out _), "duplicate attempt or missing cooldown");
+});
 await Check("429 Retry-After cooldown and bounded retry",async()=>{
     var handler=new Handler((r,n,ct)=>{var response=Reply(n==1?429:200,Success("DeepL"));if(n==1)response.Headers.RetryAfter=new RetryConditionHeaderValue(TimeSpan.FromMilliseconds(80));return Task.FromResult(response);});using var client=new HttpClient(handler);var watch=System.Diagnostics.Stopwatch.StartNew();await new HttpTranslationProvider(Config("DeepL"),client).TranslateAsync(Text(),default);Assert(handler.Calls==2&&watch.ElapsedMilliseconds>=60,"cooldown skipped");
 });

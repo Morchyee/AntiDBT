@@ -113,7 +113,15 @@ public sealed class SubtitleStore
 
     // Only a complete provider batch with matching audio coverage can transfer a display fallback.
     public IReadOnlyList<CaptionSegment> ApplySources(long session, IReadOnlyList<AsrResult> results)
+        => ApplySources(session, results, null);
+
+    internal IReadOnlyList<CaptionSegment> ApplySources(long session, IReadOnlyList<AsrResult> results, HashSet<string>? deleted)
     {
+        if (results.Count == 1)
+        {
+            var row = ApplySource(session, results[0], true, deleted);
+            return row is null ? [] : [row];
+        }
         CaptionSegment[] updated;
         lock (_sync)
         {
@@ -135,8 +143,10 @@ public sealed class SubtitleStore
                 incoming.All(x => x.Language == incoming[0].Language && !string.IsNullOrWhiteSpace(x.Text)) &&
                 previous.All(x => x.TranslationDisplayGroup is null || _rows.Where(r => r.TranslationDisplayGroup == x.TranslationDisplayGroup).All(r => removedIds.Contains(r.SegmentId)));
             string fallback = related ? SubtitleProjection.JoinTexts(previous.Select(x => x.DisplayTranslation)) : "";
-            foreach (var result in results) ApplySource(session, result, false);
-            var ids = incoming.Select(x => x.SegmentId).ToHashSet();
+            var ids = new HashSet<string>();
+            foreach (var result in results)
+                if (ApplySource(session, result, false, deleted) is { } accepted)
+                    ids.Add(accepted.SegmentId);
             if (fallback.Length > 0)
             {
                 string group = Guid.NewGuid().ToString("N");
@@ -154,7 +164,7 @@ public sealed class SubtitleStore
         return updated;
     }
 
-    private CaptionSegment? ApplySource(long session, AsrResult result, bool notify)
+    private CaptionSegment? ApplySource(long session, AsrResult result, bool notify, HashSet<string>? deleted = null)
     {
         CaptionSegment? row;
         lock (_sync)
@@ -178,6 +188,7 @@ public sealed class SubtitleStore
                 if (index >= 0)
                     _rows.RemoveAt(index);
                 row = null;
+                if (old is not null) deleted?.Add(result.SegmentId);
                 _deleted[result.SegmentId] = result.Revision;
                 if (_deleted.Count > 10000)
                     _deleted.Remove(_deleted.Keys.First());
@@ -564,6 +575,34 @@ public sealed class SubtitleStore
         Changed?.Invoke();
         return true;
     }
+    // Render owns the list. Rows are immutable, so unchanged references need no copy.
+    internal (int FirstChange, long Session) SyncRows(List<CaptionSegment> rows)
+    {
+        lock (_sync)
+        {
+            int first = 0;
+            while (first < rows.Count && first < _rows.Count && ReferenceEquals(rows[first], _rows[first]))
+                first++;
+            if (first < rows.Count) rows.RemoveRange(first, rows.Count - first);
+            for (int i = first; i < _rows.Count; i++)
+            {
+                var row = _rows[i];
+                if (row.TranslationDisplayGroup is { } group)
+                {
+                    bool leader = _rows.FindIndex(r => r.TranslationDisplayGroup == group) == i;
+                    row = row with { DisplayTranslationOverride = leader ? row.LastVisibleTranslation : "" };
+                }
+                rows.Add(row);
+            }
+            return (first, _session);
+        }
+    }
+
+    internal CaptionSegment? Find(long session, string id)
+    {
+        lock (_sync) return _rows.FindLast(r => r.SessionId == session && r.SegmentId == id);
+    }
+
     public IReadOnlyList<CaptionSegment> Snapshot()
     {
         lock (_sync)

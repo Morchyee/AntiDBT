@@ -107,7 +107,7 @@ await Test("memory-hard-character-budget-single-oversized-pair", () => {
 });
 await Test("memory-source-update-during-translation-notification", async () => {
     var store = new SubtitleStore(); long session = store.BeginSession();
-    await using var scheduler = new TranslationScheduler(store, new Translator((r, t) => Task.FromResult("old translation")), Config() with { EnableSessionMemory = true }, "zh");
+    await using var scheduler = new TranslationScheduler(store, new Translator((r, t) => Task.FromResult("old translation")), Config() with { EnableSessionMemory = true, EnableContextAwareTranslation = true }, "zh");
     bool changed = false;
     store.Changed += () => {
         var row = store.Snapshot().SingleOrDefault();
@@ -129,13 +129,14 @@ await Test("context-snapshot-is-actually-immutable", () => {
     Check(snapshot.Items[0].Text == "original.", "IReadOnlyList exposes mutable array while fingerprint stays unchanged");
     return Task.CompletedTask;
 });
-await Test("context-off-restores-legacy-unbounded-input", async () => {
+await Test("context-off-omits-history-and-lookahead", async () => {
     var store = new SubtitleStore(); long session = store.BeginSession(); string previous = new string('x', 1300) + " tail.";
     store.ApplySource(session, Source("a", 1, previous)); TranslationRequest? seen = null;
     await using var scheduler = new TranslationScheduler(store, new Translator((r, t) => { seen = r; return Task.FromResult("ok"); }), Config(), "zh");
     scheduler.Schedule(store.ApplySource(session, Source("b", 1, "current.", 2))!);
     await scheduler.FlushAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
-    Check(seen!.Context.Single() == previous, $"all feature switches off still changes previous context ({seen!.Context.Single().Length}/{previous.Length} chars)");
+    Check(seen is { Context.Count: 0, Lookahead: null } && seen.ContextSnapshot?.Items.Count == 0,
+        "disabled context still sent previous input");
 });
 await Test("revision-quota-counts-all-finals", async () => {
     var store = new SubtitleStore(); long session = store.BeginSession(); int revisions = 0;

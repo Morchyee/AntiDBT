@@ -133,7 +133,22 @@ public sealed class PcmRing
 }
 public abstract class PcmAudioSource : IAudioSource
 {
-    readonly Channel<AudioChunk> chunks = Channel.CreateBounded<AudioChunk>(new BoundedChannelOptions(50) { FullMode = BoundedChannelFullMode.DropOldest, SingleWriter = false, SingleReader = false });
+    readonly Channel<AudioChunk> chunks;
+    long droppedChunks, droppedSamples;
+    public long DroppedChunks => Interlocked.Read(ref droppedChunks);
+    public long DroppedSamples => Interlocked.Read(ref droppedSamples);
+
+    protected PcmAudioSource()
+    {
+        chunks = Channel.CreateBounded<AudioChunk>(
+            new BoundedChannelOptions(50) { FullMode = BoundedChannelFullMode.DropOldest },
+            chunk =>
+            {
+                Interlocked.Increment(ref droppedChunks);
+                Interlocked.Add(ref droppedSamples, chunk.Pcm.Length / 2);
+            });
+    }
+
     readonly PcmRing ring = new(); readonly object gate = new(); long samples; bool finished;
     protected StreamingPcmConverter? Converter;
     public abstract string Name
@@ -146,7 +161,9 @@ public abstract class PcmAudioSource : IAudioSource
         {
             if (finished)
                 return;
-            samples += ring.Write(Converter!.Convert(data));
+            int skipped = ring.Write(Converter!.Convert(data));
+            samples += skipped;
+            Interlocked.Add(ref droppedSamples, skipped);
             while (ring.Count >= 6400)
                 Emit(ring.Read(6400));
         }
